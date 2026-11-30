@@ -2,6 +2,7 @@
 #include 'function.ch'
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
+#include 'chip_color.ch'
 
 // 03.02.15
 Function f_d_dializ()
@@ -12,7 +13,7 @@ Function f_d_dializ()
 
   Return .t.
 
-// 15.07.26 гемодиализ (1) и перитонеальный диализ (2)
+// 30.11.26 гемодиализ (1) и перитонеальный диализ (2)
 Function oms_sluch_dializ( par, Loc_kod, kod_kartotek )
 
   // Loc_kod - код по БД human.dbf (если =0 - добавление листа учета)
@@ -30,11 +31,11 @@ Function oms_sluch_dializ( par, Loc_kod, kod_kartotek )
 
   // Local top2 := {2, 11}[par]
   // Local top2 := {1, 11}[par]
-  Local top2 := { 1, 7 }[ par ]
+  Local top2 := { 1, 6 }[ par ]
   Local bg := {| o, k| get_mkb10( o, k, .t. ) }, ;
     buf := SaveScreen(), tmp_color := SetColor(), a_smert := {}, ;
     p_uch_doc := '@!', pic_diag := '@K@!', ;
-    i, d, colget_menu := 'R/W', colgetImenu := 'R/BG', ;
+    i, colget_menu := 'R/W', colgetImenu := 'R/BG', ;
     pos_read := 0, k_read := 0, count_edit := 0, arr_usl, fl, ss, ;
     tmp_help := chm_help_code, fl_write_sluch := .f.
   
@@ -99,6 +100,8 @@ Function oms_sluch_dializ( par, Loc_kod, kod_kartotek )
   Private tmp_V040 := create_classif_ffoms( 2, 'V040' ) // MOP
 
   Private mm_rslt := {}, mm_ishod := {}
+  Private m1NPR_MO := '',  mNPR_MO := Space( 20 ),  mNPR_DATE := CToD( '' ), mNAPR_NUM := Space( 20 )
+
   If par == 1 // гемодиализ (1)
     if glob_otd[ 3 ] == USL_OK_DAY_HOSPITAL
       m1USL_OK := USL_OK_DAY_HOSPITAL
@@ -179,18 +182,7 @@ Function oms_sluch_dializ( par, Loc_kod, kod_kartotek )
   r_use( dir_server() + 'human_', , 'HUMAN_' )
   r_use( dir_server() + 'human', dir_server() + 'humankk', 'HUMAN' )
   Set Relation To RecNo() into HUMAN_
-  // проверка исхода = СМЕРТЬ
-  // find ( Str( mkod_k, 7 ) )
-  // Do While human->kod_k == mkod_k .and. !Eof()
-  //  If RecNo() != Loc_kod .and. is_death( human_->RSLT_NEW ) .and. ;
-  //      human_->oplata != 9 .and. human_->NOVOR == 0
-  //    a_smert := { 'Данный больной умер!', ;
-  //      'Лечение с ' + full_date( human->N_DATA ) + ;
-  //      ' по ' + full_date( human->K_DATA ) }
-  //    Exit
-  //  Endif
-  //  Skip
-  // Enddo
+
   arr_patient_died_during_treatment( mkod_k, loc_kod )
   If !( Left( msmo, 2 ) == '34' ) // не Волгоградская область
     m1ismo := msmo
@@ -241,28 +233,35 @@ Function oms_sluch_dializ( par, Loc_kod, kod_kartotek )
   SetColor( color8 )
   myclear( top2 )
 
-  // SetMode(26, 80)
-
   @ top2 -1, 0 Say PadC( str_1, 80 ) Color 'B/BG*'
   Private gl_area := { 1, 0, MaxRow() -1, MaxCol(), 0 }
   status_key( '^<Esc>^ - выход  ^<PgDn>^ - запись листов учёта' )
-  SetColor( cDataCGet )
+  SetColor( CDATACGET )
   make_diagp( 1 )  // сделать 'шестизначные' диагнозы
   Private row_diag_screen := 9
   diag_screen( 0 )
   Do While .t.
     j := top2
     If yes_num_lu == 1 .and. Loc_kod > 0
-      @ j, 50 Say PadL( 'Лист учета № ' + lstr( Loc_kod ), 29 ) Color color14
+      @ j, 50 Say PadL( 'Лист учета № ' + lstr( Loc_kod ), 29 ) Color COLOR14
     Endif
     //
-    @ ++j, 1 Say 'Учреждение' Get mlpu When .f. Color cDataCSay
-    @ Row(), Col() + 2 Say 'Отделение' Get motd When .f. Color cDataCSay
+    @ ++j, 1 Say 'Учреждение' Get mlpu When .f. Color CDATACSAY
+    @ Row(), Col() + 2 Say 'Отделение' Get motd When .f. Color CDATACSAY
     //
     @ ++j, 1 Say 'ФИО' Get mfio_kart ;
       reader {| x| menu_reader( x, { {| k, r, c| get_fio_kart( k, r, c ) } }, A__FUNCTION, , , .f. ) } ;
       valid {| g, o| update_get( 'mkomu' ), update_get( 'mcompany' ) }
     //
+    @ ++j, 1 Say 'Направление: дата' Get mNPR_DATE
+
+    @ j, Col() + 1 Say 'из МО' Get mNPR_MO PICTURE '@S20';
+      reader {| x| menu_reader( x, { {| k, r, c| f_get_mo( k, r, c ) } }, A__FUNCTION, , , .f. ) } ;
+      Color colget_menu
+
+    @ j, Col() + 1 Say '№' Get mNAPR_NUM PICTURE '@S20' ;
+      Color colget_menu
+
     @ ++j, 1 Say 'Принадлежность счёта' Get mkomu ;
       reader {| x| menu_reader( x, mm_komu(), A__MENUVERT, , , .f. ) } ;
       valid {| g, o| f_valid_komu( g, o ) } ;
@@ -297,7 +296,7 @@ Function oms_sluch_dializ( par, Loc_kod, kod_kartotek )
     // !(    У23/12356     и есть 'Регистратура')
     @ Row(), Col() + 1 Say 'Врач' Get MTAB_NOM Pict '99999' ;
       valid {| g| v_kart_vrach( g, .t. ) } When diag_screen( 2 )
-    @ Row(), Col() + 1 Get mvrach When .f. Color color14
+    @ Row(), Col() + 1 Get mvrach When .f. Color COLOR14
     //
     @ ++j, 1 Say 'Диализ проводился с' Get mn_data valid {| g| f_d_dializ() }
     @ Row(), Col() + 1 Say 'по' Get mk_data valid {| g| f_d_dializ() }
@@ -605,7 +604,12 @@ Function oms_sluch_dializ( par, Loc_kod, kod_kartotek )
       human_->SCHET_ZAP := 0
       human->kod_p   := kod_polzovat    // код оператора
       human->date_e  := c4sys_date
-      put_0_human_2()
+
+      human_->NPR_MO    := m1NPR_MO
+      human_2->NPR_DATE := mNPR_DATE
+      set_NAPR_MO( human->kod, _NPR_LECH, mNAPR_NUM )
+
+//      put_0_human_2()
       human_2->PROFIL_K := m1PROFIL_K // 41
       fl_nameismo := .f.
       If m1komu == 0 .and. m1company == 34
