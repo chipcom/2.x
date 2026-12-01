@@ -288,7 +288,7 @@ Function f1_impxml_from_lis( name_file )
 
   Return Nil
 
-// 03.05.17
+// 01.12.26
 Function f1_import_from_lis( name_file )
 
   Local buf := save_maxrow(), aerr := {}, arr, fl_exit, fl := .f., i, j, t1, t2, s, s1, iencode
@@ -399,7 +399,7 @@ Function f1_import_from_lis( name_file )
             s1 := AllTrim( Token( s, ';', i, 1 ) )
             AAdd( arr_pac, s1 )
           Next
-          Do While Len( arr_pac ) < 15 // добавим пустые поля (вдруг что-то не так со строкой)
+          Do While Len( arr_pac ) < 17 // добавим пустые поля (вдруг что-то не так со строкой)
             AAdd( arr_pac, ' ' )
           Enddo
         Elseif Upper( Left( s, 5 ) ) == 'ORDER'

@@ -25,7 +25,7 @@
 #define USL_SVIDPOM  14   // виды оказываемой медицинской помощи
 #define USL_ZAK_SL   15   // признак оплаты по законченному случаю
 
-// 27.11.26 
+// 01.12.26 
 Function verify_sluch( fl_view, ft )
 
   Local arrUslugi := {} // массив содержаший коды услуг в случае 
@@ -5110,9 +5110,10 @@ Function verify_sluch( fl_view, ft )
         AAdd( ta, s + 'должно быть заполнено поле "Номер направления на госпитализацию"' )
     endif
     s := ''
-  elseIf human_->USL_OK == USL_OK_POLYCLINIC .and. human_->VIDPOM == 13 .and. ;
+  elseIf human_->USL_OK == USL_OK_POLYCLINIC .and. human_->VIDPOM == 13 .and. ; 
         SubStr( human_->FORMA14, 1, 1 ) == '0' .and. ;
-        ( AllTrim( human_->P_CEL ) != '1.3' ) .and. ( human->k_data >= 0d20261101 ) // действует с 01.11.26
+        ( AllTrim( human_->P_CEL ) != '1.3' ) .and. ( human->k_data >= 0d20261101 ) .and. ;
+        ( human_->smo ) == '34' // действует с 01.11.26
 
     s := 'при плановом посещении в поликлинике '
     prvs21 := ret_prvs_v021( human_->PRVS )
