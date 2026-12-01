@@ -5,8 +5,8 @@
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
 
-// 06.10.26
-Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear  )
+// 01.12.26
+Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
 
   Local oZAP
   Local oSL, oSLUCH
@@ -255,11 +255,11 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear  )
         endif
         mo_add_xml_stroke( oSLUCH, 'FOR_POM', lstr( i ) ) // 1 - экстренная, 2 - неотложная, 3 - плановая
         // полученные направления на госпитализацию
-        If !Empty( human_->NPR_MO ) .and. !Empty( mNPR_MO := ret_mo( human_->NPR_MO )[ _MO_KOD_FFOMS ] )
+        napr_number := get_NAPR_MO( human->kod, _NPR_LECH )
+        If ! Empty( human_->NPR_MO ) .and. ! Empty( mNPR_MO := ret_mo( human_->NPR_MO )[ _MO_KOD_FFOMS ] ) .and. ! Empty( napr_number )
           mo_add_xml_stroke( oSLUCH, 'NPR_MO', mNPR_MO )
           s := iif( Empty( human_2->NPR_DATE ), human->N_DATA, human_2->NPR_DATE )
           mo_add_xml_stroke( oSLUCH, 'NPR_DATE', date2xml( s ) )
-          napr_number := get_NAPR_MO( human->kod, _NPR_LECH )
           if ! Empty( napr_number ) .and. check_condition_npr_num( human_->USL_OK, i )
             mo_add_xml_stroke( oSLUCH, 'NPR_NUM', napr_number )
           endif

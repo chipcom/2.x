@@ -5,7 +5,7 @@
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
 
-// 03.05.26 создание XML-файлов реестра
+// 01.12.26 создание XML-файлов реестра
 Function create2reestr26( _nyear, _nmonth, kod_smo, p_tip_reestr, reg_sort )
 
   Local mnn, mnschet := 1, fl, mkod_reestr, name_zip, arr_zip := {}, code_reestr, mb, me, nsh
@@ -283,7 +283,7 @@ Function create2reestr26( _nyear, _nmonth, kod_smo, p_tip_reestr, reg_sort )
 //    mo_add_xml_stroke( oXmlNode, 'NSCHET', lstr( rees->NSCHET ) )
     mo_add_xml_stroke( oXmlNode, 'NSCHET', cNschet )
     mo_add_xml_stroke( oXmlNode, 'DSCHET', date2xml( rees->DSCHET ) )
-    mo_add_xml_stroke( oXmlNode, 'PLAT', iif( kod_smo == '34   ', '34000', kod_smo ) )
+    mo_add_xml_stroke( oXmlNode, 'PLAT', iif( kod_smo == '34   ', '34000', kod_smo ) ) 
     mo_add_xml_stroke( oXmlNode, 'SUMMAV', Str( psumma, 15, 2 ) )
 
     // создадим новый XML-документ для реестра пациентов
@@ -318,7 +318,7 @@ Function create2reestr26( _nyear, _nmonth, kod_smo, p_tip_reestr, reg_sort )
       oPb:Update( j )
 
       // записываем элемент для случая
-      elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear )
+      elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo )
 
       // записываем элемент для пациента
       elem_reestr_pacient( oXmlDocPacient, p_tip_reestr )      

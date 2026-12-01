@@ -226,7 +226,7 @@ Function f1_impxml_from_lis( name_file )
       { 't4', 'N', 7, 3 }, ;
       { 'fc', 'C', 1, 0 } } )
     Use ttmp New Alias TMP
-    Private arr_pac[ 15 ], arr_order, arr_usl := {}, ip := 0, is := 0, isp := 0, iu := 0
+    Private arr_pac[ 17 ], arr_order, arr_usl := {}, ip := 0, is := 0, isp := 0, iu := 0 //!!!!!!
     glob_podr := '' ; glob_otd_dep := 0
     fl_exit := .f.
     // читаем XML-файл
@@ -288,7 +288,7 @@ Function f1_impxml_from_lis( name_file )
 
   Return Nil
 
-// 03.05.17
+// 01.12.26
 Function f1_import_from_lis( name_file )
 
   Local buf := save_maxrow(), aerr := {}, arr, fl_exit, fl := .f., i, j, t1, t2, s, s1, iencode
@@ -399,7 +399,7 @@ Function f1_import_from_lis( name_file )
             s1 := AllTrim( Token( s, ';', i, 1 ) )
             AAdd( arr_pac, s1 )
           Next
-          Do While Len( arr_pac ) < 15 // добавим пустые поля (вдруг что-то не так со строкой)
+          Do While Len( arr_pac ) < 17 // добавим пустые поля (вдруг что-то не так со строкой)
             AAdd( arr_pac, ' ' )
           Enddo
         Elseif Upper( Left( s, 5 ) ) == 'ORDER'
@@ -481,6 +481,8 @@ Static Function utf82oem( s )
 #define LIS_NOM_UD    13
 #define LIS_MESTO_R   14
 #define LIS_SNILS     15
+#define LIS_NPR_NUM   16
+#define LIS_NPR_DATE  17
 //
 #define LISS_KOD       1
 #define LISS_DIAG      2
@@ -489,6 +491,7 @@ Static Function utf82oem( s )
 #define LISS_NDATA     5
 #define LISS_KDATA     6
 #define LISS_OTD       7
+#define LISS_KOD_2     8
 //
 #define LISU_SHIFR     1
 #define LISU_DATE      2
@@ -500,27 +503,29 @@ Static Function utf82oem( s )
 #define LISU_ID        8
 #define LISU_D_RSLT    9
 
-// 28.04.20
+// 29.11.26
 Function f2_impxml_from_lis( ta )
 
   Static arr[ LISU_D_RSLT ]
   Local i, j := 1, s
 
   s := AfterAtNum( 'Pat_code="', ta[ 1 ] ) ; arr_pac[ LIS_KOD_AK ] := BeforAtNum( '"', s, 1 )
-  s := AfterAtNum( 'Last_name="', s )    ; arr_pac[ LIS_FAM    ] := BeforAtNum( '"', s, 1 )
-  s := AfterAtNum( 'First_name="', s )   ; arr_pac[ LIS_IMA    ] := BeforAtNum( '"', s, 1 )
-  s := AfterAtNum( 'Father_name="', s )  ; arr_pac[ LIS_OTS    ] := BeforAtNum( '"', s, 1 )
-  s := AfterAtNum( 'Birth_date="', s )   ; arr_pac[ LIS_DATE_R ] := BeforAtNum( '"', s, 1 )
-  s := AfterAtNum( 'Sex="', s )          ; arr_pac[ LIS_POL    ] := BeforAtNum( '"', s, 1 )
-  s := AfterAtNum( 'OMS_type="', s )     ; arr_pac[ LIS_VPOLIS ] := BeforAtNum( '"', s, 1 )
-  s := AfterAtNum( 'OMS_series="', s )   ; arr_pac[ LIS_SPOLIS ] := BeforAtNum( '"', s, 1 )
-  s := AfterAtNum( 'OMS_number="', s )   ; arr_pac[ LIS_NPOLIS ] := BeforAtNum( '"', s, 1 )
-  s := AfterAtNum( 'Ins_OKATO="', s )    ; arr_pac[ LIS_OKATO  ] := BeforAtNum( '"', s, 1 )
-  s := AfterAtNum( 'UDL_type="', s )     ; arr_pac[ LIS_VID_UD ] := BeforAtNum( '"', s, 1 )
-  s := AfterAtNum( 'UDL_series="', s )   ; arr_pac[ LIS_SER_UD ] := BeforAtNum( '"', s, 1 )
-  s := AfterAtNum( 'UDL_number="', s )   ; arr_pac[ LIS_NOM_UD ] := BeforAtNum( '"', s, 1 )
-  s := AfterAtNum( 'Birth_place="', s )  ; arr_pac[ LIS_MESTO_R ] := BeforAtNum( '"', s, 1 )
-  s := AfterAtNum( 'SNILS="', s )        ; arr_pac[ LIS_SNILS  ] := BeforAtNum( '"', s, 1 )
+  s := AfterAtNum( 'Last_name="', s )    ; arr_pac[ LIS_FAM      ] := BeforAtNum( '"', s, 1 )
+  s := AfterAtNum( 'First_name="', s )   ; arr_pac[ LIS_IMA      ] := BeforAtNum( '"', s, 1 )
+  s := AfterAtNum( 'Father_name="', s )  ; arr_pac[ LIS_OTS      ] := BeforAtNum( '"', s, 1 )
+  s := AfterAtNum( 'Birth_date="', s )   ; arr_pac[ LIS_DATE_R   ] := BeforAtNum( '"', s, 1 )
+  s := AfterAtNum( 'Sex="', s )          ; arr_pac[ LIS_POL      ] := BeforAtNum( '"', s, 1 )
+  s := AfterAtNum( 'OMS_type="', s )     ; arr_pac[ LIS_VPOLIS   ] := BeforAtNum( '"', s, 1 )
+  s := AfterAtNum( 'OMS_series="', s )   ; arr_pac[ LIS_SPOLIS   ] := BeforAtNum( '"', s, 1 )
+  s := AfterAtNum( 'OMS_number="', s )   ; arr_pac[ LIS_NPOLIS   ] := BeforAtNum( '"', s, 1 )
+  s := AfterAtNum( 'Ins_OKATO="', s )    ; arr_pac[ LIS_OKATO    ] := BeforAtNum( '"', s, 1 )
+  s := AfterAtNum( 'UDL_type="', s )     ; arr_pac[ LIS_VID_UD   ] := BeforAtNum( '"', s, 1 )
+  s := AfterAtNum( 'UDL_series="', s )   ; arr_pac[ LIS_SER_UD   ] := BeforAtNum( '"', s, 1 )
+  s := AfterAtNum( 'UDL_number="', s )   ; arr_pac[ LIS_NOM_UD   ] := BeforAtNum( '"', s, 1 )
+  s := AfterAtNum( 'Birth_place="', s )  ; arr_pac[ LIS_MESTO_R  ] := BeforAtNum( '"', s, 1 )
+  s := AfterAtNum( 'SNILS="', s )        ; arr_pac[ LIS_SNILS    ] := BeforAtNum( '"', s, 1 )
+  s := AfterAtNum( 'NPR_NUM="', s )      ; arr_pac[ LIS_NPR_NUM  ] := BeforAtNum( '"', s, 1 )
+  s := AfterAtNum( 'NPR_DATE="', s )     ; arr_pac[ LIS_NPR_DATE ] := BeforAtNum( '"', s, 1 )
   arr_order := {}
   For i := 2 To Len( ta )
     ta[ i ] := LTrim( ta[ i ] )
@@ -533,6 +538,7 @@ Function f2_impxml_from_lis( ta )
       AAdd( arr_order[ j ], ' ' ) // 5 И 6 ЭЛЕМЕНТЫ ДЛЯ СРОКОВ ЛЕЧЕНИЯ
       AAdd( arr_order[ j ], ' ' )
       AAdd( arr_order[ j ], sotd )
+      AAdd( arr_order[ j ], ' ' ) // 8-й новый элемент для ноябрь
     Endif
     If Left( ta[ i ], 6 ) == '<EXAM '
       AFill( arr, '' )
@@ -587,14 +593,23 @@ Function f2_import_from_lis( par )
   arr_pac[ LIS_SNILS ] := CharRem( '- ', arr_pac[ LIS_SNILS ] )
   For j := 1 To Len( arr_order )
     arr_order[ j, LISS_KOD ] := Int( Val( arr_order[ j, LISS_KOD ] ) )
+    arr_order[ j, LISS_KOD_2 ] :=  arr_order[ j, LISS_KOD ]  // для ноябрьских дублей
     If Empty( arr_order[ j, LISS_KOD ] )
       AAdd( aerr, 'Некорректный ORDER у пациента' )
       AAdd( aerr, 'PAT=' + arr_pac[ LIS_KOD_AK ] + ' "' + mfio + '"' )
       Return aerr
     Endif
-    // номер направления - добавить ?
+    // номер направления 
     If Empty( arr_order[ j, LISS_MO ] )
       AAdd( aerr, 'Не заполнена направляющая мед.организация у пациента' )
+      AAdd( aerr, 'PAT=' + arr_pac[ LIS_KOD_AK ] + ' "' + mfio + '" (ORDER=' + lstr( arr_order[ j, LISS_KOD ] ) + ')' )
+      Return aerr
+    ElseIf Empty( arr_pac[ LIS_NPR_NUM ] )
+      AAdd( aerr, 'Не заполнен номер направления у пациента' )
+      AAdd( aerr, 'PAT=' + arr_pac[ LIS_KOD_AK ] + ' "' + mfio + '" (ORDER=' + lstr( arr_order[ j, LISS_KOD ] ) + ')' )
+      Return aerr
+    ElseIf Empty( arr_pac [ LIS_NPR_DATE ] )
+      AAdd( aerr, 'Не заполнена дата направления у пациента' )
       AAdd( aerr, 'PAT=' + arr_pac[ LIS_KOD_AK ] + ' "' + mfio + '" (ORDER=' + lstr( arr_order[ j, LISS_KOD ] ) + ')' )
       Return aerr
     Elseif ( i := AScan( glob_arr_mo(), {| x| x[ _MO_KOD_FFOMS ] == arr_order[ j, LISS_MO ] } ) ) == 0
@@ -612,7 +627,7 @@ Function f2_import_from_lis( par )
       AAdd( aerr, 'PAT=' + arr_pac[ LIS_KOD_AK ] + ' "' + mfio + '" (ORDER=' + lstr( arr_order[ j, LISS_KOD ] ) + ')' )
       Return aerr
     Endif
-    For i := 1 To Len( arr_order[ j, LISS_USL ] )
+    For i := 1 To Len( arr_order[ j, LISS_USL ] )  //случай
       ++iu
       ++ku
       If Empty( arr_order[ j, LISS_USL, i, LISU_SHIFR ] )
@@ -717,12 +732,9 @@ Function f2_import_from_lis( par )
     lkod_k := RecNo()
     Select KART
     Set Order To 0
-    Goto ( lkod_k )
-//   mydebug(,lkod_k) 
+    Goto ( lkod_k ) 
     // актуализируем
     g_rlock( 'forever' )
-// mydebug(,kart->FIO ) 
-// mydebug(,mfio) 
     kart->FIO := mfio
     kart->DATE_R := arr_pac[ LIS_DATE_R ]
     kart->PC3 := '000'
@@ -894,7 +906,7 @@ Function f2_import_from_lis( par )
         If par == 1
           AAdd( tmp_arr, { arr_order[ j, 1 ], arr_order[ j, 2 ], arr_order[ j, 3 ], {}, CToD( '' ), CToD( '' ) } )
         Else
-          AAdd( tmp_arr, { arr_order[ j, 1 ], arr_order[ j, 2 ], arr_order[ j, 3 ], {}, CToD( '' ), CToD( '' ), arr_order[ j, 7 ] } )
+          AAdd( tmp_arr, { arr_order[ j, 1 ], arr_order[ j, 2 ], arr_order[ j, 3 ], {}, CToD( '' ), CToD( '' ), arr_order[ j, 7 ], arr_order[ j, 8 ] } )
         Endif
         n := Len( tmp_arr )
         For i := 1 To Len( arr_order[ j, LISS_USL ] )
@@ -923,6 +935,7 @@ Function f2_import_from_lis( par )
         find ( PadR( arr_order[ j, LISS_USL, i, LISU_ID ], 30 ) )
         If Found() // данную услугу уже заносили
           arr_order[ j, LISS_KOD ] := 0 // значит считаем, что данный случай также заносили
+          arr_order[ j, LISS_KOD_2 ] := hu_->(recno() ) // для ноября - запись во втором файле услуг
           Exit
         Endif
       Next i
@@ -937,7 +950,19 @@ Function f2_import_from_lis( par )
   For j := 1 To Len( arr_order )
     ++is
     If arr_order[ j, LISS_KOD ] == 0 .or. Len( arr_order[ j, LISS_USL ] ) == 0
+      // данный случай уже заносили - надо заменить НОМЕР и ДАТУ направления
+      // контроль нахождения в счете не ставлю
       ++isp
+      select HU 
+      goto arr_order[ j, LISS_KOD_2 ]
+      ttk := hu->kod    
+      select HUMAN_2 
+      goto ttk
+      g_rlock( 'forever' )
+      human_2->NPR_DATE := CToD( arr_pac[ LIS_NPR_DATE ] )  //human->N_DATA 
+      Unlock
+     // del_NAPR_MO( human->kod, _NPR_LECH )
+      set_NAPR_MO( ttk, _NPR_LECH, alltrim( arr_pac[ LIS_NPR_NUM ] ) ) // НОМЕР НАПРАВЛЕНИЯ
     Else // т.е. данный случай ещё не заносили
       lvzros_reb := 1 // ребенок по умолчанию
       If ( k := count_years( kart->DATE_R, arr_order[ j, LISS_NDATA ] ) ) < 14
@@ -970,7 +995,7 @@ Function f2_import_from_lis( par )
       human->FIO        := kart->FIO          // Ф.И.О. больного
       human->POL        := kart->POL          // пол
       human->DATE_R     := kart->DATE_R       // дата рождения больного
-      human->VZROS_REB  := M1VZROS_REB        // 0-взрослый, 1-ребенок, 2-подросток
+      human->VZROS_REB  := M1VZROS_REB        // 0-взрослый, 1-ребенок, 2-подросток 
       human->KOD_DIAG   := arr_order[ j, LISS_DIAG ]
       human->KOD_DIAG2  := human->KOD_DIAG3 := human->KOD_DIAG4 := ''
       human->SOPUT_B1   := human->SOPUT_B2 := human->SOPUT_B3 := human->SOPUT_B4 := ''
@@ -1046,7 +1071,7 @@ Function f2_import_from_lis( par )
       human->kod_p   := Chr( 0 )
       human->date_e  := ''
       //
-      human_2->NPR_DATE := human->N_DATA
+      human_2->NPR_DATE := CToD( arr_pac[ LIS_NPR_DATE ] )  //human->N_DATA 
       human_2->OSL1 := human_2->OSL2 := human_2->OSL3 := ''
       human_2->VMP := 0
       human_2->VIDVMP := ''
@@ -1055,6 +1080,9 @@ Function f2_import_from_lis( par )
       human_2->PC1 := human_2->PC2 := human_2->PC3 := ''
       human_2->PN1 := human_2->PN2 := 0
       human_2->PN3 := arr_order[ j, LISS_KOD ] // ключевое поле
+      //
+      set_NAPR_MO( human->kod, _NPR_LECH, alltrim( arr_pac[ LIS_NPR_NUM ] ) ) // НОМЕР НАПРАВЛЕНИЯ
+      //
       sstoim := 0
       For i := 1 To Len( arr_order[ j, LISS_USL ] )
         If ( n := AScan( arr_usl, {| x| x[ 1 ] == arr_order[ j, LISS_USL, i, LISU_SHIFR ] .and. x[ 4 ] == lvzros_reb } ) ) == 0

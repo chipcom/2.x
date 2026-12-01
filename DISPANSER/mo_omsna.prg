@@ -4,6 +4,7 @@
 #include 'function.ch'
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
+#include 'chip_color.ch'
 #include 'hbxlsxwriter.ch'
 
 Static lcount_uch  := 1
@@ -24,7 +25,7 @@ Function test_mkb_10()
 
   Return Nil
 
-// 05.12.25 Диспансерное наблюдение
+// 29.11.26 Диспансерное наблюдение  - переход 
 Function disp_nabludenie( k )
 
   Static S_sem := 'disp_nabludenie'
@@ -44,7 +45,7 @@ Function disp_nabludenie( k )
     // Close databases
     //
     r_use( dir_server() + 'mo_dnab' )
-    If FieldNum( 'PEREHOD2' ) == 0 // Преход 2026
+    If FieldNum( 'PEREHOD3' ) == 0 // Преход 2027
       zaplatka_D_OPL := .t.
     Endif
     //
@@ -61,7 +62,7 @@ Function disp_nabludenie( k )
         Return func_error( 4, 'Доступ в данный режим пока запрещён' )
       Endif
       buf := save_maxrow()
-      waitstatus( 'Ждите! Составляется список по диспансерному наблюдению на 2025 год' )
+      waitstatus( 'Ждите! Составляется список по диспансерному наблюдению на 2027 год' )
       reconstruct_d01() // инициализация всех файлов инф.сопровождения по диспансерному наблюдению
       Close databases
       Use ( dir_server() + 'mo_dnab' ) New Alias DN
@@ -75,13 +76,13 @@ Function disp_nabludenie( k )
             dn->FREQUENCY := 1
           Endif
           k := Year( dn->NEXT_DATA )
-          If !Between( k, 2025, 2027 ) // ЮЮ если некорректная дата след.визита
+          If !Between( k, 2026, 2028 ) // ЮЮ если некорректная дата след.визита
             dn->NEXT_DATA := AddMonth( dn->LU_DATA, 12 )
           Endif
-          Do While dn->NEXT_DATA < 0d20260101 // ЮЮ
+          Do While dn->NEXT_DATA <= 0d20270201 // ЮЮ
             dn->NEXT_DATA := AddMonth( dn->NEXT_DATA, dn->FREQUENCY )
           Enddo
-          If dn->NEXT_DATA < 0d20260101
+          If dn->NEXT_DATA <= 0d20270201
             dn->FREQUENCY := 0
           Endif
         Endif
@@ -89,7 +90,7 @@ Function disp_nabludenie( k )
       Enddo
       Close databases
       //
-      waitstatus( 'Из списка по диспансерному наблюдению на 2026 год удаляются умершие' )
+      waitstatus( 'Из списка по диспансерному наблюдению на 2027 год удаляются умершие' )
       r_use( dir_server() + 'kartote2',, '_KART2' )
       r_use( dir_server() + 'kartotek',, '_KART' )
       Use ( dir_server() + 'mo_dnab' ) New Alias DN
@@ -275,24 +276,24 @@ Function disp_nabludenie( k )
   Case k == 12
     mas_pmt := { ;
       '~Отсутствуют л/у с диспансерным наблюдением', ;
-      '~Существуют л/у с диспансерным наблюдением'}
+      '~Существуют л/у с диспансерным наблюдением' }
       //'~Ежемесячный прирост ДН за 2025год' }
     mas_msg := { ;
       'Список пациентов, у которых осутствуют л/у с диспансерным наблюдением', ;
-      'Список пациентов, у которых существуют л/у с диспансерным наблюдением'}
+      'Список пациентов, у которых существуют л/у с диспансерным наблюдением' }
       //'Пациенты, вставшие на ДН в 2025году'  }
     mas_fun := { ;
       'disp_nabludenie(61)', ;
-      'disp_nabludenie(62)', ;
-      'disp_nabludenie(63)'  }
+      'disp_nabludenie(62) '}
+      //'disp_nabludenie(63)'  }
     popup_prompt( T_ROW, T_COL - 5, si6, mas_pmt, mas_msg, mas_fun )
   Case k == 61
     f_inf_disp_nabl( 1 ) 
   Case k == 62
     f_inf_disp_nabl( 2 )
-  Case k == 63
+  //Case k == 63
     // f_inf_prirost_disp_nabl()
-    ne_real()
+  //  ne_real()
   Endcase
   If k > 10
     j := Int( Val( Right( lstr( k ), 1 ) ) )
@@ -334,8 +335,8 @@ Function fvdn_date_r( _data, mdate_r )
 // 05.12.25
 Function f_inf_dop_disp_nabl()
 
-  Local arr, adiagnoz, sh := 80, HH := 60, buf := save_maxrow(), name_file := cur_dir() + 'disp_nabl.txt', ;
-    buf1, ii1 := 0, s, s2, i, t_arr[ 2 ], ar, ausl, fl
+  Local adiagnoz, sh := 80, HH := 60, buf := save_maxrow(), name_file := cur_dir() + 'disp_nabl.txt', ;
+    buf1, ii1 := 0, s, i, t_arr[ 2 ], ar, ausl, fl
 
   Private mm_dopo_na := { { '2.78', 1 }, { '2.79', 2 }, { '2.88 ДН', 3 }, { '2.88 не ДН', 4 } }
   Private gl_arr := { ;  // для битовых полей
@@ -346,7 +347,7 @@ Function f_inf_dop_disp_nabl()
   m1dopo_na := SetBit( m1dopo_na, 3 )
   mdopo_na  := inieditspr( A__MENUBIT, mm_dopo_na, m1dopo_na )
   muchast := init_uchast( arr_uchast )
-  buf1 := box_shadow( 15, 2, 19, 77, color1 )
+  buf1 := box_shadow( 15, 2, 19, 77, COLOR1 )
   SetColor( cDataCGet )
   @ 16, 10 Say 'По каким услугам проводить доп.поиск' Get mdopo_na ;
     reader {| x| menu_reader( x, mm_dopo_na, A__MENUBIT,,, .f. ) }
@@ -482,7 +483,7 @@ Function f_inf_dop_disp_nabl()
         Skip
       Enddo
     Endif
-    @ MaxRow(), 1 Say lstr( ii1 ) Color cColorStMsg
+    @ MaxRow(), 1 Say lstr( ii1 ) Color CCOLORSTMSG
     Select KART
     Skip
   Enddo
@@ -499,10 +500,10 @@ Function f_inf_dop_disp_nabl()
 
   Return Nil
 
-// 24.10.26
+// 29.11.26
 Function  vvodn_disp_nabl()
 
-  Local new_hum := 0, new_diag := 0
+  Local new_hum := 0, new_diag := 0, buf
   Static S_sem := 'disp_nabludenie'
 
   If f_esc_enter( 'Загрузка новых ДН за 2026г', .t. )
@@ -664,13 +665,13 @@ Function  vvodn_disp_nabl()
             dn->FREQUENCY := 1
           Endif
           k := Year( dn->NEXT_DATA )
-          If !Between( k, 2025, 2027 ) // ЮЮ если некорректная дата след.визита
+          If !Between( k, 2026, 2028 ) // ЮЮ если некорректная дата след.визита
             dn->NEXT_DATA := AddMonth( dn->LU_DATA, 12 )
           Endif
-          Do While dn->NEXT_DATA < 0d20270101 // ЮЮ
+          Do While dn->NEXT_DATA <= 0d20270201 // ЮЮ
             dn->NEXT_DATA := AddMonth( dn->NEXT_DATA, dn->FREQUENCY )
           Enddo
-          If dn->NEXT_DATA < 0d20270101
+          If dn->NEXT_DATA <= 0d20270201
             dn->FREQUENCY := 0
           Endif
         Endif
@@ -689,7 +690,7 @@ Function  vvodn_disp_nabl()
 // 02.12.19 Первичный ввод сведений о состоящих на диспансерном учёте в Вашей МО
 Function vvodp_disp_nabl()
 
-  Local buf := SaveScreen(), k, s, s1, t_arr := Array( BR_LEN ), str_sem1, lcolor
+  Local buf := SaveScreen(), t_arr := Array( BR_LEN )
 
   mywait()
   dbCreate( 'tmp_kart', { ;
@@ -725,7 +726,7 @@ Function vvodp_disp_nabl()
   Endif
   Index On Upper( FIELD->fio ) to ( cur_dir() + 'tmp_kart' )
   Go Top
-  Do While alpha_browse( T_ROW, 7, MaxRow() -2, 71, 'f1vvodP_disp_nabl', color8,,,,,,,,, { '═', '░', '═', } )
+  Do While alpha_browse( T_ROW, 7, MaxRow() -2, 71, 'f1vvodP_disp_nabl', COLOR8,,,,,,,,, { '═', '░', '═', } )
     f2vvodp_disp_nabl( tmp_kart->kod_k )
   Enddo
   Close databases
@@ -749,7 +750,7 @@ Function f1vvodp_disp_nabl( oBrow )
 // 23.12.22 Первичный ввод сведений о состоящих на диспансерном учёте в Вашей МО
 Function f2vvodp_disp_nabl( lkod_k )
 
-  Local buf := SaveScreen(), k, s, s1, t_arr := Array( BR_LEN ), str_sem1, lcolor
+  Local buf := SaveScreen(), t_arr := Array( BR_LEN ), str_sem1
 
   Private str_find, muslovie
 
@@ -761,7 +762,7 @@ Function f2vvodp_disp_nabl( lkod_k )
     t_arr[ BR_BOTTOM ] := MaxRow() -2
     t_arr[ BR_LEFT ] := 2
     t_arr[ BR_RIGHT ] := MaxCol() -2
-    t_arr[ BR_COLOR ] := color0
+    t_arr[ BR_COLOR ] := COLOR0
     t_arr[ BR_TITUL ] := AllTrim( tmp_kart->fio ) + ' ' + full_date( tmp_kart->date_r )
     t_arr[ BR_TITUL_COLOR ] := 'B/BG'
     t_arr[ BR_ARR_BROWSE ] := { '═', '░', '═', 'N/BG, W+/N, B/BG, BG+/B', .t. }
@@ -793,11 +794,11 @@ Function f2vvodp_disp_nabl( lkod_k )
 
   Return Nil
 
-// 12.04.26
+// 29.11.26
 Function f3vvodp_disp_nabl( nKey, oBrow, regim )
 
   Local ret := -1
-  Local buf, fl := .f., rec := 0, rec1, r1, r2, tmp_color
+  Local buf, fl := .f., rec := 0, r1, r2, tmp_color
   Local bg := {| o, k| get_mkb10( o, k, .t. ) }
   Local mm_dom := { ;
     { 'в МО   ', 0 }, ;
@@ -841,7 +842,7 @@ Function f3vvodp_disp_nabl( nKey, oBrow, regim )
       Do While .t.
         @ r1 + 1, pc1 + 3 Say 'Лечащий врач' Get MTAB_NOM Pict '99999' ;
           valid {| g| v_kart_vrach( g, .t. ) }
-        @ Row(), Col() + 1 Get mvrach When .f. Color color14
+        @ Row(), Col() + 1 Get mvrach When .f. Color COLOR14
         @ r1 + 2, pc1 + 3 Say 'Диагноз, по поводу которого пациент подлежит дисп.наблюдению' Get mkod_diag ;
           Pict '@K@!' reader {| o| mygetreader( o, bg ) } ;
           Valid val1_10diag( .t., .f., .f., 0d20191201, tmp_kart->pol )
@@ -872,15 +873,15 @@ Function f3vvodp_disp_nabl( nKey, oBrow, regim )
           Endif
           If Empty( mN_DATA )
             fl := func_error( 4, 'Не введена дата начала диспансерного наблюдения' )
-          Elseif mN_DATA >= 0d20261201  // ЮЮ
+          Elseif mN_DATA >= 0d20271201  // ЮЮ
             fl := func_error( 4, 'Дата начала диспансерного наблюдения слишком большая' )
           Endif
           If Empty( mNEXT_DATA )
             fl := func_error( 4, 'Не введена дата следующей явки' )
           Elseif mN_DATA >= mNEXT_DATA
             fl := func_error( 4, 'Дата следующей явки меньше даты начала диспансерного наблюдения' )
-          Elseif mNEXT_DATA <= 0d20270101  // ЮЮ
-            fl := func_error( 4, 'Дата следующей явки должна быть не ранее 1 января' )
+          Elseif mNEXT_DATA <= 0d20270201  // ЮЮ
+            fl := func_error( 4, 'Дата следующей явки должна быть не ранее 1 февраля' )
           Endif
           If !fl
             Loop
@@ -893,7 +894,7 @@ Function f3vvodp_disp_nabl( nKey, oBrow, regim )
             rec := RecNo()
           Else
             Goto ( rec )
-            g_rlock( forever )
+            g_rlock( 'forever' )
           Endif
           dn->vrach := m1vrach
           dn->prvs  := m1prvs
@@ -962,7 +963,7 @@ Function f_inf_disp_nabl( par )  // на 2026 год
 
   Local arr, arr_full_name, sh := 120, HH := 60, buf := save_maxrow(), name_file := cur_dir() + 'disp_nabl.txt', ;
     ii1 := 0, ii2 := 0, ii3 := 0, s, name_dbf := '___DN' + sdbf(), arr_fl, fl_prikrep := Space( 6 ), kol_kartotek := 0, ;
-    t_kartotek := 0, s1, s0
+    t_kartotek := 0, s1, s0, iii
   Local arr_tip_DN := { 'Прочие ДН - ', 'Онкологическое ДН - ', 'Сахарный диабет ДН - ', 'Сердечно-сосудистое ДН - ' }
   Local arr_tip_DN1 := { '2.78.109', '2.78.110', '2.78.111', '2.78.112' }
   Local arr_tip_KOD_USL := { 109, 110, 111, 112 }
@@ -1413,10 +1414,10 @@ Function vvod_disp_nabl()
     Do While .t.
       buf := SaveScreen()
       k := -ret_new_spec( glob_human[ 7 ], glob_human[ 8 ] )
-      box_shadow( 0, 0, 2, 49, color13,,, 0 )
-      @ 0, 0 Say PadC( '[' + lstr( glob_human[ 5 ] ) + '] ' + glob_human[ 2 ], 50 ) Color color14
-      @ 1, 0 Say PadC( ret_tmp_prvs( k ), 50 ) Color color14
-      @ 2, 0 Say PadC( '... Выбор пациента ...', 50 ) Color color1
+      box_shadow( 0, 0, 2, 49, COLOR13,,, 0 )
+      @ 0, 0 Say PadC( '[' + lstr( glob_human[ 5 ] ) + '] ' + glob_human[ 2 ], 50 ) Color COLOR14
+      @ 1, 0 Say PadC( ret_tmp_prvs( k ), 50 ) Color COLOR14
+      @ 2, 0 Say PadC( '... Выбор пациента ...', 50 ) Color COLOR1
       k := polikl1_kart()
       Close databases
       //
@@ -1430,11 +1431,11 @@ Function vvod_disp_nabl()
         r_use( dir_server() + 'kartotek',, '_KART' )
         Goto ( glob_kartotek )
         s := AllTrim( PadR( _kart->fio, 37 ) ) + ' (' + full_date( _kart->date_r ) + ')'
-        lcolor := color1
+        lcolor := COLOR1
         If Left( _kart2->PC2, 1 ) == '1'
-          s := 'УМЕР ' + s ; lcolor := color8
+          s := 'УМЕР ' + s ; lcolor := COLOR8
         Elseif !( _kart2->MO_PR == glob_mo()[ _MO_KOD_TFOMS ] )
-          s := 'НЕ НАШ ' + s ; lcolor := color8
+          s := 'НЕ НАШ ' + s ; lcolor := COLOR8
         Endif
         @ 2, 0 Say PadC( s, 50 ) Color lcolor
         mdate_r := _kart->date_r ; M1VZROS_REB := _kart->VZROS_REB
@@ -1443,14 +1444,14 @@ Function vvod_disp_nabl()
           func_error( 4, 'Данный режим только для взрослых, а выбранный пациент пока РЕБЁНОК!' )
         Else
           If .f. // !empty(s1)
-            box_shadow( 3, 0, 3, 49, color13, Center( s1, 50 ), 'BG+/B', 0 )
+            box_shadow( 3, 0, 3, 49, COLOR13, Center( s1, 50 ), 'BG+/B', 0 )
           Endif
           str_find := Str( glob_kartotek, 7 ) ; muslovie := 'dn->kod_k == glob_kartotek'
           t_arr[ BR_TOP ] := T_ROW
           t_arr[ BR_BOTTOM ] := MaxRow() -2
           t_arr[ BR_LEFT ] := 2
           t_arr[ BR_RIGHT ] := MaxCol() -2
-          t_arr[ BR_COLOR ] := color0
+          t_arr[ BR_COLOR ] := COLOR0
           t_arr[ BR_ARR_BROWSE ] := {,,,, .t. }
           t_arr[ BR_OPEN ] := {| nk, ob| f1_vvod_disp_nabl( nk, ob, 'open' ) }
           t_arr[ BR_ARR_BLOCK ] := { {|| findfirst( str_find ) }, ;
@@ -1487,13 +1488,13 @@ Function  f_inf_prirost_disp_nabl()
   Local arr_tip_KOD_USL := { 109, 110, 111, 112 }
   Local arr_DN_new[ 12, 4 ]
   Local sh := 120, HH := 60, buf := save_maxrow(), name_file := cur_dir() + 'disp_new.txt'
-  Local i_1 := i_2 := i_3 := i_4 := 0
+  Local i_1 := 0, i_2 := 0, i_3 := 0, i_4 := 0
   Local arr_tip_TIP_DN := { 'ПРОЧ', 'ОНКО', 'ДИАБ', 'БСК' }
   Local name_tip := ''
   Local name_fileXLS := 'DispNab_' + suffixfiletimestamp()
   Local name_fileXLS_full := hb_DirTemp() + name_fileXLS + '.xlsx'
   Local workbook, worksheet, row, column
-  Local fmt_cell_header, fmtCellNumberRub, fmt_header, fmt_text, fmtCellNumberNDS
+  Local fmt_cell_header, fmt_header, fmt_text
   Static  S_sem := 'disp_nabludenie'
 
   s := 'Список пациентов, поставленных на ДН'
@@ -1799,6 +1800,7 @@ Function  f_inf_prirost_disp_nabl()
   work_with_excel_file( name_fileXLS_full )
 
   Return Nil
+  
 
 // 09.12.18
 Function f0_vvod_disp_nabl()
@@ -1824,11 +1826,11 @@ Function f0_vvod_disp_nabl()
 
   Return s
 
-// 01.11.24
+// 29.11.26
 Function f1_vvod_disp_nabl( nKey, oBrow, regim )
 
   Local ret := -1
-  Local buf, fl := .f., rec := 0, rec1, r1, r2, tmp_color
+  Local buf, fl := .f., rec := 0, r1, r2, tmp_color
   Local bg := {| o, k| get_mkb10( o, k, .t. ) }
   Local mm_dom := { ;
     { 'в МО   ', 0 }, ;
@@ -1856,7 +1858,7 @@ Function f1_vvod_disp_nabl( nKey, oBrow, regim )
       Private gl_area := { 1, 0, MaxRow() -1, 79, 0 }, ;
         mKOD_DIAG := iif( nKey == K_INS, Space( 5 ), dn->kod_diag ), ;
         mN_DATA := iif( nKey == K_INS, sys_date - 1, dn->n_data ), ;
-        mNEXT_DATA := iif( nKey == K_INS, 0d20250201, dn->next_data ), ; // ЮЮ - ВРЕМЕННО
+        mNEXT_DATA := iif( nKey == K_INS, 0d20270201, dn->next_data ), ; // ЮЮ - ВРЕМЕННО
       mfrequency := iif( nKey == K_INS, 3, dn->frequency ), ;
         mMESTO, m1mesto := iif( nKey == K_INS, 0, dn->mesto )
       mmesto := inieditspr( A__MENUVERT, mm_dom, m1mesto )
@@ -1867,7 +1869,7 @@ Function f1_vvod_disp_nabl( nKey, oBrow, regim )
       Do While .t.
         @ r1 + 1, pc1 + 3 Say 'Диагноз, по поводу которого пациент подлежит дисп.наблюдению' Get mkod_diag ;
           Pict '@K@!' reader {| o| mygetreader( o, bg ) } ;
-          Valid val1_10diag( .t., .f., .f., 0d20251201, _kart->pol )  // ЮЮ
+          Valid val1_10diag( .t., .f., .f., 0d20261201, _kart->pol )  // ЮЮ
         @ r1 + 2, pc1 + 3 Say 'Дата начала диспансерного наблюдения' Get mn_data
         @ r1 + 3, pc1 + 3 Say 'Дата следующей явки с целью диспансерного наблюдения' Get mnext_data
         @ r1 + 4, pc1 + 3 Say 'Кол-во месяцев до каждого следующего визита' Get mfrequency Pict '99'
@@ -1895,15 +1897,15 @@ Function f1_vvod_disp_nabl( nKey, oBrow, regim )
           Endif
           If Empty( mN_DATA )
             fl := func_error( 4, 'Не введена дата начала диспансерного наблюдения' )
-          Elseif mN_DATA >= 0d20251201  // ЮЮ
+          Elseif mN_DATA >= 0d20261201  // ЮЮ
             fl := func_error( 4, 'Дата начала диспансерного наблюдения слишком большая' )
           Endif
           If Empty( mNEXT_DATA )
             fl := func_error( 4, 'Не введена дата следующей явки' )
           Elseif mN_DATA >= mNEXT_DATA
             fl := func_error( 4, 'Дата следующей явки меньше даты начала диспансерного наблюдения' )
-          Elseif mNEXT_DATA <= 0d20260101  // ЮЮ - временно
-            fl := func_error( 4, 'Дата следующей явки должна быть не ранее 1 января' )
+          Elseif mNEXT_DATA <= 0d20270201  // ЮЮ - временно
+            fl := func_error( 4, 'Дата следующей явки должна быть не ранее 1 февраля' )
           Endif
           If !fl
             Loop
@@ -1916,7 +1918,7 @@ Function f1_vvod_disp_nabl( nKey, oBrow, regim )
             rec := RecNo()
           Else
             Goto ( rec )
-            g_rlock( forever )
+            g_rlock( 'forever' )
           Endif
           dn->vrach := glob_human[ 1 ]
           dn->prvs  := iif( Empty( glob_human[ 8 ] ), glob_human[ 7 ], -glob_human[ 8 ] )
@@ -1953,7 +1955,7 @@ Function f1_vvod_disp_nabl( nKey, oBrow, regim )
 // 09.12.18 Информация по первичному вводу сведений о состоящих на диспансерном учёте
 Function f2_vvod_disp_nabl( ldiag )
 
-  Local fl := .f., lfp, i, s, d1, d2
+  Local fl := .f., lfp, s
 
   If len_diag == 0
     lfp := FOpen( file_form )
@@ -1971,7 +1973,7 @@ Function f2_vvod_disp_nabl( ldiag )
 
 
 
-// 12.09.25 Информация по первичному вводу сведений о состоящих на диспансерном учёте
+// 29.11.26 Информация по первичному вводу сведений о состоящих на диспансерном учёте
 Function inf_disp_nabl()
 
   Static suchast := 0, svrach := 0, sdiag := '', ;
@@ -1984,11 +1986,11 @@ Function inf_disp_nabl()
     mas_tip_prin := { 0, 0, 0, 0, 0, 0 }, t_mo_prik := '', iii := 0, iii1 := 0, iii2 := 0, s
 
   // это эксель
-  Local lExcel := .f., iOutput
+  Local lExcel := .f.
   Local name_fileXLS := 'DispN_spis_' + suffixfiletimestamp()
   Local name_fileXLS_full := hb_DirTemp() + name_fileXLS + '.xlsx'
   Local workbook, worksheet, row, column
-  Local fmt_cell_header, fmtCellNumberRub, fmt_header, fmt_text, fmtCellNumberNDS
+  Local fmt_cell_header, fmt_header, fmt_text
   Local old_row_XLS := 0
   Local old_fio := '', old_adres := '', old_DR := '', old_PRIKREP := '', old_num_UCH := '', old_SNILS := '', old_ENP := ''
   Local arr_DN := Array( 5, 5 ) // всего наших - принято- ошибка - не отправл - нет ответа
@@ -2014,8 +2016,8 @@ Function inf_disp_nabl()
     gl_area := { r, 0, MaxRow() -1, MaxCol(), 0 }
   status_key( '^<Esc>^ - выход;  ^<PgDn>^ - составление документа' )
   //
-  @ r, 0 To r + 10, MaxCol() Color color8
-  str_center( r, ' Запрос информации по ведённому диспансерному наблюдению ', color14 )
+  @ r, 0 To r + 10, MaxCol() Color COLOR8
+  str_center( r, ' Запрос информации по ведённому диспансерному наблюдению ', COLOR14 )
   @ r + 2, 2 Say 'Номер участка (0 - по всем участкам)' Get muchast Pict '99999'
   @ r + 3, 2 Say 'Табельный номер врача (0 - по всем врачам)' Get mvrach Pict '99999'
   @ r + 4, 2 Say 'Диагноз (или начальные 1-2 символа, или пустая строка)' Get mkod_diag ;
@@ -2040,7 +2042,7 @@ Function inf_disp_nabl()
     If !( ValType( parr_m ) == 'A' )
       parr_m := Array( 8 )
       parr_m[ 5 ] := 0d19000101    // ЮЮ
-      parr_m[ 6 ] := 0d20261231    // ЮЮ
+      parr_m[ 6 ] := 0d20271231    // ЮЮ
     Endif
     If mvrach > 0
       r_use( dir_server() + 'mo_pers', dir_server() + 'mo_pers', 'PERSO' )
@@ -2302,14 +2304,14 @@ Function inf_disp_nabl()
         old_adres := AllTrim( ret_okato_ulica( kart->adres, kart_->okatog, 0, 1 ) )
         worksheet_write_string( worksheet, row, 2, hb_StrToUTF8( old_adres ), fmt_text )
         s += Str( pers->tab_nom, 6 ) + ' ' + dn->kod_diag + ' ' + date_8( dn->lu_data ) + ' ' + date_8( dn->n_data ) + ' ' + date_8( dn->next_data )
-        s += iif( dn->next_data < 0d20260101, '___', '   ' )   // ЮЮ
+        s += iif( dn->next_data < 0d20270101, '___', '   ' )   // ЮЮ
         worksheet_write_string( worksheet, row, 8, hb_StrToUTF8( Str( pers->tab_nom, 6 ) ), fmt_text )
         worksheet_write_string( worksheet, row, 9, hb_StrToUTF8( dn->kod_diag ), fmt_text )
         worksheet_write_string( worksheet, row, 10, hb_StrToUTF8( full_date( dn->lu_data ) ), fmt_text )
         worksheet_write_string( worksheet, row, 11, hb_StrToUTF8( full_date( dn->n_data ) ), fmt_text )
         worksheet_write_string( worksheet, row, 12, hb_StrToUTF8( full_date( dn->next_data ) ), fmt_text )
         worksheet_write_string( worksheet, row, 13, hb_StrToUTF8( lstr( dn->frequency ) ), fmt_text )
-        If dn->next_data < 0d20250101
+        If dn->next_data < 0d20260101
           s += '_____'
         Else
           s += iif( Empty( dn->frequency ), '_____', Str( dn->frequency, 5 ) )
@@ -2355,7 +2357,7 @@ Function inf_disp_nabl()
             Goto ( D01D->kod_d )
             Select D01
             Goto ( d01k->REESTR )
-            If d01->nyear == 2025 // на 2026 год
+            If d01->nyear == 2026 // на 2027 год
               fl_prinet := .t.
               otvet  := 'принят '
               If flag_1_1 .and. arr_tip_KOD_USL[ 1 ] == check_tip_disp_nabl( dn->kod_diag ) // 109
@@ -2436,7 +2438,7 @@ Function inf_disp_nabl()
         worksheet_write_string( worksheet, row, 0, hb_StrToUTF8( AllTrim( otvet ) ), fmt_text )
         row++
         // //
-        If dn->next_data < 0d20250101  // ЮЮ
+        If dn->next_data < 0d20260201  // ЮЮ
           ++rd
         Endif
         If Empty( dn->frequency )
@@ -2500,7 +2502,7 @@ Function inf_disp_nabl()
 
   Return Nil
 
-// 10.12.25 Список диагнозов, обязательных для диспансерного наблюдения
+// 29.11.26 Список диагнозов, обязательных для диспансерного наблюдения
 Function spr_disp_nabl()
 
   Local i, j, s := '', c := '  ', sh := 80, HH := 60, diag1 := {}, buf := save_maxrow(), name_file := cur_dir() + 'diagn_dn.txt'
@@ -2508,7 +2510,7 @@ Function spr_disp_nabl()
   f_is_diag_dn(, @diag1,, .f. )
   fp := FCreate( name_file ) ; n_list := 1 ; tek_stroke := 0
   add_string( '' )
-  add_string( Center( 'Список диагнозов, обязательных для диспансерного наблюдения на 2026 г.', sh ) )
+  add_string( Center( 'Список диагнозов, обязательных для диспансерного наблюдения на 2027 г.', sh ) )
   add_string( '' )
   For i := 1 To Len( diag1 )
     verify_ff( HH, .t., sh )
@@ -2528,17 +2530,17 @@ Function spr_disp_nabl()
 
   Return Nil
 
-// 19.12.25 Обмен с ТФОМС информацией по диспансерному наблюдению
+// 29.11.26 Обмен с ТФОМС информацией по диспансерному наблюдению
 Function f_create_d01()
 
-  Local fl := .t., arr, id01 := 0, lspec, lmesto, buf := save_maxrow()
+  Local fl := .t., arr, id01 := 0, lspec, lmesto, iii, buf := save_maxrow()
 
   mywait()
   r_use( dir_server() + 'mo_xml',, 'MO_XML' )
   Index On Str( FIELD->reestr, 6 ) to ( cur_dir() + 'tmp_xml' ) ;
-    For DFILE > 0d20251202 .and. tip_in == _XML_FILE_D02 .and. Empty( TIP_OUT ) // ЮЮ
+    For DFILE > 0d20261128 .and. tip_in == _XML_FILE_D02 .and. Empty( TIP_OUT ) // ЮЮ
   r_use( dir_server() + 'mo_d01',, 'REES' )
-  Index On Str( FIELD->nn, 3 ) to ( cur_dir() + 'tmp_d01' ) For FIELD->nyear == 2025 // ЮЮ
+  Index On Str( FIELD->nn, 3 ) to ( cur_dir() + 'tmp_d01' ) For FIELD->nyear == 2026 // ЮЮ
 
   Go Top
   Do While !Eof()
@@ -2612,12 +2614,12 @@ Function f_create_d01()
   Use ( cur_dir() + 'tmp1' ) new
   Select DK
   Set Relation To FIELD->reestr into REES
-  Index On Str( FIELD->kod_k, 7 ) to ( cur_dir() + 'tmp_d01k' ) For rees->nyear == 2025 // ЮЮ
+  Index On Str( FIELD->kod_k, 7 ) to ( cur_dir() + 'tmp_d01k' ) For rees->nyear == 2026 // ЮЮ
   r_use( dir_server() + 'kartotek',, 'KART' )
   r_use( dir_server() + 'kartote2',, 'KART2' )
   g_use( dir_server() + 'mo_dnab',, 'DN', .t., .t. )
   Set Relation To FIELD->kod_k into KART
-  Index On Upper( kart->fio ) + DToS( kart->date_r ) + Str( FIELD->kod_k, 7 ) to ( cur_dir() + 'tmp_dn' ) For kart->kod > 0 .and. dn->next_data > 0d20260101 // временно
+  Index On Upper( kart->fio ) + DToS( kart->date_r ) + Str( FIELD->kod_k, 7 ) to ( cur_dir() + 'tmp_dn' ) For kart->kod > 0 .and. dn->next_data >= 0d20260201 // временно
   // unique - переходим - одна запись - один диагноз
   Go Top
   Do While !Eof()
@@ -2635,8 +2637,8 @@ Function f_create_d01()
     // заплатка
     // dn->next_data := dn->next_data +31
     // endif
-    // проверяем дату на 25 год
-    If dn->next_data > 0d20260101 .and. dn->next_data < 0d20270101 // правка
+    // проверяем дату на 27 год
+    If dn->next_data >= 0d20270201 .and. dn->next_data < 0d20280101 // правка
       //
     Else
       fl := .f.
@@ -2680,7 +2682,7 @@ Function f_create_d01()
   r_use( dir_server() + 'mo_d01d',, 'mo_d01d' ) // список диагнозов пациентов
   Go Top
   Do While !Eof()
-    If Year( mo_d01d->next_data ) == 2026
+    If Year( mo_d01d->next_data ) == 2027
       If mo_d01d->kod_n > 0 .and. mo_d01d->oplata == 1 // принятые
         Select TMP
         find ( Str( mo_d01d->kod_n, 7 ) )
@@ -2793,9 +2795,9 @@ Function f_create_d01()
       lmesto := 0
       Select DN
       Goto ( tmp->kod_dn )
-      If dn->next_data > SToD( '20260101' )   // 05.12.2025
+      If dn->next_data >= SToD( '20270201' )   // 05.12.2025
         lspec := ret_prvs_v021( iif( Empty( perso->prvs_new ), perso->prvs, -perso->prvs_new ) )
-        If Empty( dn->next_data ) .or. !Between( dn->next_data, 0d20260101, 0d20270101 )
+        If Empty( dn->next_data ) .or. !Between( dn->next_data, 0d20270131, 0d20280101 )
           tnext_data := 0d20260201
         Else
           tnext_data := dn->next_data
@@ -2847,7 +2849,7 @@ Function f_create_d01()
     mywait()
     inn := 0 ; nsh := 3
     g_use( dir_server() + 'mo_d01',, 'REES' )
-    Index On Str( FIELD->nn, 3 ) to ( cur_dir() + 'tmp_d01' ) For FIELD->nyear == 2025 // ЮЮ
+    Index On Str( FIELD->nn, 3 ) to ( cur_dir() + 'tmp_d01' ) For FIELD->nyear == 2026 // ЮЮ
     Go Top
     Do While !Eof()
       inn := rees->nn
@@ -2864,10 +2866,10 @@ Function f_create_d01()
     addrecn()
     rees->KOD    := RecNo()
     rees->DSCHET := sys_date
-    rees->NYEAR  := 2025 // ЮЮ
+    rees->NYEAR  := 2026 // ЮЮ
     rees->MM     := 12
     rees->NN     := inn + 1
-    s := 'D01' + 'T34M' + glob_mo()[ _MO_KOD_TFOMS ] + '_2512' + StrZero( rees->NN, nsh ) // ЮЮ
+    s := 'D01' + 'T34M' + glob_mo()[ _MO_KOD_TFOMS ] + '_2612' + StrZero( rees->NN, nsh ) // ЮЮ
     rees->NAME_XML := s
     mkod_reestr := rees->KOD
     //
@@ -2895,9 +2897,9 @@ Function f_create_d01()
       find ( Str( 0, 6 ) )
       If Found()
         ++pkol
-        @ MaxRow(), 1 Say lstr( pkol ) Color cColorSt2Msg
+        @ MaxRow(), 1 Say lstr( pkol ) Color CCOLORST2MSG
         //
-        g_rlock( forever )
+        g_rlock( 'forever' )
         rhum->REESTR := mkod_reestr
         If pkol % 2000 == 0
           dbUnlockAll()
@@ -2908,7 +2910,7 @@ Function f_create_d01()
       Endif
     Enddo
     Select REES
-    g_rlock( forever )
+    g_rlock( 'forever' )
     rees->KOL := pkol
     rees->KOL_ERR := 0
     dbUnlockAll()
@@ -2934,7 +2936,7 @@ Function f_create_d01()
     Index On Str( FIELD->D01_ZAP, 6 ) to ( cur_dir() + 'tmp_rhum' ) For FIELD->REESTR == mkod_reestr
     Go Top
     Do While !Eof()
-      @ MaxRow(), 0 Say Str( rhum->D01_ZAP / pkol * 100, 6, 2 ) + '%' Color cColorSt2Msg
+      @ MaxRow(), 0 Say Str( rhum->D01_ZAP / pkol * 100, 6, 2 ) + '%' Color CCOLORST2MSG
       arr_fio := retfamimot( 1, .f. )
       oXmlNode := oXmlDoc:aItems[ 1 ]:add( hxmlnode():new( 'PERSONS' ) )
       mo_add_xml_stroke( oXmlNode, 'ZAP', lstr( rhum->D01_ZAP ) )
@@ -3029,7 +3031,7 @@ Function f_create_d01()
     stat_msg( 'Запись XML-файла' )
     oXmlDoc:save( AllTrim( mo_xml->FNAME ) + sxml() )
     chip_create_zipxml( AllTrim( mo_xml->FNAME ) + szip(), { AllTrim( mo_xml->FNAME ) + sxml() }, .t. )
-    mo_xml->( g_rlock( forever ) )
+    mo_xml->( g_rlock( 'forever' ) )
     mo_xml->TWORK2 := hour_min( Seconds() )
     Close databases
     Keyboard Chr( K_TAB ) + Chr( K_ENTER )
@@ -3038,21 +3040,21 @@ Function f_create_d01()
 
   Return Nil
 
-// 05.12.25 Обмен с ТФОМС информацией по диспансерному наблюдению
+// 29.11.26 Обмен с ТФОМС информацией по диспансерному наблюдению
 Function f_view_d01()
 
-  Local i, k, buf := SaveScreen()
+  Local buf := SaveScreen()
   Private goal_dir := dir_server() + dir_xml_mo() + hb_ps()
 
   g_use( dir_server() + 'mo_xml',, 'MO_XML' )
   g_use( dir_server() + 'mo_d01',, 'REES' )
-  Index On Descend( StrZero( FIELD->nn, 3 ) ) to ( cur_dir() + 'tmp_rees' ) For FIELD->nyear == 2025 // ЮЮ
+  Index On Descend( StrZero( FIELD->nn, 3 ) ) to ( cur_dir() + 'tmp_rees' ) For FIELD->nyear == 2026 // ЮЮ
   Go Top
   If Eof()
-    func_error( 4, 'Не было создано файлов D01... для 2026 года' ) // ЮЮ
+    func_error( 4, 'Не было создано файлов D01... для 2027 года' ) // ЮЮ
   Else
     Private reg := 1
-    alpha_browse( T_ROW, 2, MaxRow() -2, 77, 'f1_view_D01', color0,,,,,,, ;
+    alpha_browse( T_ROW, 2, MaxRow() -2, 77, 'f1_view_D01', COLOR0,,,,,,, ;
       'f2_view_D01',, { '═', '░', '═', 'N/BG,W+/N,B/BG,BG+/B,R/BG,W+/R', .t., 180 } )
   Endif
   Close databases
@@ -3123,7 +3125,7 @@ Static Function f11_view_d01()
 // 03.12.18
 Function f2_view_d01( nKey, oBrow )
 
-  Local ret := -1, rec := rees->( RecNo() ), tmp_color := SetColor(), r, r1, r2, ;
+  Local ret := -1, rec := rees->( RecNo() ), tmp_color := SetColor(), ;
     s, buf := SaveScreen(), arr := {}, i := 1, k, mdate, t_arr[ 2 ], arr_pmt := {}
   Local smsg, cFileProtokol
 
@@ -3133,7 +3135,7 @@ Function f2_view_d01( nKey, oBrow )
     AAdd( arr, { rees->name_xml, rees->kod_xml, rees->( RecNo() ) } )
     s := 'Записывается файл ' + AllTrim( arr[ i, 1 ] ) + szip() + '.'
     perenos( t_arr, s, 74 )
-    f_message( t_arr,, color1, color8 )
+    f_message( t_arr,, COLOR1, COLOR8 )
     If f_esc_enter( 'записи файла D01' )
       Private p_var_manager := 'copy_schet'
       s := manager( T_ROW, T_COL + 5, MaxRow() -2,, .t., 2, .f.,,, ) // 'norton' для выбора каталога
@@ -3160,14 +3162,14 @@ Function f2_view_d01( nKey, oBrow )
                 StrFile( hb_eol() + smsg + hb_eol(), cFileProtokol, .t. )
                 smsg := '   количество пациентов - ' + lstr( rees->kol )
                 StrFile( smsg + hb_eol(), cFileProtokol, .t. )
-                rees->( g_rlock( forever ) )
+                rees->( g_rlock( 'forever' ) )
                 rees->DATE_OUT := sys_date
                 If rees->NUMB_OUT < 99
                   rees->NUMB_OUT++
                 Endif
                 //
                 mo_xml->( dbGoto( arr[ i, 2 ] ) )
-                mo_xml->( g_rlock( forever ) )
+                mo_xml->( g_rlock( 'forever' ) )
                 mo_xml->DREAD := sys_date
                 mo_xml->TREAD := hour_min( Seconds() )
               Else
@@ -3216,18 +3218,18 @@ Function f2_view_d01( nKey, oBrow )
 
   Return ret
 
-// 18.01.25
+// 30.11.26
 Function f3_view_d01( oBrow )
 
   Static si := 1
-  Local i, r := Row(), r1, r2, buf := save_maxrow(), fl, s, ;
+  Local i, r := Row(), r1, r2, buf := save_maxrow(), s, ;
     mm_func := { -99 }, ;
     mm_menu := { 'Список ~всех пациентов из D01' }
 
   mywait()
   Select MO_XML
   Index On FIELD->FNAME to ( cur_dir() + 'tmp_xml' ) ;
-    For reestr == rees->kod .and. tip_in == _XML_FILE_D02 .and. Empty( TIP_OUT )
+    For FIELD->reestr == rees->kod .and. FIELD->tip_in == _XML_FILE_D02 .and. Empty( FIELD->TIP_OUT )
   Go Top
   Do While !Eof()
     AAdd( mm_func, -1 )
@@ -3264,7 +3266,7 @@ Function f3_view_d01( oBrow )
     If mm_func[ i ] < 0
       f31_view_d01( Abs( mm_func[ i ] ), mm_menu[ i ] )
     Endif
-  Elseif ( i := popup_prompt( r1, 10, si, mm_menu,,, color5 ) ) > 0
+  Elseif ( i := popup_prompt( r1, 10, si, mm_menu,,, COLOR5 ) ) > 0
     si := i
     If mm_func[ i ] < 0
       f31_view_d01( Abs( mm_func[ i ] ), mm_menu[ i ] )
@@ -3381,19 +3383,19 @@ Function  f31_view_d01( reg, s )
 
   Return Nil
 
-// 19.01.25
+// 30.11.26
 Function f300_view_d01( diag )
 
   Local arr_tip_KOD_USL := { 109, 110, 111, 112 }
   Local arr_tip_TIP_DN := { 'ПРОЧ', 'ОНКО', 'ДИАБ', 'БСК' }
 
-  If arr_tip_KOD_USL[ 1 ] == check_tip_disp_nabl( dd->kod_diag ) // 109
+  If arr_tip_KOD_USL[ 1 ] == check_tip_disp_nabl( diag )      // dd->kod_diag ) // 109
     Return  ' [' + arr_tip_TIP_DN[ 1 ] + ']'
-  Elseif  arr_tip_KOD_USL[ 2 ] == check_tip_disp_nabl( dd->kod_diag ) // 110
+  Elseif  arr_tip_KOD_USL[ 2 ] == check_tip_disp_nabl( diag ) //  dd->kod_diag ) // 110
     Return ' [' + arr_tip_TIP_DN[ 2 ] + ']'
-  Elseif  arr_tip_KOD_USL[ 3 ] == check_tip_disp_nabl( dd->kod_diag ) // 111
+  Elseif  arr_tip_KOD_USL[ 3 ] == check_tip_disp_nabl( diag ) //  dd->kod_diag ) // 111
     Return  ' [' + arr_tip_TIP_DN[ 3 ] + ']'
-  Elseif  arr_tip_KOD_USL[ 4 ] == check_tip_disp_nabl( dd->kod_diag ) // 112
+  Elseif  arr_tip_KOD_USL[ 4 ] == check_tip_disp_nabl( diag ) //  dd->kod_diag ) // 112
     Return ' [' + arr_tip_TIP_DN[ 4 ] + ']'
   Endif
 
@@ -3442,7 +3444,7 @@ Function reestr_d01_tmpfile( oXmlDoc, aerr, mname_xml )
   Use ( cur_dir() + 'tmp4file' ) New Alias TMP2
   Use ( cur_dir() + 'tmp5file' ) New Alias TMP5
   For j := 1 To Len( oXmlDoc:aItems[ 1 ]:aItems )
-    @ MaxRow(), 1 Say PadR( lstr( j ), 6 ) Color cColorSt2Msg
+    @ MaxRow(), 1 Say PadR( lstr( j ), 6 ) Color CCOLORST2MSG
     oXmlNode := oXmlDoc:aItems[ 1 ]:aItems[ j ]
     If 'PERSONS' == oXmlNode:title
       Select TMP2
@@ -3502,7 +3504,7 @@ Function reestr_d01_tmpfile( oXmlDoc, aerr, mname_xml )
 // 27.11.18 зачитать D02 во временные файлы
 Function reestr_d02_tmpfile( oXmlDoc, aerr, mname_xml )
 
-  Local j, j1, _ar, oXmlNode, oNode1, oNode2, buf := save_maxrow()
+  Local j, j1, _ar, oXmlNode, oNode1, buf := save_maxrow()
 
   Default aerr TO {}, mname_xml To ''
   stat_msg( 'Распаковка/чтение/анализ файла ' + mname_xml )
@@ -3530,7 +3532,7 @@ Function reestr_d02_tmpfile( oXmlDoc, aerr, mname_xml )
   Use ( cur_dir() + 'tmp2file' ) New Alias TMP2
   Use ( cur_dir() + 'tmp3file' ) New Alias TMP3
   For j := 1 To Len( oXmlDoc:aItems[ 1 ]:aItems )
-    @ MaxRow(), 1 Say PadR( lstr( j ), 6 ) Color cColorSt2Msg
+    @ MaxRow(), 1 Say PadR( lstr( j ), 6 ) Color CCOLORST2MSG
     oXmlNode := oXmlDoc:aItems[ 1 ]:aItems[ j ]
     Do Case
     Case 'ZGLV' == oXmlNode:title
@@ -3570,7 +3572,7 @@ Function reestr_d02_tmpfile( oXmlDoc, aerr, mname_xml )
 // 17.11.25 прочитать и 'разнести' по базам данных файл D02
 Function read_xml_file_d02( arr_XML_info, aerr, /*@*/current_i2,lrec_xml)
 
-  Local count_in_schet := 0, bSaveHandler, ii1, ii2, i, j, k, t_arr[ 2 ], ldate_D02, s, err_file := .f.
+  Local count_in_schet := 0, ii1, ii2, i, k, t_arr[ 2 ], ldate_D02, err_file := .f.
 
   Default lrec_xml To 0
   mkod_reestr := arr_XML_info[ 7 ]
@@ -3590,7 +3592,7 @@ Function read_xml_file_d02( arr_XML_info, aerr, /*@*/current_i2,lrec_xml)
   ii1 := ii2 := 0
   Go Top
   Do While !Eof()
-    @ MaxRow(), 0 Say Str( ++i / k * 100, 6, 2 ) + '%' Color cColorWait
+    @ MaxRow(), 0 Say Str( ++i / k * 100, 6, 2 ) + '%' Color CCOLORWAIT
     If tmp2->_OPLATA == 1
       ++ii1
       If !Empty( tmp2->_SMO ) .and. AScan( smo_volgograd(), {| x| x[ 2 ] == Int( Val( tmp2->_SMO ) ) } ) == 0
@@ -3598,7 +3600,7 @@ Function read_xml_file_d02( arr_XML_info, aerr, /*@*/current_i2,lrec_xml)
       Endif
     Elseif Between( tmp2->_OPLATA, 2, 4 )
      /* If tmp2->_OPLATA == 2 .and. tmp2->_ERROR == 131 // правка 01.02.24
-        g_rlock( forever )
+        g_rlock( 'forever' )
         tmp2->_OPLATA := 1
         Unlock
         ++ii1
@@ -3634,7 +3636,7 @@ Function read_xml_file_d02( arr_XML_info, aerr, /*@*/current_i2,lrec_xml)
       addrecn()
     Else
       Goto ( lrec_xml )
-      g_rlock( forever )
+      g_rlock( 'forever' )
     Endif
     mo_xml->KOD := RecNo()
     mo_xml->KOD := RecNo()
@@ -3654,7 +3656,7 @@ Function read_xml_file_d02( arr_XML_info, aerr, /*@*/current_i2,lrec_xml)
     Use
     g_use( dir_server() + 'mo_d01',, 'REES' )
     Goto ( mkod_reestr )
-    g_rlock( forever )
+    g_rlock( 'forever' )
     rees->answer := 1
     If ii2 > 0
       rees->kol_err := ii2
@@ -3706,8 +3708,8 @@ Function read_xml_file_d02( arr_XML_info, aerr, /*@*/current_i2,lrec_xml)
     If err_file
       Go Top
       Do While !Eof()
-        @ MaxRow(), 0 Say Str( ++i / rees_kol * 100, 6, 2 ) + '%' Color cColorWait
-        g_rlock( forever )
+        @ MaxRow(), 0 Say Str( ++i / rees_kol * 100, 6, 2 ) + '%' Color CCOLORWAIT
+        g_rlock( 'forever' )
         rhum->OPLATA := 2 // искусственно присваиваем ошибку '2'
         Skip
       Enddo
@@ -3720,10 +3722,10 @@ Function read_xml_file_d02( arr_XML_info, aerr, /*@*/current_i2,lrec_xml)
       current_i2 := 0
       Go Top
       Do While !Eof()
-        @ MaxRow(), 0 Say Str( ++i / k * 100, 6, 2 ) + '%' Color cColorWait
+        @ MaxRow(), 0 Say Str( ++i / k * 100, 6, 2 ) + '%' Color CCOLORWAIT
         Select RHUM
         find ( Str( tmp2->_N_ZAP, 6 ) )
-        g_rlock( forever )
+        g_rlock( 'forever' )
         rhum->OPLATA := tmp2->_OPLATA
         If !Empty( tmp2->_enp )
           Select KART2
@@ -3732,7 +3734,7 @@ Function read_xml_file_d02( arr_XML_info, aerr, /*@*/current_i2,lrec_xml)
           Enddo
           Goto ( rhum->kod_k )
           If Len( AllTrim( kart2->kod_mis ) ) != 16
-            g_rlock( forever )
+            g_rlock( 'forever' )
             kart2->kod_mis := tmp2->_enp
             dbUnlock()
           Endif
@@ -3805,7 +3807,7 @@ Function read_xml_file_d02( arr_XML_info, aerr, /*@*/current_i2,lrec_xml)
     find ( Str( mo_d01k->( RecNo() ), 7 ) )
     Do While mo_d01d->kod_d == mo_d01k->( RecNo() ) .and. !Eof()
       // идем по диагнозам данного пациента
-      g_rlock( forever )
+      g_rlock( 'forever' )
       mo_d01d->oplata := mo_d01k->oplata
       Unlock
       Select MO_D01D
@@ -3821,24 +3823,24 @@ Function read_xml_file_d02( arr_XML_info, aerr, /*@*/current_i2,lrec_xml)
 // 03.12.18
 Function delete_reestr_d01( mkod_reestr )
 
-  Local ret := -1, rec, ir, fl := .t.
+  Local ret := -1
 
   If f_esc_enter( 'аннулирования D01' )
     mywait()
     Select REES
-    Goto ( mkod_reestr )
+    rees->( dbGoto( mkod_reestr ) )    //  Goto ( mkod_reestr )
     g_use( dir_server() + 'mo_d01d',, 'DD' )
     Index On Str( FIELD->kod_d, 6 ) to ( cur_dir() + 'tmp_d01d' )
     g_use( dir_server() + 'mo_d01k',, 'DK' )
     Index On Str( FIELD->reestr, 6 ) to ( cur_dir() + 'tmp_d01k' )
     Do While .t.
       Select DK
-      find ( Str( mkod_reestr, 6 ) )
-      If Found()
+      dk->( dbSeek( Str( mkod_reestr, 6 ) ) )      //  find ( Str( mkod_reestr, 6 ) )
+      If dk->( Found() )
         Select DD
         Do While .t.
-          find ( Str( dk->( RecNo() ), 6 ) )
-          If Found()
+          dd->( dbseek( Str( dk->( RecNo() ), 6 ) ) )      //  find ( Str( dk->( RecNo() ), 6 ) )
+          If dd->( Found() )
             deleterec( .t. )
           Else
             Exit
@@ -3851,32 +3853,33 @@ Function delete_reestr_d01( mkod_reestr )
       Endif
     Enddo
     Select MO_XML
-    Goto ( rees->KOD_XML )
+    mo_xml->( dbGoto( rees->KOD_XML ) )      //  Goto ( rees->KOD_XML )
     deleterec( .t. )
     Select REES
     deleterec( .t. )
     dbUnlockAll()
     dbCommitAll()
-    stat_msg( 'Аннулирование завершено!' ) ; mybell( 2, OK )
+    stat_msg( 'Аннулирование завершено!' )
+    mybell( 2, OK )
     ret := 1
   Endif
 
   Return ret
 
-// 29.11.18 аннулировать чтение недочитанного реестра D02
+// 30.11.26 аннулировать чтение недочитанного реестра D02
 Function delete_reestr_d02( mkod_reestr, mname_reestr )
 
   Local i, s, r := Row(), r1, r2, buf := save_maxrow(), ;
     mm_menu := {}, mm_func := {}, mm_flag := {}, mreestr_sp_tk, ;
-    arr_f, cFile, oXmlDoc, aerr := {}, is_allow_delete, ;
+    arr, arr_f, cFile, oXmlDoc, aerr := {}, is_allow_delete, ;
     cFileProtokol := cur_dir() + 'tmp.txt'
 
   mywait()
   Select MO_XML
   Index On FIELD->FNAME to ( cur_dir() + 'tmp_xml' ) ;
-    For reestr == mkod_reestr .and. tip_in == _XML_FILE_D02 .and. TIP_OUT == 0
-  Go Top
-  Do While !Eof()
+    For FIELD->reestr == mkod_reestr .and. FIELD->tip_in == _XML_FILE_D02 .and. FIELD->TIP_OUT == 0
+  mo_xml->( dbGoTop() )     //  Go Top
+  Do While !mo_xml->( Eof() )
     AAdd( mm_func, mo_xml->kod )
     s := 'Протокол чтения ' + RTrim( mo_xml->FNAME ) + ' прочитан ' + date_8( mo_xml->DWORK )
     If Empty( mo_xml->TWORK2 )
@@ -3887,7 +3890,7 @@ Function delete_reestr_d02( mkod_reestr, mname_reestr )
       s += ' в ' + mo_xml->TWORK1
     Endif
     AAdd( mm_menu, s )
-    Skip
+    mo_xml->( dbSkip() )    //  Skip
   Enddo
   Select MO_XML
   Set Index To
@@ -3897,18 +3900,20 @@ Function delete_reestr_d02( mkod_reestr, mname_reestr )
     Return 0
   Endif
   If r <= 18
-    r1 := r + 1 ; r2 := r1 + Len( mm_menu ) + 1
+    r1 := r + 1
+    r2 := r1 + Len( mm_menu ) + 1
   Else
-    r2 := r - 1 ; r1 := r2 - Len( mm_menu ) -1
+    r2 := r - 1
+    r1 := r2 - Len( mm_menu ) -1
   Endif
-  If ( i := popup_prompt( r1, 10, 1, mm_menu,,, color5 ) ) > 0
+  If ( i := popup_prompt( r1, 10, 1, mm_menu,,, COLOR5 ) ) > 0
     is_allow_delete := mm_flag[ i ]
     mreestr_sp_tk := mm_func[ i ]
     Select MO_XML
-    Goto ( mreestr_sp_tk )
+    mo_xml->( dbGoto( mreestr_sp_tk ) )      //  Goto ( mreestr_sp_tk )
     cFile := AllTrim( mo_xml->FNAME )
     mtip_in := mo_xml->TIP_IN
-    Close databases
+    dbCloseAll()    //  Close databases
     If !is_allow_delete
       func_error( 4, 'Файл ' + cFile + sxml() + ' корректно прочитан. Аннулирование запрещено!' )
       Return 0
@@ -3932,9 +3937,9 @@ Function delete_reestr_d02( mkod_reestr, mname_reestr )
             is_allow_delete := .t.
           Endif
           If is_allow_delete
-            Close databases
+            dbCloseAll()    //  Close databases
             g_use( dir_server() + 'mo_d01',, 'REES' )
-            Goto ( mkod_reestr )
+            rees->( dbGoto( mkod_reestr ) )      //  Goto ( mkod_reestr )
             Use ( cur_dir() + 'tmp1file' ) New Alias TMP1
             Use ( cur_dir() + 'tmp2file' ) New Alias TMP2
             arr := {}
@@ -3946,7 +3951,7 @@ Function delete_reestr_d02( mkod_reestr, mname_reestr )
             AAdd( arr, 'Аннулируется файл ответа ' + cFile + ' от ' + date_8( mo_xml->DFILE ) + 'г.' )
             AAdd( arr, 'После подтверждения аннулирования все последствия чтения данного' )
             AAdd( arr, 'файла D02, а также сам файл D02, будут удалены.' )
-            f_message( arr,, cColorSt2Msg, cColorSt1Msg )
+            f_message( arr,, CCOLORST2MSG, CCOLORST1MSG )
             s := 'Подтвердите аннулирование файла D02'
             stat_msg( s ) ; mybell( 1 )
             is_allow_delete := .f.
@@ -3957,47 +3962,53 @@ Function delete_reestr_d02( mkod_reestr, mname_reestr )
                 is_allow_delete := .t.
               Endif
             Endif
-            Close databases
+            dbCloseAll()    //  Close databases
           Endif
           If is_allow_delete
             g_use( dir_server() + 'mo_xml',, 'MO_XML' )
             g_use( dir_server() + 'mo_d01',, 'REES' )
-            Goto ( mkod_reestr )
-            g_rlock( forever )
+            rees->( dbGoto( mkod_reestr ) )      //  Goto ( mkod_reestr )
+            g_rlock( 'forever' )
             rees->answer := 0
             rees->kol_err := 0
             g_use( dir_server() + 'mo_d01e',, 'REFR' )
             Index On Str( FIELD->REESTR, 6 ) + Str( FIELD->D01_ZAP, 6 ) to ( cur_dir() + 'tmp_D01e' )
             Select REFR
             Do While .t.
-              find ( Str( mkod_reestr, 6 ) + Str( 0, 6 ) ) // удалим ошибки на уровне файла
-              If !Found() ; exit ; Endif
+              refr->( dbSeek( Str( mkod_reestr, 6 ) + Str( 0, 6 ) ) )      //  find ( Str( mkod_reestr, 6 ) + Str( 0, 6 ) ) // удалим ошибки на уровне файла
+              If !Found()
+                exit
+              Endif
               deleterec( .t. )
             Enddo
             g_use( dir_server() + 'mo_d01k',, 'RHUM' )
             Index On Str( FIELD->D01_ZAP, 6 ) to ( cur_dir() + 'tmp_rhum' ) For FIELD->reestr == mkod_reestr
             Use ( cur_dir() + 'tmp2file' ) New Alias TMP2
-            Go Top
-            Do While !Eof()
+//            Go Top
+            tmp2->( dbGoTop() )
+            Do While !tmp2->( Eof() )
               Select RHUM
-              find ( Str( tmp2->_N_ZAP, 6 ) )
-              g_rlock( forever )
+              rhum->( dbSeek( Str( tmp2->_N_ZAP, 6 ) ) )    //  find ( Str( tmp2->_N_ZAP, 6 ) )
+              g_rlock( 'forever' )
               rhum->OPLATA := 0
               Unlock
               Select REFR
               Do While .t.
-                find ( Str( mkod_reestr, 6 ) + Str( tmp2->_N_ZAP, 6 ) )
-                If !Found() ; exit ; Endif
+                refr->( dbSeek( Str( mkod_reestr, 6 ) + Str( tmp2->_N_ZAP, 6 ) ) )    //  find ( Str( mkod_reestr, 6 ) + Str( tmp2->_N_ZAP, 6 ) )
+                If !refr->( Found() )
+                  exit
+                Endif
                 deleterec( .t. )
               Enddo
               Select TMP2
-              Skip
+              tmp2->( dbSkip() )    //  Skip
             Enddo
             Select MO_XML
-            Goto ( mreestr_sp_tk )
+            mo_xml->( dbGoto( mreestr_sp_tk ) )      //  Goto ( mreestr_sp_tk )
             deleterec()
-            Close databases
-            stat_msg( 'Файл ' + cFile + ' успешно аннулирован. Можно прочитать ещё раз.' ) ; mybell( 5 )
+            dbCloseAll()    //  Close databases
+            stat_msg( 'Файл ' + cFile + ' успешно аннулирован. Можно прочитать ещё раз.' )
+            mybell( 5 )
           Endif
         Endif
       Endif

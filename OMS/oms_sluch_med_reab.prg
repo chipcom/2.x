@@ -2,8 +2,9 @@
 #include 'function.ch'
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
+#include 'chip_color.ch'
 
-// 08.04.26 амбулаторная медицинская реабилитация - добавление или редактирование случая (листа учета)
+// 30.11.26 амбулаторная медицинская реабилитация - добавление или редактирование случая (листа учета)
 Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
 
   // Loc_kod - код по БД human.dbf (если =0 - добавление листа учета)
@@ -18,7 +19,6 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
   Local bg := {| o, k| get_mkb10( o, k, .t. ) }, ;
     buf, tmp_color := SetColor(), a_smert := {}, ;
     p_uch_doc := '@!', pic_diag := '@K@!', ;
-    colget_menu := 'R/W', colgetImenu := 'R/BG', ;
     pos_read := 0, k_read := 0, count_edit := 0, ;
     fl_write_sluch := .f., when_uch_doc := .t.
   Local tlist_rslt, list_rslt := {}, list_ishod, row
@@ -46,7 +46,7 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
     m1fio_kart := 1, mfio_kart, ;
     m1vzros_reb, mvzros_reb, mpolis, m1rab_nerab, M1VZ := 1, ;
     much_doc    := Space( 10 ),; // вид и номер учетного документа
-    m1npr_mo := '', mnpr_mo := Space( 10 ), mnpr_date := CToD( '' ), ;
+    m1npr_mo := '', mnpr_mo := Space( 20 ), mnpr_date := CToD( '' ), mNAPR_NUM := Space( 20 ), ;
     mkod_diag   := skod_diag, ; // шифр 1-ой осн.болезни
     mrslt, m1rslt := st_rslt, ; // результат
     mishod, m1ishod := st_ishod, ; // исход
@@ -89,11 +89,11 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
   Set Relation To RecNo() into HUMAN_, To RecNo() into HUMAN_2
   If mkod_k > 0
     r_use( dir_server() + 'kartote2', , 'KART2' )
-    Goto ( mkod_k )
+    kart2->( dbGoto( mkod_k ) )   //  Goto ( mkod_k )
     r_use( dir_server() + 'kartote_', , 'KART_' )
-    Goto ( mkod_k )
+    kart_->( dbGoto( mkod_k ) )   //  Goto ( mkod_k )
     r_use( dir_server() + 'kartotek', , 'KART' )
-    Goto ( mkod_k )
+    kart->( dbGoto( mkod_k ) )   //  Goto ( mkod_k )
     M1FIO       := 1
     mfio        := kart->fio
     mpol        := kart->pol
@@ -133,23 +133,13 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
     // проверка исхода = СМЕРТЬ
     Select HUMAN
     Set Index to ( dir_server() + 'humankk' )
-    // find (str(mkod_k, 7))
-    // do while human->kod_k == mkod_k .and. !eof()
-    // if recno() != Loc_kod .and. is_death(human_->RSLT_NEW) .and. ;
-    // human_->oplata != 9 .and. human_->NOVOR == 0
-    // a_smert := {'Данный больной умер!', ;
-    // 'Лечение с ' + full_date(human->N_DATA) + ' по ' + full_date(human->K_DATA)}
-    // exit
-    // endif
-    // skip
-    // enddo
     arr_patient_died_during_treatment( mkod_k, loc_kod )
     Set Index To
   Endif
 
   If Loc_kod > 0
     Select HUMAN
-    Goto ( Loc_kod )
+    human->( dbGoto( Loc_kod ) )     //  Goto ( Loc_kod )
     M1LPU       := human->LPU
     M1OTD       := human->OTD
     M1FIO       := 1
@@ -183,6 +173,7 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
     m1PROFIL   := human_->PROFIL
     m1NPR_MO   := human_->NPR_MO
     mNPR_DATE  := human_2->NPR_DATE
+    mNAPR_NUM   := get_NAPR_MO( human->kod, _NPR_LECH ) // получить номер направления на лечение, если есть
 
     aReab      := list2arr( human_2->PC5 )
     if len( aReab ) > 0
@@ -214,21 +205,21 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
 
   If Loc_kod == 0
     r_use( dir_server() + 'mo_otd', , 'OTD' )
-    Goto ( m1otd )
+    otd->( dbGoto( m1otd ) )     //  Goto ( m1otd )
   Endif
   r_use( dir_server() + 'mo_uch', , 'UCH' )
-  Goto ( m1lpu )
+  uch->( dbGoto( m1lpu ) )     //  Goto ( m1lpu )
   mlpu := RTrim( uch->name )
 
   If m1vrach > 0
     r_use( dir_server() + 'mo_pers', , 'P2' )
-    Goto ( m1vrach )
+    p2->( dbGoto( m1vrach ) )        //  Goto ( m1vrach )
     MTAB_NOM := p2->tab_nom
     m1prvs := -ret_new_spec( p2->prvs, p2->prvs_new )
     mvrach := PadR( fam_i_o( p2->fio ) + ' ' + ret_str_spec( p2->PRVS_021 ), 36 )
   Endif
 
-  Close databases
+  dbCloseAll()
 
   tlist_rslt := getrslt_usl_date( m1USL_OK, mk_data )
   For Each row in tlist_rslt
@@ -293,10 +284,10 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
     str_1 := 'Редактирование' + str_1
   Endif
   pr_1_str( str_1 )
-  SetColor( color8 )
+  SetColor( COLOR8 )
   myclear( 1 )
 
-  SetColor( cDataCGet )
+  SetColor( CDATACGET )
   make_diagp( 1 )  // сделать 'шестизначные' диагнозы
 
   Do While .t.
@@ -304,14 +295,14 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
     j := 1
     myclear( j )
     If yes_num_lu == 1 .and. Loc_kod > 0
-      @ j, 50 Say PadL( 'Лист учета № ' + lstr( Loc_kod ), 29 ) Color color14
+      @ j, 50 Say PadL( 'Лист учета № ' + lstr( Loc_kod ), 29 ) Color COLOR14
     Endif
 
     diag_screen( 0 )
     pos_read := 0
 
-    @ ++j, 1 Say 'Учреждение' Get mlpu When .f. Color cDataCSay
-    @ Row(), Col() + 2 Say 'Отделение' Get motd When .f. Color cDataCSay
+    @ ++j, 1 Say 'Учреждение' Get mlpu When .f. Color CDATACSAY
+    @ Row(), Col() + 2 Say 'Отделение' Get motd When .f. Color CDATACSAY
     //
     @ ++j, 1 Say 'ФИО' Get mfio_kart ;
       reader {| x| menu_reader( x, { {| k, r, c| get_fio_kart( k, r, c ) } }, A__FUNCTION, , , .f. ) } ;
@@ -322,7 +313,7 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
     @ ++j, 1 Say 'Принадлежность счёта' Get mkomu ;
       reader {| x| menu_reader( x, mm_komu(), A__MENUVERT, , , .f. ) } ;
       valid {| g, o| f_valid_komu( g, o ) } ;
-      Color colget_menu
+      Color COLGET_MENU
     @ Row(), Col() + 1 Say '==>' Get mcompany ;
       reader {| x| menu_reader( x, mm_company, A__MENUVERT, , , .f. ) } ;
       When diag_screen( 2 ) .and. m1komu < 5 ;
@@ -345,13 +336,15 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
 
     ++j
     @ ++j, 1 Say 'Направление: дата' Get mnpr_date
-    @ j, Col() + 1 Say 'из МО' Get mnpr_mo ;
+    @ j, Col() + 1 Say 'из МО' Get mnpr_mo PICTURE '@S20';
       reader {| x| menu_reader( x, { {| k, r, c| f_get_mo( k, r, c ) } }, A__FUNCTION, , , .f. ) } ;
-      Color colget_menu
+      Color COLGET_MENU
+    @ j, Col() + 1 Say '№' Get mNAPR_NUM PICTURE '@S20' ;
+      Color COLGET_MENU
 
     @ ++j, 1 Say 'Сроки лечения' Get mn_data valid {| g| f_k_data( g, 1 ) }
     @ Row(),Col() + 1 Say '-'   Get mk_data valid {| g| f_k_data( g, 2 ) }
-    @ Row(), Col() + 3 Get mvzros_reb When .f. Color cDataCSay
+    @ Row(), Col() + 3 Get mvzros_reb When .f. Color CDATACSAY
 
     ++j
     @ ++j, 1 Say '№ амб.карты (истории)' Get much_doc Picture '@!' ;
@@ -359,7 +352,7 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
 
     @ Row(), Col() + 1 Say 'Врач' Get MTAB_NOM Pict '99999' ;
       valid {| g| v_kart_vrach( g, .t. ) } When diag_screen( 2 )
-    @ Row(), Col() + 1 Get mvrach When .f. Color color14
+    @ Row(), Col() + 1 Get mvrach When .f. Color COLOR14
 
     @ ++j, 1 Say 'Основной диагноз' Get mkod_diag Picture pic_diag ;
       reader {| o| mygetreader( o, bg ) } ;
@@ -367,7 +360,7 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
       valid {|| val1_10diag( .t., .t., .t., mk_data, mpol, .t. ) }
 
     @ ++j, 1 Say 'Профиль мед.помощи' Get mprofil ;
-      When .f. Color cDataCSay ;
+      When .f. Color CDATACSAY ;
       valid {|| val1_10diag( .t., .t., .t., mk_data, mpol, .t. ) }
 
     @ j, 50 Say 'профиль МЗ РФ' Get mPROFIL_M ;
@@ -392,14 +385,14 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
     @ ++j, 1 Say 'Исход заболевания' Get mishod ;
       reader {| x| menu_reader( x, list_ishod, A__MENUVERT, , , .f. ) }
 
-    @ MaxRow() -1, 55 Say 'Сумма лечения' Color color1
-    @ Row(), Col() + 1 Say lput_kop( mcena_1 ) Color color8
+    @ MaxRow() -1, 55 Say 'Сумма лечения' Color COLOR1
+    @ Row(), Col() + 1 Say lput_kop( mcena_1 ) Color COLOR8
 
     If !Empty( a_smert )
       n_message( a_smert, , 'GR+/R', 'W+/R', , , 'G+/R' )
     Endif
 
-    @ MaxRow(), 0 Say PadC( '<Esc> - выход;  <PgDn> - запись;  <F1> - помощь', MaxCol() + 1 ) Color color0
+    @ MaxRow(), 0 Say PadC( '<Esc> - выход;  <PgDn> - запись;  <F1> - помощь', MaxCol() + 1 ) Color COLOR0
     mark_keys( { '<F1>', '<Esc>', '<PgDn>' }, 'R/BG' )
 
     count_edit += myread(, @pos_read )
@@ -437,9 +430,12 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
         Loop
       Endif
       If m1komu < 5 .and. Empty( m1company )
-        If m1komu == 0     ; s := 'СМО'
-        Elseif m1komu == 1 ; s := 'компании'
-        else               ; s := 'комитета/МО'
+        If m1komu == 0
+          s := 'СМО'
+        Elseif m1komu == 1
+          s := 'компании'
+        else
+          s := 'комитета/МО'
         Endif
         func_error( 4, 'Не заполнено наименование ' + s )
         Loop
@@ -454,12 +450,12 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
       message_save_LU()
       mywait( 'Ждите. Производится запись листа учёта ...' )
 
-      make_diagp( 2 )  // сделать "пятизначные" диагнозы
+      make_diagp( 2 )  // сделать 'пятизначные' диагнозы
       use_base( 'human' )
       If Loc_kod > 0
         find ( Str( Loc_kod, 7 ) )
         mkod := Loc_kod
-        g_rlock( forever )
+        g_rlock( 'forever' )
       Else
         add1rec( 7 )
         mkod := RecNo()
@@ -467,32 +463,32 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
       Endif
       Select HUMAN_
       Do While human_->( LastRec() ) < mkod
-        Append Blank
+        human_->( dbAppend() )      //  Append Blank
       Enddo
       Goto ( mkod )
-      g_rlock( forever )
+      g_rlock( 'forever' )
       //
       Select HUMAN_2
       Do While human_2->( LastRec() ) < mkod
-        Append Blank
+        human_2->( dbAppend() )      //  Append Blank
       Enddo
       Goto ( mkod )
-      g_rlock( forever )
+      g_rlock( 'forever' )
 
-      If IsBit( mem_oms_pole, 1 )  // "сроки лечения",;  1
+      If IsBit( mem_oms_pole, 1 )  // 'сроки лечения',;  1
         st_N_DATA := MN_DATA
         st_K_DATA := MK_DATA
       Endif
-      If IsBit( mem_oms_pole, 2 )  // "леч.врач",;       2
+      If IsBit( mem_oms_pole, 2 )  // 'леч.врач',;       2
         st_VRACH := m1vrach
       Endif
-      If IsBit( mem_oms_pole, 3 )  // "осн.диагноз",;    3
+      If IsBit( mem_oms_pole, 3 )  // 'осн.диагноз',;    3
         SKOD_DIAG := SubStr( MKOD_DIAG, 1, 5 )
       Endif
-      If IsBit( mem_oms_pole, 5 )  // "результат",;      5
+      If IsBit( mem_oms_pole, 5 )  // 'результат',;      5
         st_RSLT := m1rslt
       Endif
-      If IsBit( mem_oms_pole, 6 )  // "исход",;          6
+      If IsBit( mem_oms_pole, 6 )  // 'исход',;          6
         st_ISHOD := m1ishod
       Endif
       If IsBit( mem_oms_pole, 7 )  // место обращения (посещения) tmp_V040  7
@@ -503,7 +499,7 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
         msmo := lstr( m1company )
         m1str_crb := 0
       Else
-        msmo := ""
+        msmo := ''
         m1str_crb := m1company
       Endif
       //
@@ -533,10 +529,16 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
       human->MOP        := m1MOP
       human->MO_PR      := m1MO_PR
 
+      if ! Empty( mNAPR_NUM )
+        set_NAPR_MO( human->kod, _NPR_LECH, mNAPR_NUM )
+      else
+        del_NAPR_MO( human->kod, _NPR_LECH )
+      endif
+
       human_->VPOLIS    := m1vidpolis
       human_->SPOLIS    := LTrim( mspolis )
       human_->NPOLIS    := LTrim( mnpolis )
-      human_->OKATO     := "" // это поле вернётся из ТФОМС в случае иногороднего
+      human_->OKATO     := '' // это поле вернётся из ТФОМС в случае иногороднего
       human_->USL_OK    := m1USL_OK
       human_->PROFIL    := m1PROFIL
       human_->NPR_MO    := m1NPR_MO
@@ -544,7 +546,7 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
       human_->ISHOD_NEW := m1ishod
       human_->VRACH     := m1vrach
       human_->PRVS      := m1prvs
-      human_->OPLATA    := 0 // уберём "2", если отредактировали запись из реестра СП и ТК
+      human_->OPLATA    := 0 // уберём '2', если отредактировали запись из реестра СП и ТК
       human_->ST_VERIFY := 0 // снова ещё не проверен
       If Loc_kod == 0  // при добавлении
         human_->ID_PAC    := mo_guid( 1, human_->( RecNo() ) )
@@ -575,7 +577,7 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
             fl_nameismo := .t.
           Endif
         Else
-          human_->SMO := m1ismo  // заменяем "34" на код иногородней СМО
+          human_->SMO := m1ismo  // заменяем '34' на код иногородней СМО
         Endif
       Endif
       If fl_nameismo .or. rec_inogSMO > 0
@@ -584,7 +586,7 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
         find ( Str( mkod, 7 ) )
         If Found()
           If fl_nameismo
-            g_rlock( forever )
+            g_rlock( 'forever' )
             sn->smo_name := mnameismo
           Else
             deleterec( .t. )
@@ -599,12 +601,12 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
       Endif
       write_work_oper( glob_task, OPER_LIST, iif( Loc_kod == 0, 1, 2 ), 1, count_edit )
       fl_write_sluch := .t.
-      Close databases
+      dbCloseAll()
       stat_msg( 'Запись завершена!', .f. )
     Endif
     Exit
   Enddo
-  Close databases
+  dbCloseAll()
   diag_screen( 2 )
   SetColor( tmp_color )
   RestScreen( buf )
