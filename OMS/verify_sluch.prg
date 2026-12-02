@@ -25,7 +25,7 @@
 #define USL_SVIDPOM  14   // виды оказываемой медицинской помощи
 #define USL_ZAK_SL   15   // признак оплаты по законченному случаю
 
-// 01.12.26 
+// 02.12.26 
 Function verify_sluch( fl_view, ft )
 
   Local arrUslugi := {} // массив содержаший коды услуг в случае 
@@ -1935,7 +1935,7 @@ Function verify_sluch( fl_view, ft )
     Endif
     fl := .t.
     If l_mdiagnoz_fill .and. Between( onksl->ds1_t, 0, 4 )
-      If Empty( onksl->STAD ) .and. ( human->k_data < 0d20250701 )
+      If Empty( onksl->STAD ) // .and. ( human->k_data < 0d20250701 )
         AAdd( ta, 'онкология: не введена стадия заболевания' )
       Else
         f_verify_tnm( 2, onksl->STAD, mdiagnoz[ 1 ], human->k_data, ta )

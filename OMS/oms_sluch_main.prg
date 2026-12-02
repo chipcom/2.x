@@ -2,8 +2,9 @@
 #include 'function.ch'
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
+#include 'chip_color.ch'
 
-// 26.11.26 добавление или редактирование случая (листа учета)
+// 02.12.26 добавление или редактирование случая (листа учета)
 Function oms_sluch_main( Loc_kod, kod_kartotek )
   // Loc_kod - код по БД human.dbf (если =0 - добавление листа учета)
   // kod_kartotek - код по БД kartotek.dbf (если =0 - добавление в картотеку)
@@ -16,10 +17,10 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
 
   Local bg := {| o, k| get_mkb10( o, k, .t. ) }, ;
     buf, tmp_color := SetColor(), a_smert := {}, ;
-    p_uch_doc := '@!', pic_diag := '@K@!', ;
-    i, colget_menu := 'R/W', colgetImenu := 'R/BG', ;
+    p_uch_doc := '@!', pic_diag := '@K@!', i, ;
     pos_read := 0, k_read := 0, count_edit := 0, ;
     tmp_help := chm_help_code, fl_write_sluch := .f., when_uch_doc := .t.
+//  local COLGET_MENU := 'R/W', colgetImenu := 'R/BG', ;
   Local mm_reg_lech := { { 'Основные', 0 }, { 'Дополнительные', 9 } }
   Local mWeight := 0
   Local oldPictureTalon := '@S12'
@@ -698,13 +699,13 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
     m_l_z := inieditspr( A__MENUVERT, mm_danet(), m1_l_z )
   Endif
   pr_1_str( str_1 )
-  SetColor( color8 )
+  SetColor( COLOR8 )
   myclear( 1 )
 
   Private gl_area := { 1, 0, MaxRow() -1, MaxCol(), 0 }, ;
     p_nstr_vnr, p_str_vnr, p_str_vnrm, p_nstr_ad_cr, p_str_ad_cr // p_nstr_stent, p_str_stent
 
-  SetColor( cDataCGet )
+  SetColor( CDATACGET )
   make_diagp( 1 )  // сделать 'шестизначные' диагнозы
   f_valid_usl_ok(, -1 )
   f_valid2ad_cr( MK_DATA )  // получим дополнительные критерии на дату окончания лечения
@@ -722,13 +723,13 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
       j := 1
       myclear( j )
       If yes_num_lu == 1 .and. Loc_kod > 0
-        @ j, 50 Say PadL( 'Лист учета № ' + lstr( Loc_kod ), 29 ) Color color14
+        @ j, 50 Say PadL( 'Лист учета № ' + lstr( Loc_kod ), 29 ) Color COLOR14
       Endif
       diag_screen( 0 )
       pos_read := 0
       put_dop_diag( 0 )
-      @ ++j, 1 Say 'Учреждение' Get mlpu When .f. Color cDataCSay
-      @ Row(), Col() + 2 Say 'Отделение' Get motd When .f. Color cDataCSay
+      @ ++j, 1 Say 'Учреждение' Get mlpu When .f. Color CDATACSAY
+      @ Row(), Col() + 2 Say 'Отделение' Get motd When .f. Color CDATACSAY
       //
       @ ++j, 1 Say 'ФИО' Get mfio_kart ;
         reader {| x| menu_reader( x, { {| k, r, c| get_fio_kart( k, r, c ) } }, A__FUNCTION, , , .f. ) } ;
@@ -745,8 +746,8 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         reader {| x| menu_reader( x, tmp_V006, A__MENUVERT, , , .f. ) } ;
         When diag_screen( 2 ) ;
         valid {| g, o| iif( eq_any( m1usl_ok, USL_OK_HOSPITAL, USL_OK_DAY_HOSPITAL ), ;
-        ( mMOP := Space( 25 ), m1MOP := 0, SetPos( rpp, 40 ),  DispOut( 'признак', cDataCGet ) ), ;
-        ( mp_per := Space( 25 ), m1p_per := 0, SetPos( rpp, 40 ),  DispOut( 'посещение', cDataCGet )  ) ), ;
+        ( mMOP := Space( 25 ), m1MOP := 0, SetPos( rpp, 40 ),  DispOut( 'признак', CDATACGET ) ), ;
+        ( mp_per := Space( 25 ), m1p_per := 0, SetPos( rpp, 40 ),  DispOut( 'посещение', CDATACGET )  ) ), ;
         update_get( 'mMOP' ), update_get( 'mp_per' ), f_valid_usl_ok( g, o )  }
       If m1usl_ok == USL_OK_POLYCLINIC
         @ j, 40 Say 'посещение'
@@ -776,12 +777,12 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
           .or. ( m1USL_OK == USL_OK_POLYCLINIC )
       @ j, Col() + 1 Say 'из МО' Get mNPR_MO PICTURE '@S20';
         reader {| x| menu_reader( x, { {| k, r, c| f_get_mo( k, r, c ) } }, A__FUNCTION, , , .f. ) } ;
-        Color colget_menu ;
+        Color COLGET_MENU ;
         When ( m1USL_OK == USL_OK_HOSPITAL .and. M1F14_EKST == 0 ) .or. ( m1USL_OK == USL_OK_DAY_HOSPITAL ) ;
           .or. ( m1USL_OK == USL_OK_POLYCLINIC )
 
       @ j, Col() + 1 Say '№' Get mNAPR_NUM PICTURE '@S20' ;
-        Color colget_menu ;
+        Color COLGET_MENU ;
         When ( m1USL_OK == USL_OK_HOSPITAL .and. M1F14_EKST == 0 ) .or. ( m1USL_OK == USL_OK_DAY_HOSPITAL ) ;  //  m1NAPR_MO != 0
           .or. ( m1USL_OK == USL_OK_POLYCLINIC )
       //        reader {| x| menu_reader( x, { {| k, r, c| f_get_mo( k, r, c ) } }, A__FUNCTION, , , .f. ) } ;
@@ -789,7 +790,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
       @ ++j, 1 Say 'Новорожденный?' Get mnovor ;
         reader {| x| menu_reader( x, mm_danet(), A__MENUVERT, , , .f. ) } ;
         valid {| g, o| f_valid_novor( g, o ) } ;
-        Color colget_menu
+        Color COLGET_MENU
       @ Row(), Col() + 3 Say '№/пп ребёнка' Get mcount_reb Pict '99' Range 1, 99 ;
         when ( m1novor == 1 )
       @ Row(), Col() + 3 Say 'Д.р. ребёнка' Get mdate_r2 when ( m1novor == 1 )
@@ -805,7 +806,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
       //
       @ ++j, 1 Say 'Сроки лечения' Get mn_data valid {| g| f_k_data( g, 1 ) }
       @ Row(), Col() + 1 Say '-'   Get mk_data valid {| g| f_k_data( g, 2 ) }
-      @ Row(), Col() + 3 Get mvzros_reb When .f. Color cDataCSay
+      @ Row(), Col() + 3 Get mvzros_reb When .f. Color CDATACSAY
       If yes_vypisan == B_END
         @ Row(), Col() + 5 Say ' Лечение завершено?' Color 'G+/B'
         @ Row(), Col() + 1 Get m_l_z ;
@@ -817,7 +818,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         When when_uch_doc
       @ Row(), Col() + 1 Say 'Врач' Get MTAB_NOM Pict '99999' ;
         valid {| g| v_kart_vrach( g, .t. ) } When diag_screen( 2 )
-      @ Row(), Col() + 1 Get mvrach When .f. Color color14
+      @ Row(), Col() + 1 Get mvrach When .f. Color COLOR14
       //
       @ ++j, 1 Say 'Вес пациента' Get mWeight Picture '999.9' ;
         valid {| g | check_edit_field( g, 2, 1 ) }
@@ -864,7 +865,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
       @ ++j, 1 Say 'Принадлежность счёта' Get mkomu ;
         reader {| x| menu_reader( x, mm_komu(), A__MENUVERT, , , .f. ) } ;
         valid {| g, o| f_valid_komu( g, o ) } ;
-        Color colget_menu
+        Color COLGET_MENU
       @ Row(), Col() + 1 Say '==>' Get mcompany ;
         reader {| x| menu_reader( x, mm_company, A__MENUVERT, , , .f. ) } ;
         When diag_screen( 2 ) .and. m1komu < 5 ;
@@ -884,8 +885,8 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         reader {| x| menu_reader( x, tmp_V006, A__MENUVERT, , , .f. ) } ;
         When diag_screen( 2 ) ;
         valid {| g, o| iif( eq_any( m1usl_ok, USL_OK_HOSPITAL, USL_OK_DAY_HOSPITAL ), ;
-        ( mMOP := Space( 25 ), m1MOP := 0, SetPos( rpp, 40 ),  DispOut( 'признак', cDataCGet ) ), ;
-        ( mp_per := Space( 25 ), m1p_per := 0, SetPos( rpp, 40 ),  DispOut( 'посещение', cDataCGet )  ) ), ;
+        ( mMOP := Space( 25 ), m1MOP := 0, SetPos( rpp, 40 ),  DispOut( 'признак', CDATACGET ) ), ;
+        ( mp_per := Space( 25 ), m1p_per := 0, SetPos( rpp, 40 ),  DispOut( 'посещение', CDATACGET )  ) ), ;
         update_get( 'mMOP' ), update_get( 'mp_per' ), f_valid_usl_ok( g, o )  }
       If m1usl_ok == USL_OK_POLYCLINIC
         @ j, 40 Say 'посещение'
@@ -934,7 +935,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
 
       @ j, 42 Say 'Направление на МСЭ' Get mNMSE ;
         reader {| x| menu_reader( x, arr_NO_YES(), A__MENUVERT, , , .f. ) } ;
-        Color colget_menu
+        Color COLGET_MENU
 
       //
 /*
@@ -956,21 +957,21 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         if mem_st_pov == 1
           @ j, 1 say 'Повод обращения' get mpovod ;
               reader {|x|menu_reader(x,stm_povod(), A__MENUVERT, , , .f.)} ;
-              color colget_menu
+              color COLGET_MENU
         else
           @ j, 1 say 'Повод обращения' get m1povod pict '9' ;
               valid {|g| val_st_pov(g) }
-          @ row(), col() + 1 get mpovod color color14 when .f.
+          @ row(), col() + 1 get mpovod color COLOR14 when .f.
         endif
         if .t.//is_travma // если в настройке для отделения - работа с травмой
           if mem_st_trav == 1
             @ j, 43 say 'Вид травмы' get mtravma ;
                 reader {|x|menu_reader(x,stm_travma(), A__MENUVERT, , , .f.)} ;
-                color colget_menu
+                color COLGET_MENU
           else
             @ j, 43 say 'Вид травмы' get m1travma pict '99' ;
                 valid {|g| val_st_trav(g) }
-            @ row(), col() + 1 get mtravma color color14 when .f.
+            @ row(), col() + 1 get mtravma color COLOR14 when .f.
           endif
         endif
       endif*/
@@ -996,7 +997,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         @ p_nstr_ad_cr, 1 Say p_str_ad_cr Get MAD_CR ;
           reader {| x| menu_reader( x, mm_ad_cr, A__MENUVERT_SPACE, , , .f. ) } ;
           When input_ad_cr ;
-          Color colget_menu
+          Color COLGET_MENU
         If !input_ad_cr
           @ j, 1
         Endif
@@ -1007,7 +1008,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
           reader {| x| menu_reader( x, mm_danet(), A__MENUVERT, , , .f. ) } ;
           When m1usl_ok == USL_OK_HOSPITAL ;
           valid {| g, o| f_valid_vmp( g, o ) } ;
-          Color colget_menu
+          Color COLGET_MENU
         @ j, Col() + 1 Say '№ талона' Get mTAL_NUM Picture iif( MK_DATA >= 0d20220101, newPictureTalon, oldPictureTalon ) ;
           valid {| g| valid_number_talon( g, mk_data, .t. ) } ;
           When m1vmp == 1
@@ -1017,18 +1018,18 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
           reader {| x| menu_reader( x, { {| k, r, c| f_get_vidvmp( k, r, c, mkod_diag ) } }, A__FUNCTION, , , .f. ) } ;
           When m1vmp == 1 ;
           valid {| g, o| f_valid_vidvmp( g, o ) } ;
-          Color colget_menu
+          Color COLGET_MENU
         @ ++j, 1 Say ' модель' Get mmodpac ;
           reader {| x| menu_reader( x, { {| k, r, c| f_get_mmodpac( k, r, c, m1vidvmp, mkod_diag ) } }, A__FUNCTION, , , .f. ) } ;
-          When m1vmp == 1 Color colget_menu
+          When m1vmp == 1 Color COLGET_MENU
         @ ++j, 1 Say ' метод ВМП' Get mmetvmp ;
           reader {| x| menu_reader( x, { {| k, r, c| f_get_metvmp( k, r, c, m1vidvmp, m1modpac ) } }, A__FUNCTION, , , .f. ) } ;
-          When m1vmp == 1 .and. !Empty( m1vidvmp ) Color colget_menu
+          When m1vmp == 1 .and. !Empty( m1vidvmp ) Color COLGET_MENU
       Endif
       //
       @ ++j, 1 Say 'Больничный' Get mbolnich ;
         reader {| x| menu_reader( x, menu_bolnich, A__MENUVERT, , , .f. ) } ;
-        Color colget_menu ;
+        Color COLGET_MENU ;
         valid {| g, o| f_valid_bolnich( g, o ) }
       @ Row(),  Col() + 1 Say '==> с' Get mdate_b_1 When m1bolnich > 0
       @ Row(),  Col() + 1 Say 'по' Get mdate_b_2 When m1bolnich > 0
@@ -1045,10 +1046,10 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
       @ ++j, 1 Say 'Признак подозрения на ЗНО' Get mDS_ONK ;
         reader {| x| menu_reader( x, mm_danet(), A__MENUVERT, , , .f. ) } ;
         when {|| when_ds_onk() } ;
-        Color colget_menu
+        Color COLGET_MENU
 
-      @ MaxRow() -1, 55 Say 'Сумма лечения' Color color1
-      @ Row(), Col() + 1 Say lput_kop( mcena_1 ) Color color8
+      @ MaxRow() -1, 55 Say 'Сумма лечения' Color COLOR1
+      @ Row(), Col() + 1 Say lput_kop( mcena_1 ) Color COLOR8
       If is_talon
         Set Key K_F10 To inp_dop_diag
       Endif
@@ -1073,7 +1074,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
           --pos_read
         Endif
       Endif
-      @ MaxRow(), 0 Say PadC( '<Esc> - выход;  <PgDn> - запись;  <F1> - помощь', MaxCol() + 1 ) Color color0
+      @ MaxRow(), 0 Say PadC( '<Esc> - выход;  <PgDn> - запись;  <F1> - помощь', MaxCol() + 1 ) Color COLOR0
       mark_keys( { '<F1>',  '<Esc>',  '<PgDn>' }, 'R/BG' )
       // ///////////////////////////////////////////////////////////////////////////////
     Elseif num_screen == 2
@@ -1498,9 +1499,9 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
       j := 1
       myclear( j )
       pos_read := 0
-      @ j, 1 Say 'Осн.диагноз' Color color8 Get mkod_diag When .f.
+      @ j, 1 Say 'Осн.диагноз' Color COLOR8 Get mkod_diag When .f.
       If yes_num_lu == 1 .and. Loc_kod > 0
-        @ j, 50 Say PadL( 'Лист учета № ' + lstr( Loc_kod ), 29 ) Color color14
+        @ j, 50 Say PadL( 'Лист учета № ' + lstr( Loc_kod ), 29 ) Color COLOR14
       Endif
       @ ++j, 1 Say 'ФИО' Get mfio_kart When .f.
       @ j, 57 Get mn_data When .f.
@@ -1537,40 +1538,37 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
           m1ONK_T := m1ONK_N := m1ONK_M := 0
         Endif
         // описание состояния при онкологии
-        @ ++j, 1 Say iif( is_VOLGAMEDLAB(), 'СВЕДЕНИЯ О ПРОВЕДЕНИИ ГИСТОЛОГИИ', 'СВЕДЕНИЯ О СЛУЧАЕ ЛЕЧЕНИЯ ОНКОЛОГИЧЕСКОГО ЗАБОЛЕВАНИЯ')
+        @ ++j, 1 Say iif( is_VOLGAMEDLAB(), 'СВЕДЕНИЯ О ПРОВЕДЕНИИ ГИСТОЛОГИИ', 'СВЕДЕНИЯ О СЛУЧАЕ ЛЕЧЕНИЯ ОНКОЛОГИЧЕСКОГО ЗАБОЛЕВАНИЯ' )
         @ ++j, 3 Say 'Повод обращения' Get mDS1_T ;
           reader {| x| menu_reader( x, lmm_DS1_T, A__MENUVERT, , , .f. ) } ;
-          Color colget_menu
+          Color COLGET_MENU
 
-        if ! only_control_onko( mNPR_MO, mNPR_DATE, m1rslt, m1ishod ) .and. ! is_VOLGAMEDLAB()
+//        if ! only_control_onko( mNPR_MO, mNPR_DATE, m1rslt, m1ishod ) // .and. ! is_VOLGAMEDLAB()
           @ ++j, 3 Say 'Стадия заболевания:' Get mSTAD ;
             reader {| x| menu_reader( x, mm_N002, A__MENUVERT, , , .f. ) } ;
             valid {| g| f_valid_tnm( g ),  mSTAD := PadR( mSTAD, 5 ), .t. } ;
             When Between( m1ds1_t, 0, 4 ) ;
-            Color colget_menu
+            Color COLGET_MENU
           @ j, Col() Say ' Tumor' Get mONK_T ;
             reader {| x| menu_reader( x, f_define_tnm( 3, mkod_diag, mk_data, mSTAD ), A__MENUVERT, , , .f. ) } ;
             valid {| g| f_valid_tnm( g ),  mONK_T := PadR( mONK_T, 5 ), .t. } ;
             When m1ds1_t == 0 .and. m1vzros_reb == 0 ;
-            Color colget_menu
-//            reader {| x| menu_reader( x, mm_N003, A__MENUVERT, , , .f. ) } ;
+            Color COLGET_MENU
           @ j, Col() Say ' Nodus' Get mONK_N ;
             reader {| x| menu_reader( x, f_define_tnm( 4, mkod_diag, mk_data, mSTAD, m1ONK_T ), A__MENUVERT, , , .f. ) } ;
             valid {| g| f_valid_tnm( g ),  mONK_N := PadR( mONK_N, 5 ), .t. } ;
             When m1ds1_t == 0 .and. m1vzros_reb == 0 ;
-            Color colget_menu
-//            reader {| x| menu_reader( x, mm_N004, A__MENUVERT, , , .f. ) } ;
+            Color COLGET_MENU
           @ j, Col() Say ' Metastasis' Get mONK_M ;
             reader {| x| menu_reader( x, f_define_tnm( 5, mkod_diag, mk_data, mSTAD, m1ONK_T, m1ONK_N ), A__MENUVERT, , , .f. ) } ;
             valid {| g| f_valid_tnm( g ),  mONK_M := PadR( mONK_M, 5 ), .t. } ;
             When m1ds1_t == 0 .and. m1vzros_reb == 0 ;
-            Color colget_menu
-//            reader {| x| menu_reader( x, mm_N005, A__MENUVERT, , , .f. ) } ;
+            Color COLGET_MENU
           @ ++j, 5 Say 'Наличие отдаленных метастазов (при рецидиве или прогрессировании)' Get mMTSTZ ;
             reader {| x| menu_reader( x, mm_danet(), A__MENUVERT, , , .f. ) } ;
             When eq_any( m1DS1_T, 1, 2 ) ;
-            Color colget_menu
-        endif
+            Color COLGET_MENU
+//        endif
 
         // проведение гистологии или иммуногистохимии
         If ! only_control_onko( mNPR_MO, mNPR_DATE, m1rslt, m1ishod ) .or. is_VOLGAMEDLAB()
@@ -1592,12 +1590,12 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
               @ ++j, 3 Say mm_N009[ 1, 1 ] Get mgist1 ;
                 reader {| x| menu_reader( x, mm_N009[ 1, 3 ], A__MENUVERT, , , .f. ) } ;
                 When m1b_diag == 98 ;
-                Color colget_menu
+                Color COLGET_MENU
               If Len( mm_N009 ) >= 2
                 @ ++j, 3 Say mm_N009[ 2, 1 ] Get mgist2 ;
                   reader {| x| menu_reader( x, mm_N009[ 2, 3 ], A__MENUVERT, , , .f. ) } ;
                   When m1b_diag == 98 ;
-                  Color colget_menu
+                  Color COLGET_MENU
               Endif
             Endif
             If Len( mm_N012 ) == 0
@@ -1606,30 +1604,30 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
               @ ++j, 3 Say mm_N012[ 1, 1 ] Get mmark1 ;
                 reader {| x| menu_reader( x, mm_N012[ 1, 3 ], A__MENUVERT, , , .f. ) } ;
                 When m1b_diag == 98 ;
-                Color colget_menu
+                Color COLGET_MENU
               If Len( mm_N012 ) >= 2
                 @ ++j, 3 Say mm_N012[ 2, 1 ] Get mmark2 ;
                   reader {| x| menu_reader( x, mm_N012[ 2, 3 ], A__MENUVERT, , , .f. ) } ;
                   When m1b_diag == 98 ;
-                  Color colget_menu
+                  Color COLGET_MENU
               Endif
               If Len( mm_N012 ) >= 3
                 @ ++j, 3 Say mm_N012[ 3, 1 ] Get mmark3 ;
                   reader {| x| menu_reader( x, mm_N012[ 3, 3 ], A__MENUVERT, , , .f. ) } ;
                   When m1b_diag == 98 ;
-                  Color colget_menu
+                  Color COLGET_MENU
               Endif
               If Len( mm_N012 ) >= 4
                 @ ++j, 3 Say mm_N012[ 4, 1 ] Get mmark4 ;
                   reader {| x| menu_reader( x, mm_N012[ 4, 3 ], A__MENUVERT, , , .f. ) } ;
                   When m1b_diag == 98 ;
-                  Color colget_menu
+                  Color COLGET_MENU
               Endif
               If Len( mm_N012 ) >= 5
                 @ ++j, 3 Say mm_N012[ 5, 1 ] Get mmark5 ;
                   reader {| x| menu_reader( x, mm_N012[ 5, 3 ], A__MENUVERT, , , .f. ) } ;
                   When m1b_diag == 98 ;
-                  Color colget_menu
+                  Color COLGET_MENU
               Endif
             Endif
           Endif
@@ -1643,7 +1641,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
           @ j, Col() + 1 Say 'проведение' Get mPR_CONS ;
             reader {| x| menu_reader( x, mm_PR_CONS, A__MENUVERT, , , .f. ) } ;
             When !Empty( mDT_CONS ) ;
-            Color colget_menu
+            Color COLGET_MENU
         Endif
         If only_control_onko( mNPR_MO, mNPR_DATE, m1rslt, m1ishod ) .and. ! is_VOLGAMEDLAB()
           m1B_DIAG := 7
@@ -1655,82 +1653,82 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
             reader {| x| menu_reader( x, mm_usl_tip, A__MENUVERT, , , .f. ) } ;
             When Len( mm_usl_tip ) > 1 ;
             valid {| g, o| f_valid_usl_tip( g, o ) } ;
-            Color colget_menu
-          @ ++j, 5 Get lstr1 Color color1 When .f.
+            Color COLGET_MENU
+          @ ++j, 5 Get lstr1 Color COLOR1 When .f.
           @ j, Col() + 1 Get musl_tip1 ;
             reader {| x| menu_reader( x, mm_usl_tip1, A__MENUVERT, , , .f. ) } ;
             When Between( m1usl_tip, 1, 4 )
-          @ ++j, 5 Get lstr2 Color color1 When .f.
+          @ ++j, 5 Get lstr2 Color COLOR1 When .f.
           @ j, Col() + 1 Get musl_tip2 ;
             reader {| x| menu_reader( x, mm_usl_tip2, A__MENUVERT, , , .f. ) } ;
             When m1usl_tip == 2
           If fl_3_4
-            @ ++j, 5 Get lstr_sod Color color1 When .f.
+            @ ++j, 5 Get lstr_sod Color COLOR1 When .f.
             @ j, Col() + 1 Get msod When Between( m1usl_tip, 3, 4 )
-            @ j, Col() + 5 Get lstr_fr Color color1 When .f.
+            @ j, Col() + 5 Get lstr_fr Color COLOR1 When .f.
             @ j, Col() + 1 Get mk_fr When Between( m1usl_tip, 3, 4 )
           Endif
           If fl_2_4
-            @ ++j, 5 Get lstr_wei Color color1 When .f.
+            @ ++j, 5 Get lstr_wei Color COLOR1 When .f.
             @ j, Col() + 1 Get mwei Valid( check_Weight( mWEI ) ) When eq_any( m1usl_tip, 2, 4 )
-            @ j, Col() + 1 Get lstr_hei Color color1 When .f.
+            @ j, Col() + 1 Get lstr_hei Color COLOR1 When .f.
             @ j, Col() + 1 Get mhei Valid( check_Height( mhei ) ) When eq_any( m1usl_tip, 2, 4 )
-            @ j, Col() + 1 Get lstr_bsa Color color1 When .f.
+            @ j, Col() + 1 Get lstr_bsa Color COLOR1 When .f.
             @ j, Col() + 1 Get mbsa When eq_any( m1usl_tip, 2, 4 )
-            @ ++j, 5 Get lstr_err Color color1 When .f.
+            @ ++j, 5 Get lstr_err Color COLOR1 When .f.
             @ j, Col() + 1 Get mis_err ;
               reader {| x| menu_reader( x, mm_shema_err, A__MENUVERT, , , .f. ) } ;
               When m1usl_tip == 2
-            @ ++j, 5 Get lstr_she Color color1 When .f.
+            @ ++j, 5 Get lstr_she Color COLOR1 When .f.
 
             @ j, Col() + 1 Get mcrit ;
               reader {| x| menu_reader( x, mm_shema_usl, A__MENUVERT, , , .f. ) } ;
               When eq_any( m1usl_tip, 2, 4 )
-            @ ++j, 5 Get lstr_lek Color color1 When .f.
+            @ ++j, 5 Get lstr_lek Color COLOR1 When .f.
             @ j, Col() + 1 Get mlek ;
               reader {| x| menu_reader( x, { {| k, r, c| get_lek_pr( k, r, c, m1crit ) } }, A__FUNCTION, , , .f. ) } ;
               When !Empty( m1crit ) .and. eq_any( m1usl_tip, 2, 4 )
-            @ ++j, 5 Get lstr_ptr Color color1 When .f.
+            @ ++j, 5 Get lstr_ptr Color COLOR1 When .f.
             @ j, Col() + 1 Get mpptr ;
               reader {| x| menu_reader( x, mm_danet(), A__MENUVERT, , , .f. ) } ;
               When eq_any( m1usl_tip, 2, 4 )
           Endif
           If is_onko_VMP .and. mtipvmp == 1 // две услуги
             @ ++j, 3 Say 'ВМП: дополнительное лечение' Get musl_vmp When .f. ;
-              Color colget_menu
-            @ ++j, 5 Get lstr_vmp1 Color color1 When .f.
+              Color COLGET_MENU
+            @ ++j, 5 Get lstr_vmp1 Color COLOR1 When .f.
             @ j, Col() + 1 Get musl_vmp1 ;
               reader {| x| menu_reader( x, mm_usl_vmp1, A__MENUVERT, , , .f. ) }
-            @ ++j, 5 Get lstr_vmp2 Color color1 When .f.
+            @ ++j, 5 Get lstr_vmp2 Color COLOR1 When .f.
             @ j, Col() + 1 Get musl_vmp2 ;
               reader {| x| menu_reader( x, mm_usl_vmp2, A__MENUVERT, , , .f. ) } ;
               When m1usl_vmp == 2
             If fl2_3_4
-              @ ++j, 5 Get lstr_vmpsod Color color1 When .f.
+              @ ++j, 5 Get lstr_vmpsod Color COLOR1 When .f.
               @ j, Col() + 1 Get msod_vmp When Between( m1usl_vmp, 3, 4 )
-              @ j, Col() + 5 Get lstr_vmpfr Color color1 When .f.
+              @ j, Col() + 5 Get lstr_vmpfr Color COLOR1 When .f.
               @ j, Col() + 1 Get mk_fr When Between( m1usl_vmp, 3, 4 )
             Endif
             If fl2_2_4
-              @ ++j, 5 Get lstr_vmpwei Color color1 When .f.
+              @ ++j, 5 Get lstr_vmpwei Color COLOR1 When .f.
               @ j, Col() + 1 Get mwei Valid( check_Weight( mWEI ) ) When eq_any( m1usl_tip, 2, 4 )
-              @ j, Col() + 1 Get lstr_vmphei Color color1 When .f.
+              @ j, Col() + 1 Get lstr_vmphei Color COLOR1 When .f.
               @ j, Col() + 1 Get mhei Valid( check_Height( mhei ) ) When eq_any( m1usl_tip, 2, 4 )
-              @ j, Col() + 1 Get lstr_vmpbsa Color color1 When .f.
+              @ j, Col() + 1 Get lstr_vmpbsa Color COLOR1 When .f.
               @ j, Col() + 1 Get mbsa When eq_any( m1usl_vmp, 2, 4 )
-              @ ++j, 5 Get lstr_vmperr Color color1 When .f.
+              @ ++j, 5 Get lstr_vmperr Color COLOR1 When .f.
               @ j, Col() + 1 Get mis_err ;
                 reader {| x| menu_reader( x, mm_shema_err, A__MENUVERT, , , .f. ) } ;
                 When m1usl_vmp == 2
-              @ ++j, 5 Get lstr_vmpshe Color color1 When .f.
+              @ ++j, 5 Get lstr_vmpshe Color COLOR1 When .f.
               @ j, Col() + 1 Get mcrit ;
                 reader {| x| menu_reader( x, mm_shema_usl, A__MENUVERT, , , .f. ) } ;
                 When eq_any( m1usl_vmp, 2, 4 )
-              @ ++j, 5 Get lstr_vmplek Color color1 When .f.
+              @ ++j, 5 Get lstr_vmplek Color COLOR1 When .f.
               @ j, Col() + 1 Get mlek ;
                 reader {| x| menu_reader( x, { {| k, r, c| get_lek_pr( k, r, c, m1crit ) } }, A__FUNCTION, , , .f. ) } ;
                 When !Empty( m1crit ) .and. eq_any( m1usl_vmp, 2, 4 )
-              @ ++j, 5 Get lstr_vmpptr Color color1 When .f.
+              @ ++j, 5 Get lstr_vmpptr Color COLOR1 When .f.
               @ j, Col() + 1 Get mpptr ;
                 reader {| x| menu_reader( x, mm_danet(), A__MENUVERT, , , .f. ) } ;
                 When eq_any( m1usl_vmp, 2, 4 )
@@ -1745,7 +1743,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
             mdval := 'mdprot' + lstr( i )
             @ ++j, 5 Say arr[ i ] get &mval ;
               reader {| x| menu_reader( x, mm_danet(), A__MENUVERT, , , .f. ) } ;
-              Color colget_menu
+              Color COLGET_MENU
             @ j, 53 get &mdval
           Next i
           @ ++j, 3 Say 'Отказы от проведения:'
@@ -1755,7 +1753,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
             mdval := 'mdprot' + lstr( i )
             @ ++j, 5 Say arr[ i - 3 ] get &mval ;
               reader {| x| menu_reader( x, mm_danet(), A__MENUVERT, , , .f. ) } ;
-              Color colget_menu
+              Color COLGET_MENU
             @ j, 53 get &mdval
           Next i
         Endif
