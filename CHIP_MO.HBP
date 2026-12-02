@@ -1,6 +1,7 @@
 
 chip_mo.rc
 mo_main.prg
+init_public_color.prg
 mo_version.prg
 
 ### Главное меню программы

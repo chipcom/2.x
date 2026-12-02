@@ -5,6 +5,7 @@
 #include 'function.ch'
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
+#include 'chip_color.ch'
 
 #include 'simpleio.ch'
 #include 'dbinfo.ch'
@@ -117,8 +118,8 @@ Procedure Main( ... )
   
   put_icon( full_name_version(), 'MAIN_ICON' )
   hard_err( 'create' )
-  fillscreen( p_char_screen, p_color_screen )
-  SetColor( color1 )
+  fillscreen( p_char_screen, P_COLOR_SCREEN )
+  SetColor( COLOR1 )
 
   // инициализация массива МО, запрос кода МО (при необходимости)
   r := init_mo()
@@ -204,7 +205,7 @@ Procedure Main( ... )
         'Но в данный момент работают другие задачи.', ;
         'Необходимо, чтобы все пользователи вышли из задач.' }, ;
         { '', 'Для завершения работы нажмите любую клавишу' }, ;
-        cColorSt2Msg, cColorStMsg, , , 'G+/R' )
+        CCOLORST2MSG, CCOLORSTMSG, , , 'G+/R' )
       f_end( .f. )
     Endif
   Endif
@@ -333,7 +334,7 @@ Function main_up_screen()
 
   Local i, k, s, arr[ 2 ]
 
-  fillscreen( p_char_screen, p_color_screen )
+  fillscreen( p_char_screen, P_COLOR_SCREEN )
   s := 'Код ' + iif( glob_mo()[ _MO_IS_MAIN ], 'МО', 'обособленного подразделения' ) + ;
     ', присвоенный ТФОМС: ' + glob_mo()[ _MO_KOD_TFOMS ] + ;
     ' (реестровый № ' + glob_mo()[ _MO_KOD_FFOMS ] + ')'
@@ -424,78 +425,6 @@ Function m_help()
   chm_help_code := tmp_help
   Return Nil
 
-// 14.10.25
-Function init_public_color()  //   is_create )
-
-//  Local is_local_version := .t.
-
-  Public help_code := -1
-//  Public yes_color := .t.
-  Public color0, color1, cColorWait, cColorSt2Msg, cColorStMsg, ;
-    cCalcMain, cHelpCMain, cColorText, ;
-    cHelpCTitle, cHelpCStatus, cDataCScr, cDataCGet, cDataCSay, ;
-    cDataCMenu, color13, color14, cColorSt1Msg, cDataPgDn, col_tit_popup, ;
-    color5, color8, col1menu := '', col2menu := '', ;
-    color_uch, col_tit_uch
-  Public n_list := 1, tek_stroke := 0, fp // для текстовых отчетов
-  Public p_color_screen := 'W/N*', p_char_screen := ' ' // заполнение экрана
-  Public c__cw := 'N+/N' // цвет теней
-  //
-
-  color0 := 'N/BG, W+/N'
-  color1 := 'W+/B, W+/R'
-  color_uch := 'B/BG, W+/B' ; col_tit_uch := 'B+/BG'
-  col1menu := color0 + ', B/BG, BG+/N'
-  col2menu := color0 + ', B/BG, BG+/N'
-  col_tit_popup := 'B/BG'
-  //
-  cColorStMsg := 'W+/R, , , , B/W'                 // Stat_msg
-  cColorSt1Msg := 'W+/R, , , , B/W'                // Stat_msg
-  cColorSt2Msg := 'GR+/R, , , , B/W'               // Stat_msg
-  cColorWait := 'W+/R*, , , , B/W'                 // Ждите
-  //
-  cCalcMain := 'N/W, GR+/R'                     // Калькулятор
-  //
-  cColorText := 'W+/N, BG+/N, , , B/W'
-  //
-  cHelpCMain := 'W+/RB, W+/N, , , B/W'             // Помощь
-  cHelpCTitle := 'G+/RB'
-  cHelpCStatus := 'BG+/RB'
-  // Ввод данных
-  cDataCScr  := 'W+/B, B/BG'
-  cDataCGet  := 'W+/B, W+/R, , , BG+/B'
-  cDataCSay  := 'BG+/B, W+/R, , , BG+/B'
-  cDataCMenu := 'N/BG, W+/N, , , B/W'
-  cDataPgDn  := 'BG/B'
-  color5     := 'N/W, GR+/R, , , B/W'
-  color8     := 'GR+/B, W+/R'
-  color13    := 'W/B, W+/R, , , BG+/B'             // некотоpое выделение
-  color14    := 'G+/B, W+/R'
-  //
-/*
-  dir_server := read_server_mem( @is_local_version )
-  p_name_comp := iif( is_local_version, '', AllTrim( NetName() ) + hb_ps() + hb_UserName() )
-
-  if ! checking_access_to_server( dir_server() )
-    app_finish()
-  endif
-
-  If !is_create .and. !hb_FileExists( dir_server() + 'human' + sdbf() )
-    func_error( 'Не обнаружены файлы базы данных! Обратитесь к системному администратору.' )
-    app_finish()
-  Endif
-  //
-  If hb_FileExists( dir_server() + 'plat.dbf' )
-    func_error( 'Вероятнее всего, Вы запускаете программу в каталоге СЧЕТА. Это недопустимо!' )
-    app_finish()
-  Endif
-//  Public flag_chip := .f.
-//  Delete file ttt.ttt
-  hb_vfErase( cur_dir() + 'ttt.ttt' )
-  Return is_local_version
-*/
-  return nil
-
 // 17.11.23
 Function hard_err( p )
 
@@ -519,20 +448,20 @@ Function hard_err( p )
   Do Case
   Case k == 1
     If File( 'hard_err.meh' )
-      fillscreen( p_char_screen, p_color_screen )
+      fillscreen( p_char_screen, P_COLOR_SCREEN )
       AAdd( arr, 'Последний раз при выходе из задачи был сбой по питанию.' )
       AAdd( arr, '. . .' )
       AAdd( arr, 'Поэтому Вам настоятельно рекомендуется выполнить' )
       AAdd( arr, 'режим "Переиндексирование", т.к. вполне вероятно, что' )
       AAdd( arr, 'некоторые индексные файлы были испорчены или разрушены.' )
       Keyboard ''
-      f_message( arr, , color1, color8, , , color1 )
+      f_message( arr, , COLOR1, COLOR8, , , COLOR1 )
       If f_alert( { PadC( 'Выберите действие', 60, '.' ) }, ;
           { ' Выход из задачи ', ' Продолжение работы ' }, ;
           1, 'W+/N', 'N+/N', 20, , 'W+/N, N/BG' ) != 2
         app_finish()
       Endif
-      fillscreen( p_char_screen, p_color_screen )
+      fillscreen( p_char_screen, P_COLOR_SCREEN )
     Endif
     StrFile( 'hard_error', 'hard_err.meh' )
   Case k == 2
