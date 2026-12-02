@@ -3,8 +3,8 @@
 #include 'function.ch'
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
+#include 'chip_color.ch'
 
-/*
 // 21.09.16 ф-ия для обмена информацией с программой Smart Delta Systems
 Function import_kart_from_sds()
 
@@ -76,6 +76,7 @@ Function import_kart_from_sds()
   Static path1_sds, path2_sds
   //
   Local ic, ii, i, j, arr_f, cFile, buf, bSaveHandler, fl, ar, arr_bad := {}
+
   If path1_sds == Nil // проверяем только один раз
     ar := getinisect( tmp_ini(), 'RAB_MESTO' )
     path1_sds := AllTrim( a2default( ar, 'path1_sds' ) )
@@ -106,9 +107,9 @@ Function import_kart_from_sds()
     stat_msg( 'Ждите! Обрабатываются изменения в картотеке (от Smart Delta Systems)' )
     g_use( dir_server() + 's_kemvyd', dir_server() + 's_kemvyd', 'SA' )
     g_use( dir_server() + 'mo_kfio', , 'KFIO' )
-    Index On Str( kod, 7 ) to ( cur_dir() + 'tmp_kfio' )
+    Index On Str( FIELD->kod, 7 ) to ( cur_dir() + 'tmp_kfio' )
     g_use( dir_server() + 'mo_kismo', , 'KSN' )
-    Index On Str( kod, 7 ) to ( cur_dir() + 'tmp_ismo' )
+    Index On Str( FIELD->kod, 7 ) to ( cur_dir() + 'tmp_ismo' )
     use_base( 'kartotek' )
     For ic := 1 To 20 // для надёжности 20 циклов опроса каталога
       If ic > 1 // второй и т.д. циклы
@@ -122,7 +123,7 @@ Function import_kart_from_sds()
         If ic > 1 .and. AScan( arr_bad, cFile ) > 0
           Loop
         Endif
-        @ MaxRow(), 1 Say lstr( ii ) + '(' + lstr( ic ) + ')' Color cColorSt2Msg
+        @ MaxRow(), 1 Say lstr( ii ) + '(' + lstr( ic ) + ')' Color CCOLORST2MSG
         bSaveHandler := ErrorBlock( {| x| Break( x ) } )
         //
         Begin Sequence
@@ -159,7 +160,7 @@ Function import_kart_from_sds()
                   kart->DATE_R := t1->bdate
                 Else
                   Goto ( lkod_k )
-                  g_rlock( forever )
+                  g_rlock( 'forever' )
                 Endif
                 mdate_r := kart->DATE_R ; m1VZROS_REB := M1NOVOR := 0
                 fv_date_r()
@@ -214,14 +215,14 @@ Function import_kart_from_sds()
                   Append Blank
                 Enddo
                 Goto ( lkod_k )
-                g_rlock( forever )
+                g_rlock( 'forever' )
                 //
                 Select KART_
                 Do While kart_->( LastRec() ) < lkod_k
                   Append Blank
                 Enddo
                 Goto ( lkod_k )
-                g_rlock( forever )
+                g_rlock( 'forever' )
                 If !emptyall( t1->POLIS_SER, t1->POLIS_NUM )
                   kart->POLIS   := make_polis( t1->POLIS_SER, t1->POLIS_NUM )
                   kart_->VPOLIS := iif( Between( t1->POLIS_TYPE, 1, 3 ), t1->POLIS_TYPE, 1 )
@@ -272,7 +273,7 @@ Function import_kart_from_sds()
                 find ( Str( lkod_k, 7 ) )
                 If Found()
                   If kart->MEST_INOG == 9
-                    g_rlock( forever )
+                    g_rlock( 'forever' )
                     kfio->FAM := LTrim( CharOne( ' ', t1->LASTNAME ) )
                     kfio->IM  := LTrim( CharOne( ' ', t1->FIRSTNAME ) )
                     kfio->OT  := LTrim( CharOne( ' ', t1->MIDNAME ) )
@@ -295,7 +296,7 @@ Function import_kart_from_sds()
                 find ( Str( lkod_k, 7 ) )
                 If Found()
                   If fl_nameismo
-                    g_rlock( forever )
+                    g_rlock( 'forever' )
                     ksn->smo_name := LTrim( t1->SMO_NAME )
                   Else
                     deleterec( .t. )
@@ -379,7 +380,6 @@ Function import_kart_from_sds()
   Endif
 
   Return Nil
-
 
 //
 Static Function f_adres_sds( s )
@@ -518,178 +518,179 @@ Function read_file_xml_sds( n_file )
 
   Static cDelimiter := ' , '
   Local _sluch := { ;
-    { 'REC_HUMAN',   'N',     7,     0 }, ; // в какой номер записи файла human будет записан
-    { 'ID_SDS',  'N',    15,     0 }, ;
-    { 'KOD',   'N',     7,     0 }, ;
-    { 'N_ZAP',   'C',     8,     0 }, ; // номер позиции записи в реестре;поле 'ZAP'
-    { 'FIO',   'C',    50,     0 }, ;
-    { 'FAM',   'C',    40,     0 }, ;
-    { 'IM',   'C',    40,     0 }, ;
-    { 'OT',   'C',    40,     0 }, ;
-    { 'W',   'N',     1,     0 }, ;
-    { 'DR',   'D',     8,     0 }, ;
+    { 'REC_HUMAN', 'N',     7,     0 }, ; // в какой номер записи файла human будет записан
+    { 'ID_SDS',    'N',    15,     0 }, ;
+    { 'KOD',       'N',     7,     0 }, ;
+    { 'N_ZAP',     'C',     8,     0 }, ; // номер позиции записи в реестре;поле 'ZAP'
+    { 'FIO',       'C',    50,     0 }, ;
+    { 'FAM',       'C',    40,     0 }, ;
+    { 'IM',        'C',    40,     0 }, ;
+    { 'OT',        'C',    40,     0 }, ;
+    { 'W',         'N',     1,     0 }, ;
+    { 'DR',        'D',     8,     0 }, ;
     { 'VPOLIS',    'N',     1,     0 }, ;
     { 'SPOLIS',    'C',    10,     0 }, ;
     { 'NPOLIS',    'C',    20,     0 }, ;
-    { 'SMO',         'C',     5,     0 }, ;
-    { 'SMO_OK',      'C',     5,     0 }, ;
-    { 'SMO_NAM',     'C',   100,     0 }, ; // наименование иногородней СМО
-    { 'DOCTYPE',     'N',     2,     0 }, ;
-    { 'DOCSER',      'C',    10,     0 }, ;
-    { 'DOCNUM',      'C',    20,     0 }, ;
-    { 'MR',          'C',   100,     0 }, ;
-    { 'OKATOG',      'C',    11,     0 }, ;
-    { 'OKATOP',      'C',    11,     0 }, ;
-    { 'SNILS',   'C',    11,     0 }, ;
-    { 'OTD',   'N',     3,     0 }, ;
+    { 'SMO',       'C',     5,     0 }, ;
+    { 'SMO_OK',    'C',     5,     0 }, ;
+    { 'SMO_NAM',   'C',   100,     0 }, ; // наименование иногородней СМО
+    { 'DOCTYPE',   'N',     2,     0 }, ;
+    { 'DOCSER',    'C',    10,     0 }, ;
+    { 'DOCNUM',    'C',    20,     0 }, ;
+    { 'MR',        'C',   100,     0 }, ;
+    { 'OKATOG',    'C',    11,     0 }, ;
+    { 'OKATOP',    'C',    11,     0 }, ;
+    { 'SNILS',     'C',    11,     0 }, ;
+    { 'OTD',       'N',     3,     0 }, ;
     { 'OTD_SDS',   'N',    10,     0 }, ;
-    { 'PROFIL',      'N',     3,     0 }, ;
-    { 'PROFIL_K',    'N',     3,     0 }, ;
+    { 'PROFIL',    'N',     3,     0 }, ;
+    { 'PROFIL_K',  'N',     3,     0 }, ;
     { 'NHISTORY',  'C',    10,     0 }, ;
-    { 'DATE_1',   'D',     8,     0 }, ;
-    { 'DATE_2',   'D',     8,     0 }, ;
-    { 'DS0',         'C',     6,     0 }, ;
-    { 'DS1',        'C',     6,     0 }, ;
-    { 'DS2',         'C',     6,     0 }, ;
-    { 'DS2_2',       'C',     6,     0 }, ;
-    { 'DS2_3',       'C',     6,     0 }, ;
-    { 'DS2_4',       'C',     6,     0 }, ;
-    { 'DS2_5',       'C',     6,     0 }, ;
-    { 'DS2_6',       'C',     6,     0 }, ;
-    { 'DS2_7',       'C',     6,     0 }, ;
-    { 'DS3',         'C',     6,     0 }, ;
-    { 'DS3_2',       'C',     6,     0 }, ;
-    { 'DS3_3',       'C',     6,     0 }, ;
-    { 'C_ZAB',       'N',     1,     0 }, ;
-    { 'NOVOR',       'N',     1,     0 }, ;
-    { 'REB_NUMBER',  'N',     2,     0 }, ;
-    { 'REB_DR',      'D',     8,     0 }, ;
-    { 'REB_POL',     'N',     1,     0 }, ;
-    { 'USL_OK',      'N',     1,     0 }, ;
-    { 'DN_STAC',     'N',     1,     0 }, ;
-    { 'REABIL',      'N',     3,     0 }, ;
-    { 'VID_AMB',     'N',     2,     0 }, ;
-    { 'BRIG_SMP',    'N',     2,     0 }, ;
-    { 'P_PER',       'N',     1,     0 }, ;
-    { 'FOR_POM',     'N',     1,     0 }, ;
-    { 'RSLT',        'N',     3,     0 }, ;
-    { 'ISHOD',       'N',     3,     0 }, ;
-    { 'VRACH',       'N',     5,     0 }, ;
-    { 'VRACH_SDS',   'N',     5,     0 }, ;
-    { 'VR_SNILS',    'C',    11,     0 }, ;
-    { 'PRVS',        'N',     4,     0 }, ;
-    { 'VID_HMP',     'C',    12,     0 }, ; // вид ВМП по справочнику V018
-    { 'METOD_HMP',   'N',     4,     0 }, ; // метод ВМП по справочнику V019
-    { 'TAL_NUM',     'C',    20,     0 }, ; // Номер талона на ВМП
-    { 'TAL_D',       'D',     8,     0 }, ; // Дата выдачи талона на ВМП
-    { 'TAL_P',       'D',     8,     0 }, ; // Дата планируемой госпитализации в соответствии с талоном на ВМП
-    { 'NPR_MO',      'C',     6,     0 }, ;
-    { 'NPR_DATE',    'D',     8,     0 }, ;
-    { 'DN',          'N',     1,     0 }, ;
-    { 'NEXT_VIZIT',  'D',     8,     0 }, ;
-    { 'VNR1',        'N',     4,     0 }, ; // вес 1-го недоношенного ребёнка (лечится мать)
-    { 'VNR2',        'N',     4,     0 }, ; // вес 2-го недоношенного ребёнка (лечится мать)
-    { 'VNR3',        'N',     4,     0 }, ; // вес 3-го недоношенного ребёнка (лечится мать)
-    { 'DS_ONK',      'N',     1,     0 }, ;
+    { 'DATE_1',    'D',     8,     0 }, ;
+    { 'DATE_2',    'D',     8,     0 }, ;
+    { 'DS0',       'C',     6,     0 }, ;
+    { 'DS1',       'C',     6,     0 }, ;
+    { 'DS2',       'C',     6,     0 }, ;
+    { 'DS2_2',     'C',     6,     0 }, ;
+    { 'DS2_3',     'C',     6,     0 }, ;
+    { 'DS2_4',     'C',     6,     0 }, ;
+    { 'DS2_5',     'C',     6,     0 }, ;
+    { 'DS2_6',     'C',     6,     0 }, ;
+    { 'DS2_7',     'C',     6,     0 }, ;
+    { 'DS3',       'C',     6,     0 }, ;
+    { 'DS3_2',     'C',     6,     0 }, ;
+    { 'DS3_3',     'C',     6,     0 }, ;
+    { 'C_ZAB',     'N',     1,     0 }, ;
+    { 'NOVOR',     'N',     1,     0 }, ;
+    { 'REB_NUMBER','N',     2,     0 }, ;
+    { 'REB_DR',    'D',     8,     0 }, ;
+    { 'REB_POL',   'N',     1,     0 }, ;
+    { 'USL_OK',    'N',     1,     0 }, ;
+    { 'DN_STAC',   'N',     1,     0 }, ;
+    { 'REABIL',    'N',     3,     0 }, ;
+    { 'VID_AMB',   'N',     2,     0 }, ;
+    { 'BRIG_SMP',  'N',     2,     0 }, ;
+    { 'P_PER',     'N',     1,     0 }, ;
+    { 'FOR_POM',   'N',     1,     0 }, ;
+    { 'RSLT',      'N',     3,     0 }, ;
+    { 'ISHOD',     'N',     3,     0 }, ;
+    { 'VRACH',     'N',     5,     0 }, ;
+    { 'VRACH_SDS', 'N',     5,     0 }, ;
+    { 'VR_SNILS',  'C',    11,     0 }, ;
+    { 'PRVS',      'N',     4,     0 }, ;
+    { 'VID_HMP',   'C',    12,     0 }, ; // вид ВМП по справочнику V018
+    { 'METOD_HMP', 'N',     4,     0 }, ; // метод ВМП по справочнику V019
+    { 'TAL_NUM',   'C',    20,     0 }, ; // Номер талона на ВМП
+    { 'TAL_D',     'D',     8,     0 }, ; // Дата выдачи талона на ВМП
+    { 'TAL_P',     'D',     8,     0 }, ; // Дата планируемой госпитализации в соответствии с талоном на ВМП
+    { 'NPR_MO',    'C',     6,     0 }, ;
+    { 'NPR_DATE',  'D',     8,     0 }, ;
+    { 'DN',        'N',     1,     0 }, ;
+    { 'NEXT_VIZIT','D',     8,     0 }, ;
+    { 'VNR1',      'N',     4,     0 }, ; // вес 1-го недоношенного ребёнка (лечится мать)
+    { 'VNR2',      'N',     4,     0 }, ; // вес 2-го недоношенного ребёнка (лечится мать)
+    { 'VNR3',      'N',     4,     0 }, ; // вес 3-го недоношенного ребёнка (лечится мать)
+    { 'DS_ONK',    'N',     1,     0 }, ;
     { 'PR_CONS',   'N',     1,     0 }, ; // Сведения о проведении консилиума(N019):0-отсутствует необходимость;1-определена тактика обследования;2-определена тактика лечения;3-изменена тактика лечения
     { 'DT_CONS',   'D',     8,     0 }, ;  // Дата проведения консилиума Обязательно к заполнению при PR_CONS=1,2,3
-    { 'DS1_T',   'N',     1,     0 }, ; // Повод обращения(N018):0-первичное лечение;1-рецидив;2-прогрессирование;3-динам.наблюдение;4-диспанс.наблюдение;5-диагностика;6-симптоматическое лечение
-    { 'STAD',   'N',     3,     0 }, ; // Стадия заболевания(N002)обязательно при DS1_T = от 0 до 4
-    { 'ONK_T',   'N',     3,     0 }, ; // Значение Tumor(N003) обязательно для взрослых при при DS1_T=0
-    { 'ONK_N',   'N',     3,     0 }, ; // Значение Nodus(N004) обязательно для взрослых при при DS1_T=0
-    { 'ONK_M',   'N',     3,     0 }, ; // Значение Metastasis(N005) обязательно для взрослых при при DS1_T=0
-    { 'MTSTZ',   'N',     1,     0 }, ; // Признак выявления отдалённых метастазов Подлежит заполнению значением 1 при выявлении отдалённых метастазов только при DS1_T=1,2
-    { 'B_DIAG',   'N',     2,     0 }, ; // гистология:99-не надо,98-сделана(результат получен),97-сделана(результат не получен),0-отказ,7-не показано,8-противопоказано
-    { 'SOD',   'N',     6,     2 }, ; // Суммарная очаговая доза Обязательно для заполнения при проведении лучевой или химиолучевой терапии (USL_TIP=3 или USL_TIP=4)м.б.=0
-    { 'K_FR',   'N',     2,     0 }, ; // кол-во фракций проведения лучевой терапии Обязательно для заполнения при проведении лучевой или химиолучевой терапии (USL_TIP=3 или USL_TIP=4)м.б.=0
-    { 'AD_CR',   'C',    10,     0 }, ; // критерий
-    { 'AD_CR2',   'C',    10,     0 }, ; // доп.критерий (fr...)
-    { 'IS_ERR',   'N',     1,     0 }, ; // Признак несоблюдения схемы лекарственной терапии: 0-нормально, 1-не соблюдена
-    { 'WEI',   'N',     5,     1 }, ; // масса тела в кг Обязательно для заполнения при проведении лекарственной или химиолучевой терапии (USL_TIP=2 или USL_TIP=4)
-    { 'HEI',   'N',     3,     0 }, ; // рост в см Обязательно для заполнения при проведении лекарственной или химиолучевой терапии (USL_TIP=2 или USL_TIP=4)
-    { 'BSA',   'N',     4,     2 }, ;  // площадь поверхности тела в кв.м. Обязательно для заполнения при проведении лекарственной или химиолучевой терапии (USL_TIP=2 или USL_TIP=4)
-    { 'KSLP',        'C',    20,     0 }, ;
-    { 'KIRO',        'C',    10,     0 }, ;
-    { 'KSG',         'C',    10,     0 }, ;
-    { 'CENA_KSG',   'N',    10,     2 }, ;
-    { 'SUMV',   'N',    10,     2 }, ;
-    { 'PN6',   'N',    1,      0 };    // m1NMSE направление на МСЭ
+    { 'DS1_T',     'N',     1,     0 }, ; // Повод обращения(N018):0-первичное лечение;1-рецидив;2-прогрессирование;3-динам.наблюдение;4-диспанс.наблюдение;5-диагностика;6-симптоматическое лечение
+    { 'STAD',      'N',     3,     0 }, ; // Стадия заболевания(N002)обязательно при DS1_T = от 0 до 4
+    { 'ONK_T',     'N',     3,     0 }, ; // Значение Tumor(N003) обязательно для взрослых при при DS1_T=0
+    { 'ONK_N',     'N',     3,     0 }, ; // Значение Nodus(N004) обязательно для взрослых при при DS1_T=0
+    { 'ONK_M',     'N',     3,     0 }, ; // Значение Metastasis(N005) обязательно для взрослых при при DS1_T=0
+    { 'MTSTZ',     'N',     1,     0 }, ; // Признак выявления отдалённых метастазов Подлежит заполнению значением 1 при выявлении отдалённых метастазов только при DS1_T=1,2
+    { 'B_DIAG',    'N',     2,     0 }, ; // гистология:99-не надо,98-сделана(результат получен),97-сделана(результат не получен),0-отказ,7-не показано,8-противопоказано
+    { 'SOD',       'N',     6,     2 }, ; // Суммарная очаговая доза Обязательно для заполнения при проведении лучевой или химиолучевой терапии (USL_TIP=3 или USL_TIP=4)м.б.=0
+    { 'K_FR',      'N',     2,     0 }, ; // кол-во фракций проведения лучевой терапии Обязательно для заполнения при проведении лучевой или химиолучевой терапии (USL_TIP=3 или USL_TIP=4)м.б.=0
+    { 'AD_CR',     'C',    10,     0 }, ; // критерий
+    { 'AD_CR2',    'C',    10,     0 }, ; // доп.критерий (fr...)
+    { 'IS_ERR',    'N',     1,     0 }, ; // Признак несоблюдения схемы лекарственной терапии: 0-нормально, 1-не соблюдена
+    { 'WEI',       'N',     5,     1 }, ; // масса тела в кг Обязательно для заполнения при проведении лекарственной или химиолучевой терапии (USL_TIP=2 или USL_TIP=4)
+    { 'HEI',       'N',     3,     0 }, ; // рост в см Обязательно для заполнения при проведении лекарственной или химиолучевой терапии (USL_TIP=2 или USL_TIP=4)
+    { 'BSA',       'N',     4,     2 }, ;  // площадь поверхности тела в кв.м. Обязательно для заполнения при проведении лекарственной или химиолучевой терапии (USL_TIP=2 или USL_TIP=4)
+    { 'KSLP',      'C',    20,     0 }, ;
+    { 'KIRO',      'C',    10,     0 }, ;
+    { 'KSG',       'C',    10,     0 }, ;
+    { 'CENA_KSG',  'N',    10,     2 }, ;
+    { 'SUMV',      'N',    10,     2 }, ;
+    { 'PN6',       'N',    1,      0 };    // m1NMSE направление на МСЭ
     }
   Local _sluch_na := { ; // онконаправления
-    { 'KOD',   'N',     7,     0 }, ; // код больного
-    { 'NAPR_DATE',   'D',     8,     0 }, ; // Дата направления
-    { 'NAPR_MO',     'C',     6,     0 }, ; // код другого МО, куда выписано направление
-    { 'NAPR_V',    'N',     1,     0 }, ; // Вид направления(V028):1-к онкологу,2-на биопсию,3-на дообследование,4-для опр.тактики лечения
+    { 'KOD',        'N',     7,     0 }, ; // код больного
+    { 'NAPR_DATE',  'D',     8,     0 }, ; // Дата направления
+    { 'NAPR_MO',    'C',     6,     0 }, ; // код другого МО, куда выписано направление
+    { 'NAPR_V',     'N',     1,     0 }, ; // Вид направления(V028):1-к онкологу,2-на биопсию,3-на дообследование,4-для опр.тактики лечения
     { 'MET_ISSL',   'N',     1,     0 }, ; // Метод диагн.исследования(V029)(при NAPR_V=3):1-лаб.диагностика;2-инстр.диагностика;3-луч.диагностика;4-КТ, МРТ, ангиография
-    { 'CODE_USL', 'C',    20,     0 }, ;
-    { 'NAME_U',      'C',   255,     0 }, ; // наименование
-    { 'U_KOD',   'N',     6,     0 };  // код услуги(V001)
+    { 'CODE_USL',   'C',    20,     0 }, ;
+    { 'NAME_U',     'C',   255,     0 }, ; // наименование
+    { 'U_KOD',      'N',     6,     0 };  // код услуги(V001)
     }
   Local _sluch_di := { ; // Диагностический онкоблок
-    { 'KOD',   'N',     7,     0 }, ; // код больного
-    { 'DIAG_DATE',   'D',     8,     0 }, ; // Дата взятия материала для проведения диагностики
+    { 'KOD',        'N',     7,     0 }, ; // код больного
+    { 'DIAG_DATE',  'D',     8,     0 }, ; // Дата взятия материала для проведения диагностики
     { 'DIAG_TIP',   'N',     1,     0 }, ; // Тип диагностического показателя: 1 - гистологический признак; 2 - маркёр (ИГХ)
-    { 'DIAG_CODE',   'N',     3,     0 }, ; // Код диагностического показателя При DIAG_TIP=1 в соответствии со справочником N007 При DIAG_TIP=2 в соответствии со справочником N010
-    { 'DIAG_RSLT',   'N',     3,     0 }, ; // Код результата диагностики При DIAG_TIP=1 в соответствии со справочником N008 При DIAG_TIP=2 в соответствии со справочником N011
-    { 'REC_RSLT',    'N',     1,     0 };  // признак получения результата диагностики 1 - получен
+    { 'DIAG_CODE',  'N',     3,     0 }, ; // Код диагностического показателя При DIAG_TIP=1 в соответствии со справочником N007 При DIAG_TIP=2 в соответствии со справочником N010
+    { 'DIAG_RSLT',  'N',     3,     0 }, ; // Код результата диагностики При DIAG_TIP=1 в соответствии со справочником N008 При DIAG_TIP=2 в соответствии со справочником N011
+    { 'REC_RSLT',   'N',     1,     0 };  // признак получения результата диагностики 1 - получен
   }
   Local _sluch_pr := { ; // Сведения об имеющихся противопоказаниях
-    { 'KOD',   'N',     7,     0 }, ; // код больного
+    { 'KOD',    'N',     7,     0 }, ; // код больного
     { 'PROT',   'N',     1,     0 }, ; // Код противопоказания или отказа в соответствии со справочником N001
-    { 'D_PROT',   'D',     8,     0 };  // Дата регистрации противопоказания или отказа
+    { 'D_PROT', 'D',     8,     0 };  // Дата регистрации противопоказания или отказа
   }
   Local _sluch_us := { ; // Сведения о проведённых лечениях
-    { 'KOD',   'N',     7,     0 }, ; // код больного
-    { 'USL_TIP',   'N',     1,     0 }, ; // Тип онкоуслуги в соответствии со справочником N013
-    { 'HIR_TIP',   'N',     1,     0 }, ; // Тип хирургического лечения При USL_TIP=1 в соответствии со справочником N014
-    { 'LEK_TIP_L',   'N',     1,     0 }, ; // Линия лекарственной терапии При USL_TIP=2 в соответствии со справочником N015
-    { 'LEK_TIP_V',   'N',     1,     0 }, ; // Цикл лекарственной терапии При USL_TIP=2 в соответствии со справочником N016
+    { 'KOD',        'N',     7,     0 }, ; // код больного
+    { 'USL_TIP',    'N',     1,     0 }, ; // Тип онкоуслуги в соответствии со справочником N013
+    { 'HIR_TIP',    'N',     1,     0 }, ; // Тип хирургического лечения При USL_TIP=1 в соответствии со справочником N014
+    { 'LEK_TIP_L',  'N',     1,     0 }, ; // Линия лекарственной терапии При USL_TIP=2 в соответствии со справочником N015
+    { 'LEK_TIP_V',  'N',     1,     0 }, ; // Цикл лекарственной терапии При USL_TIP=2 в соответствии со справочником N016
     { 'LUCH_TIP',   'N',     1,     0 }, ; // Тип лучевой терапии При USL_TIP=3,4 в соответствии со справочником N017
     { 'PPTR',       'N',     1,     0 };  // Признак проведения профилактики тошноты и рвотного рефлекса - указывается '1' при USL_TIP=2,4
   }
   Local _sluch_le := { ; // Сведения о применённых лекарственных препаратах
-    { 'KOD',   'N',     7,     0 }, ; // код больного
-    { 'REGNUM',      'C',     6,     0 }, ; // IDD лек.препарата N020
-    { 'CODE_SH',     'C',    20,     0 }, ; // код схемы лек.терапии V024
-    { 'DATE_INJ',    'D',     8,     0 };  // дата введения лек.препарата
+    { 'KOD',      'N',     7,     0 }, ; // код больного
+    { 'REGNUM',   'C',     6,     0 }, ; // IDD лек.препарата N020
+    { 'CODE_SH',  'C',    20,     0 }, ; // код схемы лек.терапии V024
+    { 'DATE_INJ', 'D',     8,     0 };  // дата введения лек.препарата
   }
   Local _sluch_p := { ; // подразделения (отделения)
-    { 'KOD',   'N',     7,     0 }, ; // код по файлу _sluch
-    { 'OTD',   'N',     3,     0 }, ;
-    { 'OTD_SDS',   'N',    10,     0 }, ;
-    { 'DATE_1',   'D',     8,     0 }, ;
-    { 'DATE_2',   'D',     8,     0 }, ;
-    { 'PROFIL',      'N',     3,     0 }, ;
-    { 'DS',          'C',     6,     0 }, ;
-    { 'KOL_PD',      'N',     5,     0 }, ; // кол-во пациенто-дней для дневного стационара
-    { 'VRACH',       'N',     5,     0 }, ;
-    { 'VRACH_SDS',   'N',     5,     0 }, ;
-    { 'VR_SNILS',    'C',    11,     0 }, ;
-    { 'PRVS',        'N',     4,     0 };
+    { 'KOD',        'N',     7,     0 }, ; // код по файлу _sluch
+    { 'OTD',        'N',     3,     0 }, ;
+    { 'OTD_SDS',    'N',    10,     0 }, ;
+    { 'DATE_1',     'D',     8,     0 }, ;
+    { 'DATE_2',     'D',     8,     0 }, ;
+    { 'PROFIL',     'N',     3,     0 }, ;
+    { 'DS',         'C',     6,     0 }, ;
+    { 'KOL_PD',     'N',     5,     0 }, ; // кол-во пациенто-дней для дневного стационара
+    { 'VRACH',      'N',     5,     0 }, ;
+    { 'VRACH_SDS',  'N',     5,     0 }, ;
+    { 'VR_SNILS',   'C',    11,     0 }, ;
+    { 'PRVS',       'N',     4,     0 };
     }
   Local _sluch_u := { ; // услуги (в отделении)
-    { 'KOD',   'N',     7,     0 }, ; // код по файлу _sluch
-    { 'KODP',   'N',     7,     0 }, ; // код по файлу _sluch_p
-    { 'OTD',   'N',     3,     0 }, ;
-    { 'OTD_SDS',   'N',    10,     0 }, ;
-    { 'PROFIL',      'N',     3,     0 }, ;
-    { 'DS',          'C',     6,     0 }, ;
-    { 'CODE_USL', 'C',    20,     0 }, ;
-    { 'PAR_ORG',     'C',    30,     0 }, ;
-    { 'ZF',          'C',    30,     0 }, ;
-    { 'DATE_IN',  'D',     8,     0 }, ;
-    { 'DATE_OUT',  'D',     8,     0 }, ;
-    { 'KOL_USL',   'N',     3,     0 }, ;
-    { 'TARIF',    'N',    10,     2 }, ;
+    { 'KOD',        'N',     7,     0 }, ; // код по файлу _sluch
+    { 'KODP',       'N',     7,     0 }, ; // код по файлу _sluch_p
+    { 'OTD',        'N',     3,     0 }, ;
+    { 'OTD_SDS',    'N',    10,     0 }, ;
+    { 'PROFIL',     'N',     3,     0 }, ;
+    { 'DS',         'C',     6,     0 }, ;
+    { 'CODE_USL',   'C',    20,     0 }, ;
+    { 'PAR_ORG',    'C',    30,     0 }, ;
+    { 'ZF',         'C',    30,     0 }, ;
+    { 'DATE_IN',    'D',     8,     0 }, ;
+    { 'DATE_OUT',   'D',     8,     0 }, ;
+    { 'KOL_USL',    'N',     3,     0 }, ;
+    { 'TARIF',      'N',    10,     2 }, ;
     { 'SUMV_USL',   'N',    10,     2 }, ;
-    { 'VRACH',       'N',     5,     0 }, ;
-    { 'VRACH_SDS',   'N',     5,     0 }, ;
-    { 'VR_SNILS',    'C',    11,     0 }, ;
-    { 'PRVS',        'N',     4,     0 };
+    { 'VRACH',      'N',     5,     0 }, ;
+    { 'VRACH_SDS',  'N',     5,     0 }, ;
+    { 'VR_SNILS',   'C',    11,     0 }, ;
+    { 'PRVS',       'N',     4,     0 };
     }
   Local fl := .t., buf := save_maxrow()
   Local arrV018
   Local arrV019
+  local oXmlDoc, oXmlNode, oNode2, oNode3
   //
   mywait( 'Чтение XML-файла ...' )
   dbCreate( cur_dir() + '_sluch', _sluch )
@@ -701,22 +702,22 @@ Function read_file_xml_sds( n_file )
   dbCreate( cur_dir() + '_sluch_us', _sluch_us )
   dbCreate( cur_dir() + '_sluch_le', _sluch_le )
   Use ( cur_dir() + '_sluch' ) New Alias IHUMAN
-  Index On Str( kod, 10 ) to ( cur_dir() + 'tmp_ihum' )
+  Index On Str( FIELD->kod, 10 ) to ( cur_dir() + 'tmp_ihum' )
   Use ( cur_dir() + '_sluch_na' ) New Alias NA
-  Index On Str( kod, 10 ) to ( cur_dir() + 'tmp_na' )
+  Index On Str( FIELD->kod, 10 ) to ( cur_dir() + 'tmp_na' )
   Use ( cur_dir() + '_sluch_di' ) New Alias DI
-  Index On Str( kod, 10 ) to ( cur_dir() + 'tmp_di' )
+  Index On Str( FIELD->kod, 10 ) to ( cur_dir() + 'tmp_di' )
   Use ( cur_dir() + '_sluch_pr' ) New Alias PR
-  Index On Str( kod, 10 ) to ( cur_dir() + 'tmp_pr' )
+  Index On Str( FIELD->kod, 10 ) to ( cur_dir() + 'tmp_pr' )
   Use ( cur_dir() + '_sluch_us' ) New Alias US
-  Index On Str( kod, 10 ) to ( cur_dir() + 'tmp_us' )
+  Index On Str( FIELD->kod, 10 ) to ( cur_dir() + 'tmp_us' )
   Use ( cur_dir() + '_sluch_le' ) New Alias LE
-  Index On Str( kod, 10 ) to ( cur_dir() + 'tmp_le' )
+  Index On Str( FIELD->kod, 10 ) to ( cur_dir() + 'tmp_le' )
   Use ( cur_dir() + '_sluch_p' ) New Alias IPODR
-  Index On Str( kod, 10 ) to ( cur_dir() + 'tmp_ip' )
+  Index On Str( FIELD->kod, 10 ) to ( cur_dir() + 'tmp_ip' )
   Use ( cur_dir() + '_sluch_u' ) New Alias IHU
-  Index On Str( kod, 10 ) to ( cur_dir() + 'tmp_ihu' )
-  Index On Str( kodp, 10 ) to ( cur_dir() + 'tmp_ihup' )
+  Index On Str( FIELD->kod, 10 ) to ( cur_dir() + 'tmp_ihu' )
+  Index On Str( FIELD->kodp, 10 ) to ( cur_dir() + 'tmp_ihup' )
   Set Index to ( cur_dir() + 'tmp_ihu' ), ( cur_dir() + 'tmp_ihup' )
   Set Order To 2
   dbCreate( cur_dir() + 'tmp1file', { ;
@@ -741,7 +742,7 @@ Function read_file_xml_sds( n_file )
     Return func_error( 4, 'Ошибка в чтении файла ' + n_file )
   Endif
   For j := 1 To Len( oXmlDoc:aItems[ 1 ]:aItems )
-    @ MaxRow(), 1 Say 'строка ' + lstr( j ) Color cColorWait
+    @ MaxRow(), 1 Say 'строка ' + lstr( j ) Color CCOLORWAIT
     oXmlNode := oXmlDoc:aItems[ 1 ]:aItems[ j ]
     Do Case
     Case 'ZGLV' == oXmlNode:title
@@ -1036,12 +1037,12 @@ Function read_file_xml_sds( n_file )
   use_base( 'luslc' )
   use_base( 'luslf' )
   r_use( dir_exe() + '_mo_t2_v1', , 'T2V1' )
-  Index On PadR( shifr_mz, 20 ) to ( cur_dir() + 'tmp_t2v1' )
+  Index On PadR( FIELD->shifr_mz, 20 ) to ( cur_dir() + 'tmp_t2v1' )
   r_use( dir_exe() + '_mo_prof', , 'MOPROF' )
-  Index On Str( vzros_reb, 1 ) + Str( profil, 3 ) + shifr to ( cur_dir() + 'tmp_prof' )
+  Index On Str( FIELD->vzros_reb, 1 ) + Str( FIELD->profil, 3 ) + FIELD->shifr to ( cur_dir() + 'tmp_prof' )
   r_use( dir_server() + 'mo_pers', dir_server() + 'mo_pers', 'PERS' )
-  Index On snils + Str( prvs_new, 4 ) to ( cur_dir() + 'tmppsnils' )
-  Index On snils + Str( prvs, 9 ) to ( cur_dir() + 'tmppsnils1' )
+  Index On FIELD->snils + Str( FIELD->prvs_new, 4 ) to ( cur_dir() + 'tmppsnils' )
+  Index On FIELD->snils + Str( FIELD->prvs, 9 ) to ( cur_dir() + 'tmppsnils1' )
   Set Index to ( dir_server() + 'mo_pers' ), ( cur_dir() + 'tmppsnils' ), ( cur_dir() + 'tmppsnils1' )
   use_base( 'mo_su' )
   use_base( 'uslugi' )
@@ -1052,7 +1053,7 @@ Function read_file_xml_sds( n_file )
   Select IHUMAN
   Go Top
   Do While !Eof()
-    @ MaxRow(), 1 Say 'строка ' + lstr( RecNo() ) Color cColorWait
+    @ MaxRow(), 1 Say 'строка ' + lstr( RecNo() ) Color CCOLORWAIT
     //
     f1_read_file_xml_sds( 0 )
     ae := {} ; ai := {}
@@ -1065,16 +1066,16 @@ Function read_file_xml_sds( n_file )
       AAdd( ae, 'не заполнена дата окончания лечения' )
     Endif
     If Empty( ihuman->ds1 )
-      AAdd( ae, 'DS1 - не заполнено поле 'ОСНОВНОЙ ДИАГНОЗ'' )
+      AAdd( ae, 'DS1 - не заполнено поле "ОСНОВНОЙ ДИАГНОЗ"' )
     Else
       Select MKB_10
       find ( PadR( ihuman->ds1, 6 ) )
       If !Found()
-        AAdd( ae, 'DS1='' + RTrim( ihuman->DS1 ) + ''-основной диагноз не найден в справочнике МКБ-10' )
+        AAdd( ae, 'DS1="' + RTrim( ihuman->DS1 ) + '" - основной диагноз не найден в справочнике МКБ-10' )
       Elseif !between_date( mkb_10->dbegin, mkb_10->dend, ihuman->DATE_2 )
-        AAdd( ae, 'DS1='' + RTrim( ihuman->DS1 ) + ''-основной диагноз не входит в ОМС' )
+        AAdd( ae, 'DS1="' + RTrim( ihuman->DS1 ) + '" - основной диагноз не входит в ОМС' )
       Elseif !Empty( mkb_10->pol ) .and. !( mkb_10->pol == iif( ihuman->W == 1, 'М', 'Ж' ) )
-        AAdd( ae, 'DS1='' + RTrim( ihuman->DS1 ) + ''-несовместимость диагноза по полу' )
+        AAdd( ae, 'DS1="' + RTrim( ihuman->DS1 ) + '" - несовместимость диагноза по полу' )
       Endif
     Endif
     If Empty( ihuman->VPOLIS )
@@ -1095,15 +1096,15 @@ Function read_file_xml_sds( n_file )
     valid_sn_polis( ihuman->vpolis, ihuman->SPOLIS, ihuman->NPOLIS, ae, , Between( ihuman->SMO, '34001', '34007' ) )
     If AScan( getvidud(), {| x| x[ 2 ] == ihuman->DOCTYPE } ) == 0
       If ihuman->VPOLIS < 3
-        AAdd( ae, 'DOCTYPE-не заполнено поле 'ВИД удостоверения личности'' )
+        AAdd( ae, 'DOCTYPE-не заполнено поле "ВИД удостоверения личности"' )
       Endif
     Else
       If Empty( ihuman->DOCNUM )
         If ihuman->VPOLIS < 3
-          AAdd( ae, 'DOCNUM-должно быть заполнено поле 'НОМЕР удостоверения личности'' )
+          AAdd( ae, 'DOCNUM-должно быть заполнено поле "НОМЕР удостоверения личности"' )
         Endif
       Elseif !ver_number( ihuman->DOCNUM )
-        AAdd( ae, 'DOCNUM-поле 'НОМЕР удостоверения личности' должно быть цифровым' )
+        AAdd( ae, 'DOCNUM-поле "НОМЕР удостоверения личности" должно быть цифровым' )
       Endif
       If !Empty( ihuman->DOCNUM )
         s := Space( 80 )
@@ -1113,7 +1114,7 @@ Function read_file_xml_sds( n_file )
       Endif
       If eq_any( ihuman->DOCTYPE, 1, 3, 14 ) .and. Empty( ihuman->DOCSER )
         If !( ihuman->VPOLIS == 3 .and. Empty( ihuman->DOCNUM ) )
-          AAdd( ae, 'DOCSER-должно быть заполнено поле 'СЕРИЯ удостоверения личности'' )
+          AAdd( ae, 'DOCSER-должно быть заполнено поле "СЕРИЯ удостоверения личности"' )
         Endif
       Endif
       If !Empty( ihuman->DOCSER )
@@ -1136,7 +1137,7 @@ Function read_file_xml_sds( n_file )
     If !Empty( ihuman->SNILS )
       s := Space( 80 )
       If !val_snils( ihuman->snils, 2, @s )
-        AAdd( ai, 'SNILS='' + Transform_SNILS( ihuman->SNILS ) + ''-' + s )
+        AAdd( ai, 'SNILS="' + Transform_SNILS( ihuman->SNILS ) + '"-' + s )
       Endif
     Endif
     If Empty( ihuman->NPR_MO )
@@ -1283,7 +1284,7 @@ Function read_file_xml_sds( n_file )
             // потом определим
           Else
             otd->( dbGoto( ipodr->otd ) )
-            AAdd( ai, 'в отделении '' + RTrim( otd->short_name ) + '' не введён шифр услуги от ' + date_8( ipodr->DATE_1 ) )
+            AAdd( ai, 'в отделении "' + RTrim( otd->short_name ) + '" не введён шифр услуги от ' + date_8( ipodr->DATE_1 ) )
           Endif
         Else
           Select LUSLF
@@ -1345,16 +1346,16 @@ Function read_file_xml_sds( n_file )
       Do While ihuman->kod == ipodr->kod .and. !Eof()
         otd->( dbGoto( ipodr->otd ) )
         If ipodr->DATE_1 == ipodr->DATE_2 .and. ihuman->DATE_2 > ihuman->DATE_1
-          AAdd( ai, 'дата начала и окончания лечения в отделении '' + RTrim( otd->short_name ) + ;
-            '' - один и тот же день ' + date_8( ipodr->DATE_1 ) )
+          AAdd( ai, 'дата начала и окончания лечения в отделении "' + RTrim( otd->short_name ) + ;
+            '" - один и тот же день ' + date_8( ipodr->DATE_1 ) )
         Else
           If !Between( ipodr->DATE_1, ihuman->DATE_1, ihuman->DATE_2 )
-            AAdd( ae, 'дата начала лечения в отделении '' + RTrim( otd->short_name ) + ;
-              '' - ' + date_8( ipodr->DATE_1 ) + ' за пределами сроков лечения' )
+            AAdd( ae, 'дата начала лечения в отделении "' + RTrim( otd->short_name ) + ;
+              '" - ' + date_8( ipodr->DATE_1 ) + ' за пределами сроков лечения' )
           Endif
           If !Between( ipodr->DATE_2, ihuman->DATE_1, ihuman->DATE_2 )
-            AAdd( ae, 'дата окончания лечения в отделении '' + RTrim( otd->short_name ) + ;
-              '' - ' + date_8( ipodr->DATE_2 ) + ' за пределами сроков лечения' )
+            AAdd( ae, 'дата окончания лечения в отделении "' + RTrim( otd->short_name ) + ;
+              '" - ' + date_8( ipodr->DATE_2 ) + ' за пределами сроков лечения' )
           Endif
           Select IHU
           Append Blank
@@ -1397,7 +1398,7 @@ Function read_file_xml_sds( n_file )
         arrV019 := getv019( ihuman->date_2 )
 
         If AScan( arrV018, {| x| x[ 1 ] == ihuman->VID_HMP } ) == 0
-          AAdd( ae, 'не найден вид ВМП '' + RTrim( ihuman->VID_HMP ) + '' в справочнике V018' )
+          AAdd( ae, 'не найден вид ВМП "' + RTrim( ihuman->VID_HMP ) + '" в справочнике V018' )
         Elseif Empty( ihuman->METOD_HMP )
           AAdd( ae, 'ВМП оказана, введён вид ВМП, но не введён метод ВМП' )
         Elseif ( i := AScan( arrV019, {| x| x[ 1 ] == ihuman->METOD_HMP } ) ) > 0
@@ -1442,14 +1443,14 @@ Function read_file_xml_sds( n_file )
             Endif
           Endif
           If !Empty( prprk->pol ) .and. !( iif( ihuman->W == 1, 'М', 'Ж' ) == prprk->pol )
-            AAdd( ae, 'значение поля 'Пол' не соответствует профилю койки' )
+            AAdd( ae, 'значение поля "Пол" не соответствует профилю койки' )
           Endif
         Else
           s := ''
           Select PRPRK
           find ( Str( ihuman->profil, 3 ) )
           Do While prprk->profil == ihuman->profil .and. !Eof()
-            s += ''' + lstr( prprk->profil_k ) + '-' + inieditspr( A__MENUVERT, getv020(), prprk->profil_k ) + '' '
+            s += '"' + lstr( prprk->profil_k ) + '-' + inieditspr( A__MENUVERT, getv020(), prprk->profil_k ) + '" '
             Skip
           Enddo
           If Empty( s )
@@ -1501,9 +1502,9 @@ Function read_file_xml_sds( n_file )
           Endif
           // aeval(arr_ksg[1],{|x| aadd(ai,x) })
           If Empty( ihuman->VID_HMP )
-            AAdd( ai, 'определена КСГ '' + arr_ksg[ 3 ] + '' с ценой ' + lstr( arr_ksg[ 4 ], 11, 2 ) + 'р.' )
+            AAdd( ai, 'определена КСГ "' + arr_ksg[ 3 ] + '" с ценой ' + lstr( arr_ksg[ 4 ], 11, 2 ) + 'р.' )
           Else
-            AAdd( ai, 'определена услуга ВМП '' + arr_ksg[ 3 ] + '' с ценой ' + lstr( arr_ksg[ 4 ], 11, 2 ) + 'р.' )
+            AAdd( ai, 'определена услуга ВМП "' + arr_ksg[ 3 ] + '" с ценой ' + lstr( arr_ksg[ 4 ], 11, 2 ) + 'р.' )
           Endif
         Else
           AEval( arr_ksg[ 2 ], {| x| AAdd( ae, x ) } )
@@ -1583,8 +1584,8 @@ Function read_file_xml_sds( n_file )
             find ( Str( ihuman->kod, 10 ) )
             otd->( dbGoto( ipodr->otd ) )
             If !( ipodr->DATE_1 == ihuman->DATE_1 .and. ipodr->DATE_2 == ihuman->DATE_2 )
-              AAdd( ai, 'дата начала и окончания лечения в отделении '' + RTrim( otd->short_name ) + ;
-                '' не равны аналогичным датам в случае' )
+              AAdd( ai, 'дата начала и окончания лечения в отделении "' + RTrim( otd->short_name ) + ;
+                '" не равны аналогичным датам в случае' )
             Endif
           Endif
           If Empty( ae ) // ошибок ещё нет?
@@ -1604,7 +1605,7 @@ Function read_file_xml_sds( n_file )
               // оставляем онкологический диагноз
             Elseif PadR( ihuman->ds1, 5 ) == 'Z03.1'
               If ihuman->DS_ONK != 1
-                AAdd( ae, 'если основной (или сопутствующий) диагноз Z03.1 'наблюдение при подозрении на злокачественную опухоль', то в поле 'признак подозрения на ЗНО' должна стоять '1'' )
+                AAdd( ae, 'если основной (или сопутствующий) диагноз Z03.1 "наблюдение при подозрении на злокачественную опухоль", то в поле "признак подозрения на ЗНО" должна стоять "1"' )
               Endif
             Elseif is_kt
               If !( PadR( ihuman->ds1, 5 ) == 'Z01.6' )
@@ -1679,8 +1680,8 @@ Function read_file_xml_sds( n_file )
               find ( Str( ihuman->kod, 10 ) )
               otd->( dbGoto( ipodr->otd ) )
               If !( ipodr->DATE_1 == ihuman->DATE_1 .and. ipodr->DATE_2 == ihuman->DATE_2 )
-                AAdd( ai, 'дата начала и окончания лечения в отделении '' + RTrim( otd->short_name ) + ;
-                  '' не равны аналогичным датам в случае' )
+                AAdd( ai, 'дата начала и окончания лечения в отделении "' + RTrim( otd->short_name ) + ;
+                  '" не равны аналогичным датам в случае' )
               Endif
               If !eq_any( ihuman->VID_AMB, 1, 11 ) .and. ihuman->DATE_1 < ihuman->DATE_2
                 AAdd( ae, 'дата начала и окончания лечения должна быть один день' )
@@ -1714,7 +1715,7 @@ Function read_file_xml_sds( n_file )
             Endif
           Elseif ihuman->PROFIL > 0
             AAdd( ae, 'не найдена соответствующая услуга ' + Left( lshifr, 5 ) + '* (' + iif( m1VZROS_REB == 0, 'взрослый', 'ребёнок' ) + ;
-              ') для профиля '' + inieditspr( A__MENUVERT, getv002(), ihuman->PROFIL ) + ''' )
+              ') для профиля "' + inieditspr( A__MENUVERT, getv002(), ihuman->PROFIL ) + '"' )
           Endif
         Endif
       Else
@@ -1872,7 +1873,7 @@ Function f1_read_file_xml_sds( k, lal, aerr, ainf, lprofil )
         AAdd( pass, { k, 0 } )
         s := Space( 80 )
         If !val_snils( k, 2, @s )
-          AAdd( aerr, 'VRACH_SNILS='' + Transform_SNILS( k ) + ''-' + s )
+          AAdd( aerr, 'VRACH_SNILS="' + Transform_SNILS( k ) + '"-' + s )
         Endif
         AAdd( aerr, 'В справочнике персонала не обнаружен сотрудник со СНИЛС ' + Transform_SNILS( k ) )
       Endif
@@ -1906,10 +1907,10 @@ Function f1_read_file_xml_sds( k, lal, aerr, ainf, lprofil )
         AAdd( pass, { k, lprvs } )
         s := Space( 80 )
         If !val_snils( k, 2, @s )
-          AAdd( aerr, 'VRACH_SNILS='' + Transform_SNILS( k ) + ''-' + s )
+          AAdd( aerr, 'VRACH_SNILS="' + Transform_SNILS( k ) + '"-' + s )
         Endif
         AAdd( aerr, 'В справочнике персонала не обнаружен сотрудник со СНИЛС ' + Transform_SNILS( k ) + ;
-          ' и специальностью '' + inieditspr( A__MENUVERT, getv015(), lprvs ) + ''' )
+          ' и специальностью "' + inieditspr( A__MENUVERT, getv015(), lprvs ) + '"' )
       Endif
       If Empty( ret )
         ret := 3
@@ -1977,13 +1978,13 @@ Function f1_write_file_xml_sds( n_file )
   use_base( 'human', , .t. )
   Set Relation To
   Select HUMAN_2
-  Index On Str( pn3, 10 ) to ( cur_dir() + 'tmp_human2' )
+  Index On Str( FIELD->pn3, 10 ) to ( cur_dir() + 'tmp_human2' )
   g_use( dir_server() + 'mo_kfio', , 'KFIO' )
-  Index On Str( kod, 7 ) to ( cur_dir() + 'tmp_kfio' )
+  Index On Str( FIELD->kod, 7 ) to ( cur_dir() + 'tmp_kfio' )
   g_use( dir_server() + 'mo_kismo', , 'KSN' )
-  Index On Str( kod, 7 ) to ( cur_dir() + 'tmpkismo' )
+  Index On Str( FIELD->kod, 7 ) to ( cur_dir() + 'tmpkismo' )
   g_use( dir_server() + 'mo_hismo', , 'HSN' )
-  Index On Str( kod, 7 ) to ( cur_dir() + 'tmphismo' )
+  Index On Str( FIELD->kod, 7 ) to ( cur_dir() + 'tmphismo' )
   use_base( 'kartotek' )
   Use ( cur_dir() + '_sluch_na' ) index ( cur_dir() + 'tmp_na' ) New Alias NA
   Use ( cur_dir() + '_sluch_di' ) index ( cur_dir() + 'tmp_di' ) New Alias TDIAG
@@ -2053,7 +2054,7 @@ Function f1_write_file_xml_sds( n_file )
           kart->DATE_R := ihuman->dr
         Else
           Goto ( lkod_k )
-          g_rlock( forever )
+          g_rlock( 'forever' )
         Endif
         mdate_r := kart->DATE_R ; m1VZROS_REB := M1NOVOR := 0
         fv_date_r()
@@ -2071,14 +2072,14 @@ Function f1_write_file_xml_sds( n_file )
           Append Blank
         Enddo
         Goto ( lkod_k )
-        g_rlock( forever )
+        g_rlock( 'forever' )
         //
         Select KART_
         Do While kart_->( LastRec() ) < lkod_k
           Append Blank
         Enddo
         Goto ( lkod_k )
-        g_rlock( forever )
+        g_rlock( 'forever' )
         //
         kart_->VPOLIS := ihuman->vpolis
         kart_->SPOLIS := ihuman->SPOLIS
@@ -2095,7 +2096,7 @@ Function f1_write_file_xml_sds( n_file )
         find ( Str( lkod_k, 7 ) )
         If Found()
           If kart->MEST_INOG == 9
-            g_rlock( forever )
+            g_rlock( 'forever' )
             kfio->FAM := afio[ 1 ]
             kfio->IM  := afio[ 2 ]
             kfio->OT  := afio[ 3 ]
@@ -2120,7 +2121,7 @@ Function f1_write_file_xml_sds( n_file )
         find ( Str( lkod_k, 7 ) )
         If Found()
           If fl_nameismo
-            g_rlock( forever )
+            g_rlock( 'forever' )
             ksn->smo_name := ihuman->SMO_NAM
           Else
             deleterec( .t. )
@@ -2342,7 +2343,7 @@ Function f1_write_file_xml_sds( n_file )
               Set Order To 1
               find ( Str( -1, 4 ) )
               If Found()
-                g_rlock( forever )
+                g_rlock( 'forever' )
               Else
                 addrec( 4 )
               Endif
@@ -2511,7 +2512,7 @@ Function f1_write_file_xml_sds( n_file )
   Close databases
   rest_box( buf )
   t2 := Seconds() - t1
-  arr := { 'Файл '' + AllTrim( n_file ) + '' импортирован.', ;
+  arr := { 'Файл "' + AllTrim( n_file ) + '" импортирован.', ;
     'Время работы - ' + SecToTime( t2 ) + '.' }
   AAdd( arr, 'Количество случаев в файле ' + lstr( is ) + iif( is == is1, '', ', случаев для загрузки ' + lstr( is1 ) ) )
   s := ''
@@ -2532,7 +2533,7 @@ Function f1_write_file_xml_sds( n_file )
   Return .t.
 
 // 28.12.21
-Function f_get_file_xml_sds( @path2_sds)
+Function f_get_file_xml_sds( /*@*/path2_sds )
 
   Static ini_file := '_manager', ini_group := 'Read_Write'
   Local path1_sds, name_zip, ar
@@ -2583,7 +2584,7 @@ Function sds_kod_sogl_otd()
   t_arr[ BR_BOTTOM ] := MaxRow() -1
   t_arr[ BR_LEFT ] := 0
   t_arr[ BR_RIGHT ] := 79
-  t_arr[ BR_COLOR ] := color0
+  t_arr[ BR_COLOR ] := COLOR0
   t_arr[ BR_TITUL ] := 'Редактирование кодов согласования отделений из программы SDS'
   t_arr[ BR_TITUL_COLOR ] := 'BG+/GR'
   t_arr[ BR_ARR_BROWSE ] := { '═', '░', '═', 'N/BG,W+/N,B/BG,BG+/B', .t. }
@@ -2601,8 +2602,8 @@ Function sds_kod_sogl_otd()
   t_arr[ BR_EDIT ] := {| nk, ob| f1sds_kod_sogl_otd( nk, ob, 'edit' ) }
   r_use( dir_server() + 'mo_uch', , 'UCH' )
   g_use( dir_server() + 'mo_otd', , 'OTD' )
-  Set Relation To kod_lpu into UCH
-  Index On Upper( uch->name ) + Str( kod_lpu, 3 ) + Upper( name ) + Str( kod, 3 ) to ( cur_dir() + 'tmp_otd' )
+  Set Relation To FIELD->kod_lpu into UCH
+  Index On Upper( uch->name ) + Str( FIELD->kod_lpu, 3 ) + Upper( FIELD->name ) + Str( FIELD->kod, 3 ) to ( cur_dir() + 'tmp_otd' )
   rest_box( buf )
   Go Top
   If !Eof()
@@ -2622,8 +2623,8 @@ Function f1sds_kod_sogl_otd( nKey, oBrow, cregim )
     Do Case
     Case nKey == K_ENTER
       Private mkod_sogl := otd->kod_sogl, msome_sogl := otd->some_sogl, gl_area := { 1, 0, 23, 79, 0 }
-      buf := box_shadow( 15, 0, 20, 77, color8 )
-      tmp_color := SetColor( cDataCGet )
+      buf := box_shadow( 15, 0, 20, 77, COLOR8 )
+      tmp_color := SetColor( CDATACGET )
       @ 16, 2 Say 'Наименование учреждения' Get uch->name When .f.
       @ 17, 2 Say 'Наименование отделения' Get otd->name When .f.
       @ 18, 2 Say 'Код согласования/один к одному' Get mkod_sogl When Empty( msome_sogl )
@@ -2636,7 +2637,7 @@ Function f1sds_kod_sogl_otd( nKey, oBrow, cregim )
             s += SubStr( msome_sogl, i, 1 )
           Endif
         Next
-        g_rlock( forever )
+        g_rlock( 'forever' )
         Replace kod_sogl With mkod_sogl, some_sogl With s
         Commit
         Unlock
@@ -2652,4 +2653,7 @@ Function f1sds_kod_sogl_otd( nKey, oBrow, cregim )
 
   Return ret
 
-*/
+// обмен информацией с программой Smart Delta Systems
+Function is_obmen_sds()
+  Return .t. // substr(glob_mo[_MO_PROD],X_RISZ,1) == '1'
+

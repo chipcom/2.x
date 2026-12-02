@@ -1236,7 +1236,7 @@ Function polikl_kart( k )
 
   Private tmp, name_reader := ''
   // обмен информацией с программой Smart Delta Systems
-//  import_kart_from_sds()
+  import_kart_from_sds()
   // ///////////////////////////////////////////////////
   ar := getinivar( tmp_ini(), { ;
     { 'polikl1','s_regim', '1' }, ;
