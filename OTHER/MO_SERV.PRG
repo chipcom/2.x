@@ -59,21 +59,21 @@ Function f_import( k )
     Case k == 1
       mas_pmt := { ;
         'Импорт ~случаев ОМС', ;
+        'Инте~грация с SDS', ;
         'Импорт из ~флюоротеки' }
-//        'Инте~грация с SDS', ;
       mas_msg := { ;
         'Импорт случаев ОМС (листов учёта) из других программ (в формате ЧИП плюс)', ;
+        'Интеграция с программой Smart Delta Systems', ;
         'Импорт данных из программы "Флюоротека" фирмы "ЧИП плюс"' }
-//        'Интеграция с программой Smart Delta Systems', ;
       mas_fun := { ;
         'f_import(11)', ;
+        'f_import(12)', ;
         'f_import(13)' }
-//        'f_import(12)', ;
       popup_prompt( T_ROW, T_COL + 5, si1, mas_pmt, mas_msg, mas_fun )
     Case k == 11
       import_sluch_oms()
-//    Case k == 12
-//      integration_sds()
+    Case k == 12
+      integration_sds()
     Case k == 13
       import_fluoroteka()
     Endcase
@@ -956,13 +956,18 @@ Function f2_import_from_lis( par )
       select HU 
       goto arr_order[ j, LISS_KOD_2 ]
       ttk := hu->kod    
-      select HUMAN_2 
-      goto ttk
-      g_rlock( 'forever' )
-      human_2->NPR_DATE := CToD( arr_pac[ LIS_NPR_DATE ] )  //human->N_DATA 
-      Unlock
-     // del_NAPR_MO( human->kod, _NPR_LECH )
-      set_NAPR_MO( ttk, _NPR_LECH, alltrim( arr_pac[ LIS_NPR_NUM ] ) ) // НОМЕР НАПРАВЛЕНИЯ
+	  // проверяем - не в счете
+	  select HUMAN
+	  goto ttk
+	  if HUMAN->schet < 1
+        select HUMAN_2 
+        goto ttk
+        g_rlock( 'forever' )
+        human_2->NPR_DATE := CToD( arr_pac[ LIS_NPR_DATE ] )  //human->N_DATA 
+        Unlock
+       // del_NAPR_MO( human->kod, _NPR_LECH )
+        set_NAPR_MO( ttk, _NPR_LECH, alltrim( arr_pac[ LIS_NPR_NUM ] ) ) // НОМЕР НАПРАВЛЕНИЯ
+      endif	
     Else // т.е. данный случай ещё не заносили
       lvzros_reb := 1 // ребенок по умолчанию
       If ( k := count_years( kart->DATE_R, arr_order[ j, LISS_NDATA ] ) ) < 14
@@ -4619,7 +4624,7 @@ function mm_oms_pole()
     'профиль МЗ РФ' ;     // 9
   }
 
-// 11.05.26 настройка рабочего места
+// 02.12.26 настройка рабочего места
 Function nastr_rab_mesto()
 
   Static group_ini := 'RAB_MESTO'
@@ -4709,7 +4714,7 @@ Function nastr_rab_mesto()
     {| x| menu_reader( x, mm_danet, A__MENUVERT ) }, ;
     1, {| x| inieditspr( A__MENUVERT, mm_danet, x ) }, ;
     'При редактировании РАК отображать пациентов только со снятиями' } )
-  If .F. //is_obmen_sds()
+  If is_obmen_sds()
     AAdd( mm_tmp, { 'e_2', 'C', 1, 0, NIL,, '',, ;
       'Каталоги для обмена информацией с программой Smart Delta Systems:',, ;
       {|| .f. } } )
@@ -4737,7 +4742,7 @@ Function nastr_rab_mesto()
   tmp->_okato := a2default( ar, 'okato_umolch', '' )
   tmp->wokato := iif( Empty( tmp->_okato ), 0, 1 )
   tmp->rak_min := Int( Val( a2default( ar, 'rak_min', '0' ) ) )
-  If .F. //is_obmen_sds()
+  If is_obmen_sds()
     tmp->path1_sds := a2default( ar, 'path1_sds', '' )
     tmp->path2_sds := a2default( ar, 'path2_sds', '' )
   Endif
@@ -4754,7 +4759,7 @@ Function nastr_rab_mesto()
       { group_ini, 'open_Excel', tmp->open_Excel }, ;
       { group_ini, 'rak_min',  tmp->rak_min } ;
     }
-    If .F. //is_obmen_sds()
+    If is_obmen_sds()
       AAdd( mm_tmp, { group_ini, 'path1_sds', AllTrim( tmp->path1_sds ) } )
       AAdd( mm_tmp, { group_ini, 'path2_sds', AllTrim( tmp->path2_sds ) } )
     Endif

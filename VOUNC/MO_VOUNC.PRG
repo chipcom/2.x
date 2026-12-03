@@ -3,6 +3,7 @@
 #include 'function.ch'
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
+#include 'chip_color.ch'
 
 Function vounc_begin_task()
 
@@ -43,7 +44,7 @@ Function vounc_input_nazn()
   If polikl1_kart() > 0
     arr := AClone( mm_tip_mnn )
     AAdd( arr, { 'все назначения', 2 } )
-    popup_2array( arr, T_ROW, T_COL + 5, si, 1, @ret, , , color5 )
+    popup_2array( arr, T_ROW, T_COL + 5, si, 1, @ret, , , COLOR5 )
     If ValType( ret ) == 'A'
       ltip_mnn := si := ret[ 2 ]
     Endif
@@ -72,7 +73,7 @@ Function vounc_input_nazn()
       If !fl_found
         Keyboard Chr( K_INS )
       Endif
-      alpha_browse( T_ROW, 0, 23, 79, 'f1_vounc_input_nazn', color0, glob_k_fio, 'BG+/GR', ;
+      alpha_browse( T_ROW, 0, 23, 79, 'f1_vounc_input_nazn', COLOR0, glob_k_fio, 'BG+/GR', ;
         .f., .t., arr_blk, , 'f2_vounc_input_nazn', , ;
         { '═', '░', '═', 'N/BG, W+/N, B/BG, BG+/B', .t., 180 } )
       Close databases
@@ -166,9 +167,9 @@ Function f2_vounc_input_nazn( nKey, oBrow )
     mtovar := vounc_ret_name_trn( m1tovar, 1, .t. )
     r1 := 14
     c1 := 2
-    buf1 := box_shadow( r1, c1, 21, 77, color8, ;
-      iif( nKey == K_INS, 'Добавление', 'Редактирование' ) + ' назначения', cDataPgDn )
-    SetColor( cDataCGet )
+    buf1 := box_shadow( r1, c1, 21, 77, COLOR8, ;
+      iif( nKey == K_INS, 'Добавление', 'Редактирование' ) + ' назначения', CDATAPGDN )
+    SetColor( CDATACGET )
     @ r1 + 2, c1 + 2 Say 'Дата назначения' Get mdate_naz
     @ r1 + 3, c1 + 2 Say 'Код заболевания (по МКБ-10)' Get mkod_diag Pict '@K@!' ;
       reader {| o| mygetreader( o, bg ) } Valid val2_10diag()
@@ -245,7 +246,7 @@ Function vounc_input_recept()
     If !fl_found
       Keyboard Chr( K_INS )
     Endif
-    alpha_browse( T_ROW, 0, 23, 79, 'f1_vounc_input_recept', color0, glob_k_fio, 'BG+/GR', ;
+    alpha_browse( T_ROW, 0, 23, 79, 'f1_vounc_input_recept', COLOR0, glob_k_fio, 'BG+/GR', ;
       .f., .t., arr_blk, , 'f2_vounc_input_recept', , ;
       { '═', '░', '═', 'N/BG, W+/N, B/BG, BG+/B, R/BG, W+/R', .t., 180 } )
     Close databases
@@ -358,7 +359,7 @@ Function f2_vounc_input_recept( nKey, oBrow )
     If Len( arr ) == 0
       func_error( 4, 'Не было назначений данному человеку!' )
     Elseif ( i := popup_2array( arr, T_ROW, T_COL + 5, si, 1, , ;
-        'По какому назначению выписывается рецепт', 'B/W', color5 ) ) > 0
+        'По какому назначению выписывается рецепт', 'B/W', COLOR5 ) ) > 0
       si := i
       Goto ( i )
       mkod_diag := nazn->kod_diag
@@ -385,19 +386,19 @@ Function f2_vounc_input_recept( nKey, oBrow )
       If fl
         r1 := 11
         c1 := 2
-        buf1 := box_shadow( r1, c1, 21, 77, color8, ;
-          'Добавление нового рецепта', cDataPgDn )
+        buf1 := box_shadow( r1, c1, 21, 77, COLOR8, ;
+          'Добавление нового рецепта', CDATAPGDN )
         Do While .t.
-          SetColor( cDataCGet )
+          SetColor( CDATACGET )
           @ r1 + 2, c1 + 2 Say 'Дата рецепта' Get mdate_r
           If vounc_mem_regim == 2  // автоматическая нумерация
-            @ r1 + 3, c1 + 2 Say 'Номер рецепта' Get mnumber_r Pict '999999' When .f. Color cDataPgDn
+            @ r1 + 3, c1 + 2 Say 'Номер рецепта' Get mnumber_r Pict '999999' When .f. Color CDATAPGDN
           Else
             @ r1 + 3, c1 + 2 Say 'Номер рецепта' Get mnumber_r Pict '999999'
           Endif
           @ r1 + 4, c1 + 2 Say 'Врач, выписавший рецепт' Get mtab_nom Picture '99999' ;
             valid {| g| v_kart_vrach( g ) }
-          @ Row(), Col() + 1 Get mvrach When .f. Color cDataPgDn
+          @ Row(), Col() + 1 Get mvrach When .f. Color CDATAPGDN
           @ r1 + 5, c1 + 2 Say 'Количество упаковок в рецепте' Get mkol_up Pict '99'
           @ r1 + 6, c1 + 2 Say 'Код заболевания (по МКБ-10)' Get mkod_diag Pict '@K@!' ;
             reader {| o| mygetreader( o, bg ) } Valid val2_10diag()
@@ -510,14 +511,14 @@ Function f2_vounc_input_recept( nKey, oBrow )
     Close databases
     r1 := 11
     c1 := 2
-    buf1 := box_shadow( r1, c1, 21, 77, color8, ;
-      'Редактирование рецепта', cDataPgDn )
-    SetColor( cDataCGet )
+    buf1 := box_shadow( r1, c1, 21, 77, COLOR8, ;
+      'Редактирование рецепта', CDATAPGDN )
+    SetColor( CDATACGET )
     @ r1 + 2, c1 + 2 Say 'Дата рецепта' Get mdate_r When .f.
     @ r1 + 3, c1 + 2 Say 'Номер рецепта' Get mnumber_r Pict '999999' When .f.
     @ r1 + 4, c1 + 2 Say 'Врач, выписавший рецепт' Get mtab_nom Picture '99999' ;
       valid {| g| v_kart_vrach( g ) }
-    @ Row(), Col() + 1 Get mvrach When .f. Color cDataPgDn
+    @ Row(), Col() + 1 Get mvrach When .f. Color CDATAPGDN
     @ r1 + 5, c1 + 2 Say 'Количество упаковок в рецепте' Get mkol_up Pict '99'
     @ r1 + 6, c1 + 2 Say 'Код заболевания (по МКБ-10)' Get mkod_diag Pict '@K@!' ;
       reader {| o| mygetreader( o, bg ) } Valid val2_10diag()
@@ -554,7 +555,7 @@ Function f2_vounc_input_recept( nKey, oBrow )
       arr := { 'Рецепт № ' + StrZero( rcp->number_r, 6 ) + ' выписан ' + full_date( rcp->DATE_R ) + 'г.', ;
         Space( 19 ) + 'Введите дату аннулирования' }
     Endif
-    If ( mdate := input_value( 18, 2, 21, 77, color1, arr, sys_date ) ) != NIL ;
+    If ( mdate := input_value( 18, 2, 21, 77, COLOR1, arr, sys_date ) ) != NIL ;
         .and. f_esc_enter( iif( rcp->annul == 1, 'отмены ', '' ) + 'аннулирования', .t. )
       g_rlock( forever )
       rcp->annul   := iif( rcp->annul == 1, 0, 1 )
@@ -569,7 +570,7 @@ Function f2_vounc_input_recept( nKey, oBrow )
     Keyboard ''
   Endcase
   If fl_recept
-    clrline( 24, color0 )
+    clrline( 24, COLOR0 )
     Keyboard ''
     If f_alert( { 'Распечатать рецепт номер ' + lstr( rcp->number_r ) + ' ?' }, ;
         { ' ~Да ', ' ~Нет ' }, ;
@@ -604,7 +605,7 @@ Function vounc_print_recept()
     }
   Local d
 
-  If ( d := input_value( 18, 10, 20, 69, color1, ;
+  If ( d := input_value( 18, 10, 20, 69, COLOR1, ;
       { Space( 10 ) + 'Введите дату выписки рецепта', ;
       SubStr( full_date( rcp->date_r ), 3 ) }, ;
       Day( sys_date ), '99' ) ) == NIL
@@ -1354,7 +1355,7 @@ Function vounc_get_tovar( k, r, c, _tip_mnn )
       Endif
     Endif
     status_key( '^<Esc>^ - выход;  ^<Enter>^ - выбор препарата' )
-    If ( k := Popup( r1, c1, r2, c2, arr_name, i, color0, .t. ) ) > 0
+    If ( k := Popup( r1, c1, r2, c2, arr_name, i, COLOR0, .t. ) ) > 0
       ret := { arr_kod[ k ], arr_name[ k ] }
     Endif
   Endif

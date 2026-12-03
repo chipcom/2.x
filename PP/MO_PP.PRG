@@ -1432,7 +1432,7 @@ Function ppokoj_kart( k )
   Local tmp1, mkod := -1, i, fl_number := .t., s, append_or_edit := 0, ;
     k1 := 0, k2 := 1, str_sem, mbukva := '', tmp_color, buf, buf24, ar
   // обмен информацией с программой Smart Delta Systems
-//  import_kart_from_sds()
+  import_kart_from_sds()
   // ///////////////////////////////////////////////////
   Private tmp, name_reader := ''
   ar := getinivar( tmp_ini(), { ;

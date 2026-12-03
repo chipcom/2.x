@@ -20,7 +20,7 @@ Function polikl1_kart()
   
   chm_help_code := 1//HK_shablon_fio
   // обмен информацией с программой Smart Delta Systems
-//  import_kart_from_sds()
+  import_kart_from_sds()
   /////////////////////////////////////////////////////
   Private tmp, name_reader := ''
   ar := GetIniVar(tmp_ini(), { ;

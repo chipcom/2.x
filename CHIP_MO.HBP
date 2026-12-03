@@ -1,6 +1,7 @@
 
-chip_mo.rc
+chip_mo.rc 
 mo_main.prg
+init_public_color.prg
 mo_version.prg
 
 ### Главное меню программы
@@ -287,7 +288,7 @@ mo_version.prg
 
 .\OTHER\mo_mzxml.prg
 .\OTHER\mo_serv.prg
-#.\OTHER\mo_sds.prg
+.\OTHER\mo_sds.prg
 .\OTHER\control_start.prg
 
 .\TUNING\ret_days_for_akt_sverki.prg
