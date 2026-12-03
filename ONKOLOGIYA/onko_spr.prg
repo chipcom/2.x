@@ -5,7 +5,7 @@
 
 #require 'hbsqlit3'
 
-// 04.09.25
+// 03.12.26
 function getN00X_new_rules( cDiag, stage, type_TNM, mdate, tumor, nodus )
 
   local arr
@@ -13,7 +13,8 @@ function getN00X_new_rules( cDiag, stage, type_TNM, mdate, tumor, nodus )
   Local aTable
   Local cmdText, cmdText1
   Local group := ''
-  Local i, strVersionTNM, strTumor, strNodus, iVersion
+  Local i, strTumor, strNodus
+  local strVersionTNM, iVersion
   Local diag
 
   default type_TNM to 'stage'
@@ -28,9 +29,11 @@ function getN00X_new_rules( cDiag, stage, type_TNM, mdate, tumor, nodus )
 
   for iVersion := 8 to 7 step -1  // цикл по версиям TNM
     strVersionTNM := AllTrim( Str( iVersion ) )
+//    strVersionTNM := AllTrim( Str( mem_ver_TNM ) )
+    
 
     if mdate >= 0d20250701  // переход на новую систему TNM
-      diag := getds_sootv_onko( AllTrim( Upper( cDiag ) ), iVersion )
+      diag := getds_sootv_M002( AllTrim( Upper( cDiag ) ) ) //  , iVersion )
     endif
 
     if type_TNM == 'stage'
@@ -109,62 +112,101 @@ function getN00X_new_rules( cDiag, stage, type_TNM, mdate, tumor, nodus )
           endif
         endif
       Next
-//  else
-//    AAdd( arr, { '', 0, '' } )
     Endif
     if len( arr ) > 0
       exit
     endif
   next
   if len( arr ) == 0
-//    AAdd( arr, { '', 0, '' } )
   endif
   db := nil
+
   return arr
 
-// 07.07.25
-function get_sootv_mkb_mkbo()
+// 03.12.26
+function get_M002()
   // возвращает массив Соответствие кодов МКБ-10 и кодов МКБ-О Топография для классификации TNM
   Static _arr
-  Static time_load
   Local db
   Local aTable
   Local nI
 
-  // Соответствие кодов МКЭ-10 и кодов МКЭ-О Топография для классификации TNM
+  // Соответствие кодов МКЭ-10 и кодов МКЭ-О Топография для классификации TNM (m002)
   // icd10 TEXT(10)
   // icd10top TEXT(10)
   // tnm_7 INTEGER
   // tnm_8 INTEGER
 
-  If timeout_load( @time_load )
-    _arr := {}
-    db := opensql_db()
-    aTable := sqlite3_get_table( db, 'SELECT ' + ;
-      'icd10, ' + ;
-      'icd10top, ' + ;
-      'tnm_7, ' + ;
-      'tnm_8 ' + ;
-      'FROM mkb_mkbo' )
-    If Len( aTable ) > 1
-      For nI := 2 To Len( aTable )
-        AAdd( _arr, { AllTrim( aTable[ nI, 1 ] ), AllTrim( aTable[ nI, 2 ] ), iif( Val( aTable[ nI, 3 ] ) == 1, .t., .f. ), iif( Val( aTable[ nI, 4 ] ) == 1, .t., .f. ) } )
-      Next
-    Endif
-    db := nil
-  endif
+  _arr := {}
+  db := opensql_db()
+  aTable := sqlite3_get_table( db, 'SELECT ' + ;
+    'icd10, ' + ;
+    'icd10top, ' + ;
+    'tnm_7, ' + ;
+    'tnm_8 ' + ;
+    'FROM m002' )
+  If Len( aTable ) > 1
+    For nI := 2 To Len( aTable )
+      if mem_ver_TNM == 7 .and. Val( aTable[ nI, 3 ] ) == 1
+        AAdd( _arr, { AllTrim( aTable[ nI, 1 ] ), AllTrim( aTable[ nI, 2 ] ) } )
+      elseif mem_ver_TNM == 8 .and. Val( aTable[ nI, 4 ] ) == 1
+        AAdd( _arr, { AllTrim( aTable[ nI, 1 ] ), AllTrim( aTable[ nI, 2 ] ) } )
+      endif
+//      AAdd( _arr, { AllTrim( aTable[ nI, 1 ] ), AllTrim( aTable[ nI, 2 ] ), iif( Val( aTable[ nI, 3 ] ) == 1, .t., .f. ), iif( Val( aTable[ nI, 4 ] ) == 1, .t., .f. ) } )
+    Next
+  Endif
+  db := nil
+
   Return _arr
 
-// 17.07.25
-function getds_sootv_onko( codeMKB, versionTNM )
+// 03.12.26
+function getds_sootv_M002( codeMKB )  //  , versionTNM )
 
   local ret := '', fl := .f.
   local aSootv, i, shortCodeMKB
 
   codeMKB := Upper( AllTrim( codeMKB ) )
   shortCodeMKB := SubStr( codeMKB, 1, 3 )
-  aSootv := get_sootv_mkb_mkbo()
+  aSootv := get_M002()
 
+//  for i := 1 to len( aSootv )
+//    if aSootv[ i, 1 ] == codeMKB .or. aSootv[ i, 1 ] == shortCodeMKB
+//      if versionTNM == 7 .and. aSootv[ i, 3 ]
+//        ret := aSootv[ i, 2 ]
+//        fl := .t.
+//        exit
+//      elseif versionTNM == 8 .and. aSootv[ i, 4 ]
+//        ret := aSootv[ i, 2 ]
+//        fl := .t.
+//        exit
+//      endif
+//    endif
+//  next
+//  if ! fl
+//    ret := codeMKB
+//  endif
+  If ( i := AScan( aSootv, {| x| ( x[ 1 ] == codeMKB .or. x[ 1 ] == shortCodeMKB ) } ) ) > 0
+    ret := aSootv[ i, 2 ]
+  else
+    ret := codeMKB
+  endif
+
+  return ret
+
+// 03.12.26
+function exists_in_M002( codeMKB )
+
+  local ret := '', fl := .f.
+  local aSootv, i, shortCodeMKB
+
+  codeMKB := Upper( AllTrim( codeMKB ) )
+  shortCodeMKB := SubStr( codeMKB, 1, 3 )
+  aSootv := get_M002()
+
+  If ( i := AScan( aSootv, {| x| ( x[ 1 ] == codeMKB .or. x[ 1 ] == shortCodeMKB ) } ) ) > 0
+    ret := aSootv[ i, 2 ]
+  endif
+/*
   for i := 1 to len( aSootv )
     if aSootv[ i, 1 ] == codeMKB .or. aSootv[ i, 1 ] == shortCodeMKB
       if versionTNM == 7 .and. aSootv[ i, 3 ]
@@ -178,9 +220,7 @@ function getds_sootv_onko( codeMKB, versionTNM )
       endif
     endif
   next
-  if ! fl
-    ret := codeMKB
-  endif
+*/
   return ret
 
 // =========== N002 ===================
