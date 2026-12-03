@@ -956,13 +956,18 @@ Function f2_import_from_lis( par )
       select HU 
       goto arr_order[ j, LISS_KOD_2 ]
       ttk := hu->kod    
-      select HUMAN_2 
-      goto ttk
-      g_rlock( 'forever' )
-      human_2->NPR_DATE := CToD( arr_pac[ LIS_NPR_DATE ] )  //human->N_DATA 
-      Unlock
-     // del_NAPR_MO( human->kod, _NPR_LECH )
-      set_NAPR_MO( ttk, _NPR_LECH, alltrim( arr_pac[ LIS_NPR_NUM ] ) ) // ŽŒ… €€‚‹…ˆŸ
+	  // ¯à®¢¥àï¥¬ - ­¥ ¢ áç¥â¥
+	  select HUMAN
+	  goto ttk
+	  if HUMAN->schet < 1
+        select HUMAN_2 
+        goto ttk
+        g_rlock( 'forever' )
+        human_2->NPR_DATE := CToD( arr_pac[ LIS_NPR_DATE ] )  //human->N_DATA 
+        Unlock
+       // del_NAPR_MO( human->kod, _NPR_LECH )
+        set_NAPR_MO( ttk, _NPR_LECH, alltrim( arr_pac[ LIS_NPR_NUM ] ) ) // ŽŒ… €€‚‹…ˆŸ
+      endif	
     Else // â.¥. ¤ ­­ë© á«ãç © ¥éñ ­¥ § ­®á¨«¨
       lvzros_reb := 1 // à¥¡¥­®ª ¯® ã¬®«ç ­¨î
       If ( k := count_years( kart->DATE_R, arr_order[ j, LISS_NDATA ] ) ) < 14
