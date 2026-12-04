@@ -804,8 +804,13 @@ Function f4oms_edit()
     mywait()
     dbCreate( cur_dir() + 'tmp_h', { { 'kod', 'N', 7, 0 } } )
     Use ( cur_dir() + 'tmp_h' ) new
-    r_use( dir_server() + 'human_', , 'HUMAN_' )
-    r_use( dir_server() + 'human', dir_server() + 'humand', 'HUMAN' )
+    if glob_mo()[ _MO_KOD_TFOMS ] == '805965'
+      g_use( dir_server() + 'human_', , 'HUMAN_' )
+      g_use( dir_server() + 'human', dir_server() + 'humand', 'HUMAN' )
+    else
+      r_use( dir_server() + 'human_', , 'HUMAN_' )
+      r_use( dir_server() + 'human', dir_server() + 'humand', 'HUMAN' )
+    endif  
     Set Relation To RecNo() into HUMAN_
     dbSeek( DToS( arr_m[ 5 ] ), .t. )
     Index On Upper( FIELD->fio ) to ( cur_dir() + 'tmp_h2' ) ;
@@ -829,8 +834,13 @@ Function f4oms_edit()
       srec := 1
       Do While .t.
         r_use( dir_server() + 'mo_otd', , 'OTD' )
-        r_use( dir_server() + 'human_', , 'HUMAN_' )
-        r_use( dir_server() + 'human', , 'HUMAN' )
+        if glob_mo()[ _MO_KOD_TFOMS ] == '805965'
+          g_use( dir_server() + 'human_', , 'HUMAN_' )
+          g_use( dir_server() + 'human', , 'HUMAN' )  
+        else  
+          r_use( dir_server() + 'human_', , 'HUMAN_' )
+          r_use( dir_server() + 'human', , 'HUMAN' )
+        endif  
         Set Relation To RecNo() into HUMAN_, To FIELD->otd into OTD
         Use ( cur_dir() + 'tmp_h' ) new
         Set Relation To FIELD->kod into HUMAN
@@ -2804,35 +2814,54 @@ Function f2ret_oms_human( nkey )
     Endif
   else
     if eq_any( nkey, K_F10, K_CTRL_F10 ) .and. currentuser():isadmin() 
-      if glob_mo()[ _MO_KOD_TFOMS ] == '805965' .and. f_esc_enter( 'смены 4.17.705 услуги', .t. ) // РДЛ 
+      if glob_mo()[ _MO_KOD_TFOMS ] == '805965' .and. f_esc_enter( 'раздвоение случаев', .t. ) // РДЛ 
         tmp_1 := Select()
         g_use( dir_server() + 'human_u', dir_server() + 'human_u', 'HU' )
-        rd_flag := .F.
+        g_use( dir_server() + 'human_2', , 'human_2' )
+        rd_60_16_flag := .F.
+        rd_4_flag := .F.
+        rd_60_16_kod := 0
+		    rd_NEW_HUMAN := 0
+        rd_summ := 0
         Select ( tmp_1 )
         Go Top
         Do While !Eof() //цикл по HUMAN
-          human_->( g_rlock( 'forever' ) )
           //
           Select ( 'HU' )
           find ( Str( human->kod, 7 ) )
           do while hu->kod == human->kod .and. !eof()
-            if( hu->u_kod == 17) // 4.17.705
-              hu->( g_rlock( 'forever' ) )
-              hu->u_kod := 233  // 60.16.2
-              rd_flag := .T.
+            if( hu->u_kod != 233) // 4.17.705 -- 17
+              rd_4_flag := .T.
+            Endif
+            if(hu->u_kod == 233) // 60.16.2
+              rd_60_16_flag := .T.
+              // услуга может быть только одна - просто перепишем её в другой случай
+              rd_60_16_kod := hu->(recno()) 
+              rd_summ := hu->stoim
             Endif
             Skip
           enddo  
           //
-          if rd_flag
-          // human_->OPLATA    := 0 // уберём '2', если отредактировали запись из реестра СП и ТК
-          // human_->ST_VERIFY := 0 // снова ещё не проверен
+          if rd_4_flag .and. rd_60_16_flag
+            // надо двоить  
+            remont_2_rdl()
+            // перепривязываем услугу
+            Select ( 'HU' )
+            goto ( rd_60_16_kod )
+            g_rlock( 'forever' )
+            hu->kod := rd_NEW_HUMAN  
+            Unlock
+			//
+			//quit
           endif   
           Select ( tmp_1 )
           Skip
-        Enddo          
+        Enddo   
+        human_2->(dbCloseArea())
+        HU->(dbCloseArea())
+        Select ( tmp_1 )     
         Goto rec1
-        stat_msg( 'Смена услуги 4.17.705 завершина. Войдите в режим "Реестры/Проверка"' )
+        stat_msg( 'Раздвоение случаев завершино. Войдите в режим "Реестры/Проверка"' )
         mybell( 4, OK )
         RestScreen( buf )
         Return 0
@@ -2931,6 +2960,83 @@ Function f2ret_oms_human( nkey )
   RestScreen( buf )
 
   Return fl
+
+Return AllTrim( RTrim( lregion ) )
+
+// 04.12.26
+Function remont_2_rdl()
+Local Num_zap, smsg, num_new_zap, num_new_zap_HUMAN_U, Num_zap1,  Num_zap2
+Local i, arr1, arr2, mkod 
+
+// случаи не в реестре 
+// Двоим одну запись
+
+// сначала запоминаем копию листа учёта в массивах
+//   use_base( 'human' ) все открыто уже стоим
+//    Set Relation To // 'отвязываем'
+    Select HUMAN
+    ahuman := get_field()
+    // меняем цену
+    g_rlock( 'forever' )
+    human->cena     := human->cena - rd_summ
+    human->cena_1   := human->cena_1 - rd_summ
+    unlock
+    Select HUMAN_
+    ahuman_ := get_field()
+    Select HUMAN_2
+    ahuman_2 := get_field()
+//    AEval( adbf, {| x, i| adbf[ i ] := FieldGet( i ) } )
+//    If ( fl_iname := ( human_->smo == '34   ' ) )
+//      g_use( dir_server() + 'mo_hismo', , 'SN' )
+//      Index On Str( FIELD->kod, 7 ) to ( cur_dir() + 'tmp_ismo' )
+//      find ( Str( glob_perso, 7 ) )
+//      mnameismo := sn->smo_name
+//    Endif
+   // glob_persoh3 := 0 - ???
+    //
+    // теперь записываем в БД копию листа учёта
+    Select HUMAN
+    append blank
+    mkod := RecNo()
+    AEval( ahuman, {| x, i| FieldPut( i, x ) } ) 
+    human->kod      := mkod
+  	rd_NEW_HUMAN    := mkod 
+    human->schet    := 0 
+    human->cena     := rd_summ
+    human->cena_1   := rd_summ
+    //
+    Select HUMAN_
+    Do While human_->( LastRec() ) < mkod
+      Append Blank
+    Enddo
+    Goto ( mkod )
+    g_rlock( 'forever' )
+    AEval( ahuman_, {| x, i| FieldPut( i, x ) } )
+    human_->reestr := 0 // новый номер реестра
+	  human_->KOD_UP    := 0 // НОВЫЙ учёта
+    human_->SUMP      := 0
+    human_->OPLATA    := 0
+    human_->SANK_MEK  := 0
+    human_->SANK_MEE  := 0
+    human_->SANK_EKMP := 0
+    human_->REESTR    := 0
+    human_->REES_ZAP  := 0
+    human_->SCHET_ZAP := 0
+    human_->ST_VERIFY := 0 // снова ещё не проверен
+    unlock
+	//
+    Select HUMAN_2
+    Do While human_2->( LastRec() ) < mkod
+      Append Blank
+    Enddo
+    Goto ( mkod )
+    g_rlock( 'forever' )
+    AEval( ahuman_2, {| x, i| FieldPut( i, x ) } )
+    unlock
+	// услуги не дублируем
+    //
+Return
+
 
 // 05.03.13
 Function f21ret_oms_human()
