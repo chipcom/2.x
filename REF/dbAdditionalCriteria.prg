@@ -109,18 +109,6 @@ Function getadditionalcriteria( dateSl )
       aCriteria := loadcriteria20( yearSl )
       hCriteria[ yearSl ] := aCriteria
       retCriteria := aCriteria
-/*
-    Elseif yearSl == 2019
-      // поместим в ХЭШ-массив
-      aCriteria := loadcriteria19( yearSl )
-      hCriteria[ yearSl ] := aCriteria
-      retCriteria := aCriteria
-    Elseif yearSl == 2018
-      // поместим в ХЭШ-массив
-      aCriteria := loadcriteria18( yearSl )
-      hCriteria[ yearSl ] := aCriteria
-      retCriteria := aCriteria
-*/
     Endif
   Endif
 
@@ -175,47 +163,3 @@ Function loadcriteria20( val_year )
   Select( tmp_select )
 
   Return retCriteria
-/*
-// 14.10.24
-Function loadcriteria19( val_year )
-
-  Local retCriteria := {}
-  Local tmp_select := Select()
-  Local sbaseIt := prefixfilerefname( val_year ) + 'it'
-  local fl
-
-  // исходный файл T006 19 года
-  If hb_FileExists( dir_exe() + sbaseIt + sdbf() )
-    tmp_select := Select()
-    r_use( dir_exe() + sbaseIt, , 'IT' )
-    Index On FIELD->ds To tmpit memory
-    dbEval( {|| AAdd( retCriteria, { it->ds, it->it } ) } )
-    ( 'IT' )->( dbCloseArea() )
-  Else
-    fl := notexistsfilensi( dir_exe() + sbaseIt + sdbf() )
-  Endif
-  Select( tmp_select )
-
-  Return retCriteria
-
-// 14.10.24
-Function loadcriteria18( val_year )
-
-  Local retCriteria := {}
-  Local tmp_select := Select()
-  Local sbaseIt := prefixfilerefname( val_year ) + 'it'
-  local fl
-
-  // исходный файл T006 18 года
-  If hb_FileExists( dir_exe() + sbaseIt + sdbf() )
-    tmp_select := Select()
-    r_use( dir_exe() + sbaseIt, , 'IT' )
-    Index On FIELD->ds To tmpit memory
-    dbEval( {|| AAdd( retCriteria, { it->ds, it->it } ) } )
-    ( 'IT' )->( dbCloseArea() )
-  Else
-    fl := notexistsfilensi( dir_exe() + sbaseIt + sdbf() )
-  Endif
-  Select( tmp_select )
-  Return retCriteria
-*/
