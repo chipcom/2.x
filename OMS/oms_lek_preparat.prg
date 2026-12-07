@@ -47,13 +47,14 @@ Function init_lek_pr()
   Return s
 
 
-// 09.12.23 проверка на необходимость ввода лекарственных препаратов
+// 07.12.26 проверка на необходимость ввода лекарственных препаратов
 Function check_oms_sluch_lek_pr( mkod_human )
 
   // mkod_human - код по БД human
 
   Local vidPom, m1USL_OK, m1PROFIL, last_date, mdiagnoz, d1, d2, ad_cr
-  Local retFl := .f., mvozrast, p_cel
+  Local retFl := .f., mvozrast
+//  local p_cel
 
   g_use( dir_server() + 'human_2', , 'HUMAN_2' )
   g_use( dir_server() + 'human_', , 'HUMAN_' )
@@ -77,13 +78,14 @@ Function check_oms_sluch_lek_pr( mkod_human )
   ad_cr := Lower( AllTrim( human_2->PC3 ) )
   mvozrast := count_years( human->DATE_R, d2 )
 
-  p_cel := get_idpc_from_v025_by_number( human_->povod )
+//  p_cel := get_idpc_from_v025_by_number( human_->povod )
 
   If eq_any( human_kod_diag, 'U07.1', 'U07.2' ) .and. mvozrast >= 18 .and. !check_diag_pregant() .and. empty(human_->DATE_R2)
     If ( M1USL_OK == USL_OK_HOSPITAL ) .and. ( d2 >= 0d20220101 )
       retFl := ( M1PROFIL != 158 ) .and. ( vidPom != 32 ) .and. ( ad_cr != 'stt5' )
     Elseif ( M1USL_OK == USL_OK_POLYCLINIC ) .and. ( d2 >= 0d20220401 )
-      retFl := ( M1PROFIL != 158 ) .and. ( vidPom != 32 ) .and. ( p_cel == '3.0' )
+//      retFl := ( M1PROFIL != 158 ) .and. ( vidPom != 32 ) .and. ( p_cel == '3.0' )
+      retFl := ( M1PROFIL != 158 ) .and. ( vidPom != 32 ) .and. ( AllTrim( human_->p_cel ) == '3.0' )
     Endif
   Endif
 

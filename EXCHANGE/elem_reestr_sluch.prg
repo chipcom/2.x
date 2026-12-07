@@ -5,7 +5,7 @@
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
 
-// 01.12.26
+// 07.12.26
 Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
 
   Local oZAP
@@ -343,7 +343,8 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
       Endif
       mo_add_xml_stroke( oSL, 'DET', iif( human->VZROS_REB == 0, '0', '1' ) )
       If human_->USL_OK == USL_OK_POLYCLINIC
-        If ( s := get_idpc_from_v025_by_number( human_->povod ) ) == ''
+//        If ( s := get_idpc_from_v025_by_number( human_->povod ) ) == ''
+        If ( s := AllTrim( human_->p_cel ) ) == ''
           s := '2.6'
         Endif
         If lTypeLUOnkoDisp
@@ -649,7 +650,8 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
             .and. ( Lower( AllTrim( human_2->PC3 ) ) != 'stt5' )
         Elseif ( human_->USL_OK == USL_OK_POLYCLINIC ) .and. ( human->k_data >= 0d20220401 )
           flLekPreparat := ( human_->PROFIL != 158 ) .and. ( human_->VIDPOM != 32 ) ;
-            .and. ( get_idpc_from_v025_by_number( human_->povod ) == '3.0' )
+            .and. ( AllTrim( human_->p_cel ) == '3.0' )
+//            .and. ( get_idpc_from_v025_by_number( human_->povod ) == '3.0' )
         Endif
       Endif
 

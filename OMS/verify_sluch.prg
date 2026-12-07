@@ -4687,7 +4687,8 @@ Function verify_sluch( fl_view, ft )
         .and. ( Lower( AllTrim( human_2->PC3 ) ) != 'stt5' )
     Elseif ( human_->USL_OK == USL_OK_POLYCLINIC ) .and. ( human->k_data >= 0d20220401 )
       flLekPreparat := ( human_->PROFIL != 158 ) .and. ( human_->VIDPOM != 32 ) ;
-        .and. ( get_idpc_from_v025_by_number( human_->povod ) == '3.0' )
+        .and. ( AllTrim( human_->p_cel ) == '3.0' )
+//        .and. ( get_idpc_from_v025_by_number( human_->povod ) == '3.0' )
     elseIf ( human_->USL_OK == USL_OK_HOSPITAL .or. human_->USL_OK == USL_OK_DAY_HOSPITAL ) ;
         .and. ( human->k_data >= 0d20250101 ) .and. is_oncology == 2
       flLekPreparat := .t.
