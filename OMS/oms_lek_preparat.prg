@@ -2,6 +2,7 @@
 #include 'function.ch'
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
+#include 'chip_color.ch'
 #include 'tbox.ch'
 
 // 07.01.25
@@ -94,11 +95,6 @@ Function check_oms_sluch_lek_pr( mkod_human )
     endif
     SL->( dbCloseArea() )
   endif
-//  If check_diag_onko_lek_prep( human_kod_diag ) .and. mvozrast >= 18 .and. empty(human_->DATE_R2)
-//    If ( ( M1USL_OK == USL_OK_HOSPITAL ) .or. ( M1USL_OK == USL_OK_DAY_HOSPITAL ) ) .and. ( d2 >= 0d20250101 )
-//      retFl := ( vidPom != 32 ) // .and. ( ad_cr != 'stt5' )
-//    endif
-//  endif
 
   HUMAN_2->( dbCloseArea() )
   HUMAN_->( dbCloseArea() )
@@ -112,7 +108,7 @@ Function oms_sluch_lek_pr( mkod_human, mkod_kartotek, fl_edit )
   // mkod_human - код по БД human
   // mkod_kartotek - код по БД kartotek
   Local aDbf, buf := SaveScreen(), l_color, fl_found
-  Local mtitle, tmp_color := SetColor( color1 )
+  Local mtitle, tmp_color := SetColor( COLOR1 )
   Local nBegin, regnum_dop, aReg_dop
   Local is_oncology, funcHeaderTable := '', funcBrowse := ''
   local dkSluch
@@ -169,8 +165,6 @@ Function oms_sluch_lek_pr( mkod_human, mkod_kartotek, fl_edit )
     { 'NUMBER',     'N',   3,  0 }, ; // счетчик строк
     { 'REC_N',      'N',   8,  0 };  // номер записи в файле human_lek_pr.dbf
   }
-//  { 'SV_INJ',     'N',  15, 2 }, ;  // Стоимость введенного лек. препарата
-//  { 'SIZ_INJ',    'N',  15, 2 }, ;  // Стоимость израсходованного лек. препарата
   dbCreate( 'mem:lek_pr', adbf, , .t., 'TMP' )
 
   Select LEK_PR
@@ -202,8 +196,6 @@ Function oms_sluch_lek_pr( mkod_human, mkod_kartotek, fl_edit )
       tmp->COL_INJ  := LEK_PR->COL_INJ
       tmp->KIZ_INJ  := LEK_PR->KIZ_INJ
       tmp->S_INJ    := LEK_PR->S_INJ
-//      tmp->SV_INJ   := LEK_PR->SV_INJ
-//      tmp->SIZ_INJ  := LEK_PR->SIZ_INJ
       tmp->RED_INJ  := LEK_PR->RED_INJ
   
       // tmp->COD_MARK := LEK_PR->COD_MARK
@@ -212,14 +204,14 @@ Function oms_sluch_lek_pr( mkod_human, mkod_kartotek, fl_edit )
     Enddo
   Endif
   fl_found := ( tmp->( LastRec() ) > 0 )
-  Index On DToS( DATE_INJ ) Tag LEK_PR
+  Index On DToS( FIELD->DATE_INJ ) Tag LEK_PR
 
   cls
   pr_1_str( 'Лекарственные препараты < ' + fio_plus_novor() + ' >' )
-  @ 1, 50 Say PadL( 'Лист учета № ' + lstr( mkod_human ), 29 ) Color color14
+  @ 1, 50 Say PadL( 'Лист учета № ' + lstr( mkod_human ), 29 ) Color COLOR14
   l_color := 'W+/B,W+/RB,BG+/B,BG+/RB,G+/B,GR+/B'
 
-  SetColor( color1 )
+  SetColor( COLOR1 )
 
   nBegin := 3
 
@@ -231,9 +223,7 @@ Function oms_sluch_lek_pr( mkod_human, mkod_kartotek, fl_edit )
   Endif
 
   mtitle := f_srok_lech( human->n_data, human->k_data, human_->usl_ok )
-//  alpha_browse( nBegin, 0, MaxRow() -2, 79, 'f_oms_sluch_lek_pr', color1, mtitle, col_tit_popup, ;
-//  .f., .t., , 'f1oms_sluch_lek_pr', 'f2oms_sluch_lek_pr', , ;
-  alpha_browse( nBegin, 0, MaxRow() -2, 79, funcHeaderTable, color1, mtitle, col_tit_popup, ;
+  alpha_browse( nBegin, 0, MaxRow() -2, 79, funcHeaderTable, COLOR1, mtitle, col_tit_popup, ;
     .f., .t., , 'f1oms_sluch_lek_pr', funcBrowse, , ;
     { '═', '░', '═', l_color, .t., 180 } )
 
@@ -382,13 +372,9 @@ Function add_lek_pr( dateInjection, nKey, lOnko )
     LEK_PR->REGNUM      := tmp->REGNUM
     LEK_PR->ED_IZM      := tmp->ED_IZM
     LEK_PR->DOSE_INJ    := tmp->doze
-//    LEK_PR->METHOD_I    := m1METHOD
     LEK_PR->KIZ_INJ     := tmp->KIZ_INJ
     LEK_PR->S_INJ       := tmp->S_INJ
-//    LEK_PR->SV_INJ := tmp->SV_INJ
-//    LEK_PR->SIZ_INJ := tmp->SIZ_INJ
     LEK_PR->RED_INJ     := tmp->RED_INJ
-//    LEK_PR->COD_MARK := tmp->COD_MARK
   else
     tmp->REC_N        := LEK_PR->( RecNo() )
     tmp->KOD_HUM      := HUMAN->KOD
@@ -464,7 +450,7 @@ Function f2oms_sluch_onko_lek_pr( nKey, oBrow )
       oBox:ChangeAttr := .t.
       oBox:CaptionColor := color8
       oBox:Caption := 'Расход лекарственного препарата'
-      // oBox:Color := color1
+      // oBox:Color := COLOR1
       oBox:Save := .t.
       oBox:view()
 
@@ -586,7 +572,7 @@ Function f2oms_sluch_lek_pr( nKey, oBrow )
       'Редактирование препарата' ), 'RB+/B' )
 //      'Редактирование препарата' ), iif( yes_color, 'RB+/B', 'W/N' ) )
     Do While .t.
-      SetColor( cDataCGet )
+      SetColor( CDATACGET )
       ix := 1
 
       If ( nKey == K_ENTER .or. nKey == K_INS ) .and. human_->USL_OK == USL_OK_POLYCLINIC
@@ -757,8 +743,6 @@ Function f5editpreparat( get, nKey, when_valid, k )
         If mMNN
           arr_lek_pr_schema := get_lek_preparat_by_schema_lech( 'covid', m1SCHEDRUG, mdate_u1 )
           If Len( arr_lek_pr_schema ) != 0
-//            tmpSelect := Select()
-//            r_use( dir_exe() + '_mo_N020', cur_dir() + '_mo_N020', 'N20' )
             arr_lek_pr := {}
             For Each row in arr_lek_pr_schema
               key := row[ 2 ]
@@ -766,13 +750,7 @@ Function f5editpreparat( get, nKey, when_valid, k )
                 t_arr := h_arr_N020[ key ]
                 AAdd( arr_lek_pr, { t_arr[ 2 ], t_arr[ 1 ], t_arr[ 3 ], t_arr[ 4 ] } )
               endif
-//              find ( row[ 2 ] )
-//              If Found()
-//                AAdd( arr_lek_pr, { N20->MNN, N20->ID_LEKP, N20->DATEBEG, N20->DATEEND } )
-//              Endif
             Next
-//            N20->( dbCloseArea() )
-//            Select( tmpSelect )
           Endif
         Else
           arr_lek_pr := {}
@@ -883,9 +861,6 @@ function collect_lek_pr_onko( mkod_human )
   ( cAlias )->( dbSeek( Str( mkod_human, 7 ) ) )
   If ( cAlias )->( Found() )
     Do While ( cAlias )->KOD_HUM == mkod_human .and. !Eof()
-//    Do While ( cAlias )->kod == mkod_human .and. !Eof()
-//        AAdd( retArr, { ( cAlias )->DATE_INJ, ( cAlias )->CODE_SH, ( cAlias )->REGNUM, 0, ;
-//        0, 0, 0, '' } )
         AAdd( retArr, { ( cAlias )->DATE_INJ, ( cAlias )->ED_IZM, ( cAlias )->REGNUM, ;
           ( cAlias )->DOSE_INJ, ( cAlias )->KIZ_INJ, ( cAlias )->S_INJ, ( cAlias )->RED_INJ, '' } )
         ( cAlias )->( dbSkip() )
@@ -994,10 +969,7 @@ Function get_lek_pr( k, r, c, _crit )
       { 'full_mnn','C',70, 0 }, ;
       { 'kol',     'N', 3, 0 } ;
     }, , .t., 'TMP' )
-//  Use ( cur_dir() + 'tmp' ) new
   Index On FIELD->id_lekp to ( cur_dir() + 'tmp' )
-//  r_use( dir_exe() + '_mo_N020', { cur_dir() + '_mo_N020', cur_dir() + '_mo_N020n' }, 'N20' )
-//  Set Filter To between_date( datebeg, dateend, mk_data )
 
   If ( it := AScan( aN021, {| x| x[ 2 ] + x[ 3 ] == _crit } ) ) == 0
     yes_crit := .t.
@@ -1010,15 +982,11 @@ Function get_lek_pr( k, r, c, _crit )
   If yes_crit // по данному критерию есть препараты в схеме
     For Each row in aN021
       If row[ 2 ] == _crit
-//        Select TMP
-//        Append Blank
         tmp->( dbAppend() )
         tmp->id_zap := row[ 1 ]
         tmp->id_lekp := row[ 3 ]
         AAdd( arr_lek_pr, { tmp->id_lekp, tmp->( RecNo() ), {}, tmp->id_zap } )
         i := Len( arr_lek_pr )
-//        Select N20
-//        find ( row[ 3 ] )
         n20->( dbSeek( row[ 3 ] ) )
         If n20->( Found() )
           tmp->mnn := n20->mnn
@@ -1026,31 +994,21 @@ Function get_lek_pr( k, r, c, _crit )
         Else
           tmp->mnn := 'Препарат ' + row[ 3 ] + ' не найден в справочнике N020'
         Endif
-//        Select TMPLE
-//        find ( tmp->id_lekp )
         tmple->( dbSeek( tmp->id_lekp ) )
         Do While tmp->id_lekp == tmple->REGNUM .and. ! tmple->( Eof() )
           AAdd( arr_lek_pr[ i, 3 ], tmple->DATE_INJ )
-//          Skip
           tmple->( dbSkip() )
         Enddo
         tmp->kol := Len( arr_lek_pr[ i, 3 ] )
       Endif
     Next
   Else // по данному критерию нет препаратов в схеме
-//    Select TMPLE
-//    Go Top
     tmple->( dbGoTop() )
     Do While ! tmple->( Eof() )
-//      Select N20
-//      find ( tmple->REGNUM )
       n20->( dbSeek( tmple->REGNUM ) )
       If tmple->( Found() ) // найден препарат в справочнике
-//        Select TMP
-//        find ( tmple->REGNUM )
         tmp->( dbSeek( tmple->REGNUM ) )
         If ! tmp->( Found() )
-//          Append Blank
           tmp->( dbAppend() )
           tmp->id_lekp := tmple->REGNUM
           tmp->id_zap := tmple->id_zap
@@ -1063,13 +1021,9 @@ Function get_lek_pr( k, r, c, _crit )
         Endif
         AAdd( arr_lek_pr[ i, 3 ], tmple->DATE_INJ )
       Endif
-//      Select TMPLE
-//      Skip
       tmple->( dbSkip() )
     Enddo
   Endif
-//  Select TMPLE
-//  Set Index To
   tmple->( ordListClear() )
   nrec := tmp->( LastRec() )
   If yes_crit
@@ -1105,17 +1059,12 @@ Function get_lek_pr( k, r, c, _crit )
   edit_browse( t_arr )
   //
   nrec := tmp->( LastRec() )
-//  Select TMPLE
-//  Zap
   tmple->( __dbZap() )
   For i := 1 To nrec
     If Len( arr_lek_pr ) >= i
       For j := 1 To Len( arr_lek_pr[ i, 3 ] )
-//        Select TMPLE
-//        Append Blank
         tmple->( dbAppend() )
         tmple->REGNUM   := arr_lek_pr[ i, 1 ]
-//        tmple->id_zap :=
         tmple->CODE_SH  := _crit
         tmple->DATE_INJ := arr_lek_pr[ i, 3, j ]
       Next
@@ -1163,7 +1112,7 @@ Function f1_get_lek_pr( nKey, oBrow, regim, get_row )
             r1 := 2
           Endif
         Endif
-        If Popup( r1, 60, r2, 77, t_mas, i, color0, .t., 'fmenu_reader', , 'Даты введения', 'B/BG' ) > 0
+        If Popup( r1, 60, r2, 77, t_mas, i, COLOR0, .t., 'fmenu_reader', , 'Даты введения', 'B/BG' ) > 0
           arr_lek_pr[ i, 3 ] := {}
           For j := 1 To mlen
             If '*' == SubStr( t_mas[ j ], 2, 1 )
@@ -1213,7 +1162,7 @@ Function f2_get_lek_pr( r )
   t_arr[ BR_BOTTOM ] := r -1
   t_arr[ BR_LEFT ] := 4
   t_arr[ BR_RIGHT ] := 77
-  t_arr[ BR_COLOR ] := color0
+  t_arr[ BR_COLOR ] := COLOR0
   t_arr[ BR_TITUL ] := 'Добавление лекарственного препарата'
   t_arr[ BR_TITUL_COLOR ] := 'BG+/GR'
   t_arr[ BR_ARR_BROWSE ] := { '═', '░', '═', 'N/BG,W+/N', .f., 72 }
@@ -1252,15 +1201,15 @@ Function f4_get_lek_pr( ret_rec, obrow )
   Local rec1 := RecNo(), buf := SaveScreen(), tmp_color, ret := -1, r1 := pr2 -6, r2 := pr2 -1
 
   box_shadow( r1, pc1 + 1, r2, pc2 -1, cDataPgDn, 'Поиск по ключу', cDataCSay )
-  tmp_color := SetColor( cDataCGet )
+  tmp_color := SetColor( CDATACGET )
   @ r1 + 2, pc1 + 2 Say Center( 'Введите ключевое слово', pc2 - pc1 -3 )
   Do While .t.
-    SetColor( cDataCGet )
+    SetColor( CDATACGET )
     tmp := PadR( stmp1, pc2 - pc1 -3 )
     status_key( '^<Esc>^ - отказ от ввода' )
     @ r1 + 3, pc1 + 2 Get tmp Picture '@K@!'
     myread()
-    SetColor( color0 )
+    SetColor( COLOR0 )
     If LastKey() == K_ESC .or. Empty( tmp )
       Goto ( rec1 )
     Else
@@ -1283,7 +1232,7 @@ Function f4_get_lek_pr( ret_rec, obrow )
         box_shadow( pr1, pc1, pr2, pc2 )
         SetColor( 'B/BG' )
         @ pr1 + 1, pc1 + 2 Say 'Ключ: ' + tmp
-        SetColor( color0 )
+        SetColor( COLOR0 )
         If t_len < pr2 - pr1 -5
           k2 := k1 + t_len + 2
         Endif

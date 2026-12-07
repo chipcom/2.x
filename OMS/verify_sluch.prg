@@ -25,7 +25,7 @@
 #define USL_SVIDPOM  14   // виды оказываемой медицинской помощи
 #define USL_ZAK_SL   15   // признак оплаты по законченному случаю
 
-// 03.12.26 
+// 07.12.26 
 Function verify_sluch( fl_view, ft )
 
   Local arrUslugi := {} // массив содержаший коды услуг в случае 
@@ -1113,7 +1113,7 @@ Function verify_sluch( fl_view, ft )
         hu_->PZKOL := hu->kol_1
         mdate_u2 := dtoc4( human->k_data )
         If eq_any( alltrim_lshifr, '60.3.1', '60.3.12', '60.3.13' )  // 04.12.22
-          mpovod := 10 // 3.0
+          mpovod := 24 // 3.0
           mIDPC := '3.0'
           musl_ok := USL_OK_POLYCLINIC  // 3 - п-ка
           is_perito := .t.
@@ -1121,7 +1121,7 @@ Function verify_sluch( fl_view, ft )
           musl_ok := USL_OK_DAY_HOSPITAL  // 2 - дневной стационар
           is_dializ := .t.
         ElseIf eq_any( alltrim_lshifr, '60.3.19', '60.3.20', '60.3.21' )  // 16.02.24
-          mpovod := 10 // 3.0
+          mpovod := 24 // 3.0
           mIDPC := '3.0'
           musl_ok := USL_OK_POLYCLINIC  // 3 - п-ка
           is_dializ := .t.
@@ -1179,7 +1179,7 @@ Function verify_sluch( fl_view, ft )
         Elseif AScan( aSchoolXNIZ, alltrim_lshifr ) > 0
           shifr_2_92 := alltrim_lshifr
           is_2_92_ := .t.
-          mpovod := 10 // 3.0
+          mpovod := 24 // 3.0
           mIDPC := '3.0'
           If vozrast >= 18 .and. alltrim_lshifr == '2.92.3'
             AAdd( ta, 'услуга 2.92.3 оказывается только детям или подросткам' )
@@ -1196,7 +1196,7 @@ Function verify_sluch( fl_view, ft )
           mIDPC := '2.3'
           mIDSP := 12 // Комплексная услуга центра здоровья
         Elseif left_lshifr_5 == '2.78.'
-          mpovod := 10 // 3.0 обращение по заболеванию
+          mpovod := 24 // 3.0 обращение по заболеванию
           mIDPC := '3.0'
           d_sroks := AfterAtNum( '.', alltrim_lshifr )
           If between_shifr( alltrim_lshifr, '2.78.54', '2.78.60' )
@@ -1316,7 +1316,7 @@ Function verify_sluch( fl_view, ft )
             Endif
           Endif
         Elseif left_lshifr_5 == '2.89.'
-          mpovod := 10 // 3.0
+          mpovod := 24 // 3.0
           mIDPC := '3.0'
           ++kvp_2_89
           is_2_89 := .t.
