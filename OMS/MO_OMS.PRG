@@ -2963,8 +2963,9 @@ Function f2ret_oms_human( nkey )
 
 Return AllTrim( RTrim( lregion ) )
 
-// 04.12.26
+// 07.12.26
 Function remont_2_rdl()
+  
 Local Num_zap, smsg, num_new_zap, num_new_zap_HUMAN_U, Num_zap1,  Num_zap2
 Local i, arr1, arr2, mkod 
 
@@ -3023,6 +3024,8 @@ Local i, arr1, arr2, mkod
     human_->REES_ZAP  := 0
     human_->SCHET_ZAP := 0
     human_->ST_VERIFY := 0 // снова ещё не проверен
+    human_->id_PAC    := 'AA' + substr( human_->id_PAC, 3, 34 )
+    human_->id_c      := 'AA' + substr( human_->id_C, 3, 34 )
     unlock
 	//
     Select HUMAN_2
