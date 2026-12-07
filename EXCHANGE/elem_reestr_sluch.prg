@@ -439,7 +439,8 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
           // mo_add_xml_stroke( oSL, 'C_ZAB', '2' ) //
           mo_add_xml_stroke( oSL, 'C_ZAB', '3' ) // согласно разговора с Антоновой 23.10.24
         Else
-          If human_->USL_OK == USL_OK_POLYCLINIC .and. human_->povod == 4 // если P_CEL=1.3
+//          If human_->USL_OK == USL_OK_POLYCLINIC .and. human_->povod == 4 // если P_CEL=1.3
+          If human_->USL_OK == USL_OK_POLYCLINIC .and. AllTrim( human_->p_cel ) == '1.3' // если P_CEL=1.3
             // mo_add_xml_stroke( oSL, 'C_ZAB', '2' ) // При диспансерном наблюдении характер заболевания не может быть <Острое>
             mo_add_xml_stroke( oSL, 'C_ZAB', '3' ) // согласно разговора с Антоновой 23.10.24
           Else
