@@ -121,6 +121,7 @@ Function forma_39_()
     fl_exit := .f., HH := 58, reg_print := 3, speriod, ;
     arr_title, name_file := cur_dir() + '_form_39.txt', s_lu := 0, s_human := 0, ;
     kh := 0, jh := 0, arr_m, arr_pl
+  local name_fr
 
   If !get_nastr()
     Return Nil
@@ -435,6 +436,7 @@ Function forma_39otd()
     fl_exit := .f., HH := 58, reg_print := 3, speriod, ;
     arr_title, name_file := cur_dir() + '_form_39.txt', s_lu := 0, s_human := 0, ;
     kh := 0, jh := 0, arr_m, arr_pl
+  local name_fr
 
   If !get_nastr()
     Return Nil
@@ -672,9 +674,10 @@ Function forma_39all()
   //
   waitstatus( iif( au5 == 2, 'В', 'Вы' ) + 'ключен режим исправления' )
   //
-  cre_tmp( { { 'p_kod', 'N', 4, 0 }, ;
+  cre_tmp( { ;
+    { 'p_kod', 'N', 4, 0 }, ;
     { 'tip', 'N', 1, 0 }, ;   // 1-весь персонал, 2-перс.в отделении, 3-отделение
-  { 'otd', 'N', 3, 0 }, ;
+    { 'otd', 'N', 3, 0 }, ;
     { 'tab_nom', 'N', 5, 0 }, ;
     { 'name', 'C', 30, 0 } } )
   Use ( cur_dir() + 'tmp' ) New Alias TMP
@@ -686,36 +689,37 @@ Function forma_39all()
       r_use( dir_server() + 'human_',, 'HUMAN_' )
       r_use( dir_server() + 'human', dir_server() + 'humand', 'HUMAN' )
       Set Relation To RecNo() into HUMAN_
-      dbSeek( DToS( arr_m[ 5 ] ), .t. )
-      Do While human->k_data <= arr_m[ 6 ] .and. !Eof()
+      human->( dbSeek( DToS( arr_m[ 5 ] ), .t. ) )
+      Do While human->k_data <= arr_m[ 6 ] .and. !human->( Eof() )
         updatestatus()
         If Inkey() == K_ESC
-          fl_exit := .t. ; Exit
+          fl_exit := .t.
+          Exit
         Endif
         If human_->oplata < 9 .and. func_pi_schet() .and. ( arr := yes_f_39( 0 ) ) != NIL
           ++jh
           For i := 1 To Len( arr )
             Select TMP
-            find ( '1' + Str( arr[ i, 21 ], 4 ) )  // поиск по коду врача
-            If !Found()
-              Append Blank
+            tmp->( dbSeek( '1' + Str( arr[ i, 21 ], 4 ) ) )     //  find ( '1' + Str( arr[ i, 21 ], 4 ) )  // поиск по коду врача
+            If !tmp->( Found() )
+              tmp->( dbAppend() )     //  Append Blank
               tmp->p_kod := arr[ i, 21 ]
               tmp->tip := 1
             Endif
             write_f39( arr[ i ] )
             Select TMP
-            find ( '2' + Str( arr[ i, 21 ], 4 ) + Str( arr[ i, 22 ], 3 ) ) // врач+отделение
-            If !Found()
-              Append Blank
+            tmp->( dbSeek( '2' + Str( arr[ i, 21 ], 4 ) + Str( arr[ i, 22 ], 3 ) ) )         //  find ( '2' + Str( arr[ i, 21 ], 4 ) + Str( arr[ i, 22 ], 3 ) ) // врач+отделение
+            If !tmp->( Found() )
+              tmp->( dbAppend() )         //  Append Blank
               tmp->p_kod := arr[ i, 21 ]
               tmp->otd := arr[ i, 22 ]
               tmp->tip := 2
             Endif
             write_f39( arr[ i ] )
             Select TMP
-            find ( '3' + Str( 0, 4 ) + Str( arr[ i, 22 ], 3 ) )  // учреждение+отделения
-            If !Found()
-              Append Blank
+            tmp->( dbSeek( '3' + Str( 0, 4 ) + Str( arr[ i, 22 ], 3 ) ) )       //  find ( '3' + Str( 0, 4 ) + Str( arr[ i, 22 ], 3 ) )  // учреждение+отделения
+            If !tmp->( Found() )
+              tmp->( dbAppend() )         //  Append Blank
               tmp->otd := arr[ i, 22 ]
               tmp->tip := 3
             Endif
@@ -728,7 +732,7 @@ Function forma_39all()
           @ Row(), Col() Say lstr( jh ) Color CCOLORSTMSG
         Endif
         Select HUMAN
-        Skip
+        human->( dbSkip() )     //  Skip
       Enddo
     Else
       r_use( dir_server() + 'human_u', dir_server() + 'human_u', 'HU' )
@@ -739,42 +743,44 @@ Function forma_39all()
       r_use( dir_server() + 'schet', dir_server() + 'schetd', 'SCHET' )
       Set Relation To RecNo() into SCHET_
       Set Filter To Empty( schet_->IS_DOPLATA )
-      dbSeek( begin_date, .t. )
-      Do While schet->pdate <= end_date .and. !Eof()
+      schet->( dbSeek( begin_date, .t. ) )
+      Do While schet->pdate <= end_date .and. !schet->( Eof() )
         If Inkey() == K_ESC
-          fl_exit := .t. ; Exit
+          fl_exit := .t.
+          Exit
         Endif
         Select HUMAN
-        find ( Str( schet->kod, 6 ) )
+        human->( dbSeek( Str( schet->kod, 6 ) ) )     //  find ( Str( schet->kod, 6 ) )
         Do While human->schet == schet->kod
           updatestatus()
           If Inkey() == K_ESC
-            fl_exit := .t. ; Exit
+            fl_exit := .t.
+            Exit
           Endif
           If human_->oplata < 9 .and. ( arr := yes_f_39( 0 ) ) != NIL
             ++jh
             For i := 1 To Len( arr )
               Select TMP
-              find ( '1' + Str( arr[ i, 21 ], 4 ) )  // поиск по коду врача
-              If !Found()
-                Append Blank
+              tmp->( dbSeek( '1' + Str( arr[ i, 21 ], 4 ) ) )       //  find ( '1' + Str( arr[ i, 21 ], 4 ) )  // поиск по коду врача
+              If !tmp->( Found() )
+                tmp->( dbAppend() )         //  Append Blank
                 tmp->p_kod := arr[ i, 21 ]
                 tmp->tip := 1
               Endif
               write_f39( arr[ i ] )
               Select TMP
-              find ( '2' + Str( arr[ i, 21 ], 4 ) + Str( arr[ i, 22 ], 3 ) ) // врач+отделение
-              If !Found()
-                Append Blank
+              tmp->( dbSeek( '2' + Str( arr[ i, 21 ], 4 ) + Str( arr[ i, 22 ], 3 ) ) )       //  find ( '2' + Str( arr[ i, 21 ], 4 ) + Str( arr[ i, 22 ], 3 ) ) // врач+отделение
+              If !tmp->( Found() )
+                tmp->( dbAppend() )         //  Append Blank
                 tmp->p_kod := arr[ i, 21 ]
                 tmp->otd := arr[ i, 22 ]
                 tmp->tip := 2
               Endif
               write_f39( arr[ i ] )
               Select TMP
-              find ( '3' + Str( 0, 4 ) + Str( arr[ i, 22 ], 3 ) )  // учреждение+отделения
-              If !Found()
-                Append Blank
+              tmp->( dbSeek( '3' + Str( 0, 4 ) + Str( arr[ i, 22 ], 3 ) ) )       //  find ( '3' + Str( 0, 4 ) + Str( arr[ i, 22 ], 3 ) )  // учреждение+отделения
+              If !tmp->( Found() )
+                tmp->( dbAppend() )         //  Append Blank
                 tmp->otd := arr[ i, 22 ]
                 tmp->tip := 3
               Endif
@@ -787,11 +793,13 @@ Function forma_39all()
             @ Row(), Col() Say lstr( jh ) Color CCOLORSTMSG
           Endif
           Select HUMAN
-          Skip
+          human->( dbSkip() )       //  Skip
         Enddo
-        If fl_exit ; exit ; Endif
+        If fl_exit
+          exit
+        Endif
         Select SCHET
-        Skip
+        schet->( dbSkip() )     //  Skip
       Enddo
     Endif
   Endif
@@ -799,36 +807,37 @@ Function forma_39all()
     r_use( dir_server() + 'kartotek',, 'KART' )
     r_use( dir_server() + 'hum_p_u', dir_server() + 'hum_p_u', 'HU_P' )
     r_use( dir_server() + 'hum_p', dir_server() + 'hum_pd', 'HUM_P' )
-    dbSeek( DToS( arr_m[ 5 ] ), .t. )
-    Do While hum_p->k_data <= arr_m[ 6 ] .and. !Eof()
+    hum_p->( dbSeek( DToS( arr_m[ 5 ] ), .t. ) )
+    Do While hum_p->k_data <= arr_m[ 6 ] .and. !hum_p->( Eof() )
       updatestatus()
       If Inkey() == K_ESC
-        fl_exit := .t. ; Exit
+        fl_exit := .t.
+        Exit
       Endif
       If ( arr := yes_f_39_pl( 0 ) ) != NIL
         ++jh
         For i := 1 To Len( arr )
           Select TMP
-          find ( '1' + Str( arr[ i, 21 ], 4 ) )  // поиск по коду врача
-          If !Found()
-            Append Blank
+          tmp->( dbSeek( '1' + Str( arr[ i, 21 ], 4 ) ) )       //  find ( '1' + Str( arr[ i, 21 ], 4 ) )  // поиск по коду врача
+          If !tmp->( Found() )
+            tmp->( dbAppend() )     //  Append Blank
             tmp->p_kod := arr[ i, 21 ]
             tmp->tip := 1
           Endif
           write_f39( arr[ i ] )
           Select TMP
-          find ( '2' + Str( arr[ i, 21 ], 4 ) + Str( arr[ i, 22 ], 3 ) ) // врач+отделение
-          If !Found()
-            Append Blank
+          tmp->( dbSeek( '2' + Str( arr[ i, 21 ], 4 ) + Str( arr[ i, 22 ], 3 ) ) )       //  find ( '2' + Str( arr[ i, 21 ], 4 ) + Str( arr[ i, 22 ], 3 ) ) // врач+отделение
+          If !tmp->( Found() )
+            tmp->( dbAppend() )     //  Append Blank
             tmp->p_kod := arr[ i, 21 ]
             tmp->otd := arr[ i, 22 ]
             tmp->tip := 2
           Endif
           write_f39( arr[ i ] )
           Select TMP
-          find ( '3' + Str( 0, 4 ) + Str( arr[ i, 22 ], 3 ) )  // учреждение+отделения
-          If !Found()
-            Append Blank
+          tmp->( dbseek( '3' + Str( 0, 4 ) + Str( arr[ i, 22 ], 3 ) ) )       //  find ( '3' + Str( 0, 4 ) + Str( arr[ i, 22 ], 3 ) )  // учреждение+отделения
+          If !tmp->( Found() )
+            tmp->( dbAppend() )     //  Append Blank
             tmp->otd := arr[ i, 22 ]
             tmp->tip := 3
           Endif
@@ -841,7 +850,7 @@ Function forma_39all()
         @ Row(), Col() Say lstr( jh ) Color CCOLORSTMSG
       Endif
       Select HUM_P
-      Skip
+      hum_p->( dbSkip() )         //  Skip
     Enddo
   Endif
   If ( j := tmp->( LastRec() ) ) > 0
@@ -853,7 +862,7 @@ Function forma_39all()
       tmp->tab_nom := p2->tab_nom, ;
       tmp->name := iif( tmp->tip == 3, otd->name, fam_i_o( p2->fio ) ) } ) )
   Endif
-  Close databases
+  dbCloseAll()    //  Close databases
   rest_box( buf )
   If j == 0
     Return func_error( 4, 'Нет информации!' )
@@ -868,13 +877,16 @@ Function forma_39all()
   Keyboard ''
   popup_prompt( T_ROW - 7, T_COL - 5, 1, ;
     { 'Список ~отделений', ;
-    'Список ~персонала', ;
-    'Персонал в о~тделении', ;
-    'Отделения план/~факт' },, ;
-    { 'f_39all_1(3)', ;
-    'f_39all_1(1)', ;
-    'f_39all_1(2)', ;
-    'f_39all_2(3)' } )
+      'Список ~персонала', ;
+      'Персонал в о~тделении', ;
+      'Отделения план/~факт' ;
+    },, ;
+    { ;
+      'f_39all_1(3)', ;
+      'f_39all_1(1)', ;
+      'f_39all_1(2)', ;
+      'f_39all_2(3)' ;
+    } )
   MenuTo_Minut := tm
 
   Return Nil
@@ -886,6 +898,7 @@ Function f_39all_1( par )
   Local buf, HH := 58, reg_print := 3, ;
     arr_title, name_file := cur_dir() + '_form_39.txt', s, ls1, ;
     arr := {}, arr_otd := {}, r := T_ROW, r2, c := T_COL - 5, i
+  local name_fr
 
   If par == 2
     buf := SaveScreen( r, 0, MaxRow(), MaxCol() )
@@ -898,12 +911,14 @@ Function f_39all_1( par )
       r2 := MaxRow() -2
     Endif
     status_key( '^<Esc>^ - выход без выбора;  ^<Enter>^ - выбор отделения' )
-    If ( i := Popup( r, c, r2, c + 33, arr_otd, i, color0, .t. ) ) > 0
+    If ( i := Popup( r, c, r2, c + 33, arr_otd, i, COLOR0, .t. ) ) > 0
       glob_otd := { arr[ i ], AllTrim( arr_otd[ i ] ) }
       sotd := arr[ i ]
     Endif
     RestScreen( r, 0, MaxRow(), MaxCol(), buf )
-    If i == 0 ; Return NIL ; Endif
+    If i == 0
+      Return NIL
+    Endif
   Endif
   buf := save_maxrow()
   mywait()
@@ -922,7 +937,9 @@ Function f_39all_1( par )
   Private regim := 2
   arr_title := f39_title()
   Private sh := Len( arr_title[ 1 ] )
-  fp := FCreate( name_file ) ; tek_stroke := 0 ; n_list := 1
+  fp := FCreate( name_file )
+  tek_stroke := 0
+  n_list := 1
   f39_shapka()
   _tit_ist_fin( sh )
   s := AllTrim( glob_uch[ 2 ] )
@@ -946,10 +963,10 @@ Function f_39all_1( par )
   Private sp[ 20 ]
   AFill( sp, 0 )
   Select TMP
-  Go Top
+  tmp->( dbGoTop() )    //  Go Top
   AEval( arr_title, {| x| add_string( x ) } )
   arr_title := f39_title2()
-  Do While !Eof()
+  Do While !tmp->( Eof() )
     If verify_ff( HH, .t., sh )
       AEval( arr_title, {| x| add_string( x ) } )
     Endif
@@ -960,12 +977,12 @@ Function f_39all_1( par )
     Endif
     f_str_39( Left( ls1, 16 ), 1, ls1 )
     Select TMP
-    Skip
+    tmp->( dbSkip() )     //  Skip
   Enddo
   add_string( Replicate( '-', sh ) )
   f_str_39( PadC( 'Всего:', 16 ), 2 )
   FClose( fp )
-  Close databases
+  dbCloseAll()    //  Close databases
   rest_box( buf )
   name_fr := 'mo_f39' + sfr3()
   If _upr_epson() .or. !File( dir_exe() + name_fr )
@@ -995,12 +1012,14 @@ Function f_39all_2( par )
       r2 := MaxRow() -2
     Endif
     status_key( '^<Esc>^ - выход без выбора;  ^<Enter>^ - выбор отделения' )
-    If ( i := Popup( r, c, r2, c + 28, arr_otd, i, color0, .t. ) ) > 0
+    If ( i := Popup( r, c, r2, c + 28, arr_otd, i, COLOR0, .t. ) ) > 0
       glob_otd := { arr[ i ], AllTrim( arr_otd[ i ] ) }
       sotd := arr[ i ]
     Endif
     RestScreen( r, 0, MaxRow(), MaxCol(), buf )
-    If i == 0 ; Return NIL ; Endif
+    If i == 0
+      Return NIL
+    Endif
   Endif
   buf := save_maxrow()
   mywait()
@@ -1020,7 +1039,9 @@ Function f_39all_2( par )
     '                               │ план │ факт │  %%  │ план │ факт │  %%  │ план │ факт │  %%  ', ;
     '───────────────────────────────┴──────┴──────┴──────┴──────┴──────┴──────┴──────┴──────┴──────' }
   sh := Len( arr_title[ 1 ] )
-  fp := FCreate( name_file ) ; tek_stroke := 0 ; n_list := 1
+  fp := FCreate( name_file )
+  tek_stroke := 0
+  n_list := 1
   add_string( '' )
   add_string( Center( 'Ведомость', sh ) )
   add_string( Center( 'учета врачебных посещений', sh ) )
@@ -1037,9 +1058,9 @@ Function f_39all_2( par )
   r_use( dir_server() + 'mo_otd',, 'OTD' )
   Select TMP
   Set Relation To FIELD->otd into OTD
-  Go Top
+  tmp->( dbGoTop() )    //  Go Top
   AEval( arr_title, {| x| add_string( x ) } )
-  Do While !Eof()
+  Do While !tmp->( Eof() )
     If verify_ff( HH, .t., sh )
       AEval( arr_title, {| x| add_string( x ) } )
     Endif
@@ -1075,7 +1096,7 @@ Function f_39all_2( par )
     sp4 += tmp->p9
     sp5 += otd->plan_pd
     sp6 += tmp->p10
-    Skip
+    tmp->( dbSkip() )     //  Skip
   Enddo
   add_string( Replicate( '-', sh ) )
   ls1 := PadC( 'Всего:', 31 )
@@ -1100,7 +1121,7 @@ Function f_39all_2( par )
     ' ' + umest_val( pr3, 6, 2 )
   add_string( ls1 )
   FClose( fp )
-  Close databases
+  dbCloseAll()    //  Close databases
   rest_box( buf )
   viewtext( name_file,,,, .t.,,, reg_print )
 
@@ -1132,12 +1153,14 @@ Function forma_39org()
   //
   waitstatus( iif( au5 == 2, 'В', 'Вы' ) + 'ключен режим исправления' )
   //
-  cre_tmp( { { 'p_kod', 'N', 4, 0 }, ;
+  cre_tmp( { ;
+    { 'p_kod', 'N', 4, 0 }, ;
     { 'tip', 'N', 1, 0 }, ;   // 1-весь персонал, 2-перс.в отделении, 3-отделение
-  { 'uch', 'N', 3, 0 }, ;
+    { 'uch', 'N', 3, 0 }, ;
     { 'otd', 'N', 3, 0 }, ;
     { 'tab_nom', 'N', 5, 0 }, ;
-    { 'name', 'C', 30, 0 } } )
+    { 'name', 'C', 30, 0 } ;
+  } )
   Use ( cur_dir() + 'tmp' ) New Alias TMP
   Index On Str( FIELD->tip, 1 ) + Str( FIELD->p_kod, 4 ) + Str( FIELD->uch, 3 ) + Str( FIELD->otd, 3 ) to ( cur_dir() + 'tmp' )
   r_use( dir_server() + 'mo_otd',, 'OTD' )
@@ -1148,44 +1171,45 @@ Function forma_39org()
       r_use( dir_server() + 'human_',, 'HUMAN_' )
       r_use( dir_server() + 'human', dir_server() + 'humand', 'HUMAN' )
       Set Relation To RecNo() into HUMAN_
-      dbSeek( DToS( arr_m[ 5 ] ), .t. )
-      Do While human->k_data <= arr_m[ 6 ] .and. !Eof()
+      human->( dbSeek( DToS( arr_m[ 5 ] ), .t. ) )
+      Do While human->k_data <= arr_m[ 6 ] .and. !human->( Eof() )
         updatestatus()
         If Inkey() == K_ESC
-          fl_exit := .t. ; Exit
+          fl_exit := .t.
+          Exit
         Endif
         If human_->oplata < 9 .and. func_pi_schet() .and. ( arr := yes_f_39( -1 ) ) != NIL
           ++jh
           For i := 1 To Len( arr )
             Select TMP
-            find ( '1' + Str( arr[ i, 21 ], 4 ) )  // поиск по коду врача
-            If !Found()
-              Append Blank
+            tmp->( dbseek( '1' + Str( arr[ i, 21 ], 4 ) ) )       //  find ( '1' + Str( arr[ i, 21 ], 4 ) )  // поиск по коду врача
+            If !tmp->( Found() )
+              tmp->( dbAppend() )     //  Append Blank
               tmp->p_kod := arr[ i, 21 ]
               tmp->tip := 1
             Endif
             write_f39( arr[ i ] )
             Select TMP
-            find ( '2' + Str( arr[ i, 21 ], 4 ) + Str( arr[ i, 23 ], 3 ) ) // врач+учреждение
-            If !Found()
-              Append Blank
+            tmp->( dbSeek( '2' + Str( arr[ i, 21 ], 4 ) + Str( arr[ i, 23 ], 3 ) ) )         //  find ( '2' + Str( arr[ i, 21 ], 4 ) + Str( arr[ i, 23 ], 3 ) ) // врач+учреждение
+            If !tmp->( Found() )
+              tmp->( dbAppend() )     //  Append Blank
               tmp->p_kod := arr[ i, 21 ]
               tmp->uch := arr[ i, 23 ]
               tmp->tip := 2
             Endif
             write_f39( arr[ i ] )
             Select TMP
-            find ( '3' + Str( 0, 4 ) + Str( arr[ i, 23 ], 3 ) )  // МО+учреждение
-            If !Found()
-              Append Blank
+            tmp->( dbseek( '3' + Str( 0, 4 ) + Str( arr[ i, 23 ], 3 ) ) )         //  find ( '3' + Str( 0, 4 ) + Str( arr[ i, 23 ], 3 ) )  // МО+учреждение
+            If !tmp->( Found() )
+              tmp->( dbAppend() )     //  Append Blank
               tmp->uch := arr[ i, 23 ]
               tmp->tip := 3
             Endif
             write_f39( arr[ i ] )
             Select TMP
-            find ( '4' + Str( 0, 4 ) + Str( 0, 3 ) + Str( arr[ i, 22 ], 3 ) )  // МО+отделение
-            If !Found()
-              Append Blank
+            tmp->( dbseek( '4' + Str( 0, 4 ) + Str( 0, 3 ) + Str( arr[ i, 22 ], 3 ) ) )         //  find ( '4' + Str( 0, 4 ) + Str( 0, 3 ) + Str( arr[ i, 22 ], 3 ) )  // МО+отделение
+            If !tmp->( Found() )
+              tmp->( dbAppend() )     //  Append Blank
               tmp->otd := arr[ i, 22 ]
               tmp->tip := 4
             Endif
@@ -1198,7 +1222,7 @@ Function forma_39org()
           @ Row(), Col() Say lstr( jh ) Color CCOLORSTMSG
         Endif
         Select HUMAN
-        Skip
+        human->( dbSkip() )     //  Skip
       Enddo
     Else
       r_use( dir_server() + 'human_u', dir_server() + 'human_u', 'HU' )
@@ -1209,50 +1233,52 @@ Function forma_39org()
       r_use( dir_server() + 'schet', dir_server() + 'schetd', 'SCHET' )
       Set Relation To RecNo() into SCHET_
       Set Filter To Empty( schet_->IS_DOPLATA )
-      dbSeek( begin_date, .t. )
-      Do While schet->pdate <= end_date .and. !Eof()
+      schet->( dbSeek( begin_date, .t. ) )
+      Do While schet->pdate <= end_date .and. !schet->( Eof() )
         If Inkey() == K_ESC
-          fl_exit := .t. ; Exit
+          fl_exit := .t.
+          Exit
         Endif
         Select HUMAN
-        find ( Str( schet->kod, 6 ) )
-        Do While human->schet == schet->kod .and. !Eof()
+        human->( dbseek( Str( schet->kod, 6 ) ) )       //  find ( Str( schet->kod, 6 ) )
+        Do While human->schet == schet->kod .and. !human->( Eof() )
           updatestatus()
           If Inkey() == K_ESC
-            fl_exit := .t. ; Exit
+            fl_exit := .t.
+            Exit
           Endif
           If human_->oplata < 9 .and. ( arr := yes_f_39( -1 ) ) != NIL
             ++jh
             For i := 1 To Len( arr )
               Select TMP
-              find ( '1' + Str( arr[ i, 21 ], 4 ) )  // поиск по коду врача
-              If !Found()
-                Append Blank
+              tmp->( dbseek( '1' + Str( arr[ i, 21 ], 4 ) ) )     //  find ( '1' + Str( arr[ i, 21 ], 4 ) )  // поиск по коду врача
+              If !tmp->( Found() )
+                tmp->( dbAppend() )     //  Append Blank
                 tmp->p_kod := arr[ i, 21 ]
                 tmp->tip := 1
               Endif
               write_f39( arr[ i ] )
               Select TMP
-              find ( '2' + Str( arr[ i, 21 ], 4 ) + Str( arr[ i, 23 ], 3 ) ) // врач+учреждение
-              If !Found()
-                Append Blank
+              tmp->( dbSeek( '2' + Str( arr[ i, 21 ], 4 ) + Str( arr[ i, 23 ], 3 ) ) )     //  find ( '2' + Str( arr[ i, 21 ], 4 ) + Str( arr[ i, 23 ], 3 ) ) // врач+учреждение
+              If !tmp->( Found() )
+                tmp->( dbAppend() )     //  Append Blank
                 tmp->p_kod := arr[ i, 21 ]
                 tmp->uch := arr[ i, 23 ]
                 tmp->tip := 2
               Endif
               write_f39( arr[ i ] )
               Select TMP
-              find ( '3' + Str( 0, 4 ) + Str( arr[ i, 23 ], 3 ) )  // МО+учреждение
-              If !Found()
-                Append Blank
+              tmp->( dbSeek( '3' + Str( 0, 4 ) + Str( arr[ i, 23 ], 3 ) ) )         //  find ( '3' + Str( 0, 4 ) + Str( arr[ i, 23 ], 3 ) )  // МО+учреждение
+              If !tmp->( Found() )
+                tmp->( dbAppend() )     //  Append Blank
                 tmp->uch := arr[ i, 23 ]
                 tmp->tip := 3
               Endif
               write_f39( arr[ i ] )
               Select TMP
-              find ( '4' + Str( 0, 4 ) + Str( 0, 3 ) + Str( arr[ i, 22 ], 3 ) )  // МО+отделение
-              If !Found()
-                Append Blank
+              tmp->( dbSeek( '4' + Str( 0, 4 ) + Str( 0, 3 ) + Str( arr[ i, 22 ], 3 ) ) )         //  find ( '4' + Str( 0, 4 ) + Str( 0, 3 ) + Str( arr[ i, 22 ], 3 ) )  // МО+отделение
+              If !tmp->( Found() )
+                tmp->( dbAppend() )     //  Append Blank
                 tmp->otd := arr[ i, 22 ]
                 tmp->tip := 4
               Endif
@@ -1265,11 +1291,13 @@ Function forma_39org()
             @ Row(), Col() Say lstr( jh ) Color CCOLORSTMSG
           Endif
           Select HUMAN
-          Skip
+          human->( dbSkip() )       //  Skip
         Enddo
-        If fl_exit ; exit ; Endif
+        If fl_exit
+          exit
+        Endif
         Select SCHET
-        Skip
+        schet->( dbSkip() )       //  Skip
       Enddo
     Endif
   Endif
@@ -1277,44 +1305,45 @@ Function forma_39org()
     r_use( dir_server() + 'kartotek',, 'KART' )
     r_use( dir_server() + 'hum_p_u', dir_server() + 'hum_p_u', 'HU_P' )
     r_use( dir_server() + 'hum_p', dir_server() + 'hum_pd', 'HUM_P' )
-    dbSeek( DToS( arr_m[ 5 ] ), .t. )
-    Do While hum_p->k_data <= arr_m[ 6 ] .and. !Eof()
+    hum_p->( dbSeek( DToS( arr_m[ 5 ] ), .t. ) )
+    Do While hum_p->k_data <= arr_m[ 6 ] .and. !hum_p->( Eof() )
       updatestatus()
       If Inkey() == K_ESC
-        fl_exit := .t. ; Exit
+        fl_exit := .t.
+        Exit
       Endif
       If ( arr := yes_f_39_pl( -1 ) ) != NIL
         ++jh
         For i := 1 To Len( arr )
           Select TMP
-          find ( '1' + Str( arr[ i, 21 ], 4 ) )  // поиск по коду врача
-          If !Found()
-            Append Blank
+          tmp->( dbSeek( '1' + Str( arr[ i, 21 ], 4 ) ) )       //  find ( '1' + Str( arr[ i, 21 ], 4 ) )  // поиск по коду врача
+          If !tmp->( Found() )
+            tmp->( dbAppend() )     //  Append Blank
             tmp->p_kod := arr[ i, 21 ]
             tmp->tip := 1
           Endif
           write_f39( arr[ i ] )
           Select TMP
-          find ( '2' + Str( arr[ i, 21 ], 4 ) + Str( arr[ i, 23 ], 3 ) ) // врач+учреждение
-          If !Found()
-            Append Blank
+          tmp->( dbSeek( '2' + Str( arr[ i, 21 ], 4 ) + Str( arr[ i, 23 ], 3 ) ) )       //  find ( '2' + Str( arr[ i, 21 ], 4 ) + Str( arr[ i, 23 ], 3 ) ) // врач+учреждение
+          If !tmp->( Found() )
+            tmp->( dbAppend() )     //  Append Blank
             tmp->p_kod := arr[ i, 21 ]
             tmp->uch := arr[ i, 23 ]
             tmp->tip := 2
           Endif
           write_f39( arr[ i ] )
           Select TMP
-          find ( '3' + Str( 0, 4 ) + Str( arr[ i, 23 ], 3 ) )  // МО+учреждение
-          If !Found()
-            Append Blank
+          tmp->( dbSeek( '3' + Str( 0, 4 ) + Str( arr[ i, 23 ], 3 ) ) )         //  find ( '3' + Str( 0, 4 ) + Str( arr[ i, 23 ], 3 ) )  // МО+учреждение
+          If !tmp->( Found() )
+            tmp->( dbAppend() )     //  Append Blank
             tmp->uch := arr[ i, 23 ]
             tmp->tip := 3
           Endif
           write_f39( arr[ i ] )
           Select TMP
-          find ( '4' + Str( 0, 4 ) + Str( 0, 3 ) + Str( arr[ i, 22 ], 3 ) )  // МО+отделение
-          If !Found()
-            Append Blank
+          tmp->( dbSeek( '4' + Str( 0, 4 ) + Str( 0, 3 ) + Str( arr[ i, 22 ], 3 ) ) )       //  find ( '4' + Str( 0, 4 ) + Str( 0, 3 ) + Str( arr[ i, 22 ], 3 ) )  // МО+отделение
+          If !tmp->( Found() )
+            tmp->( dbAppend() )     //  Append Blank
             tmp->otd := arr[ i, 22 ]
             tmp->tip := 4
           Endif
@@ -1327,7 +1356,7 @@ Function forma_39org()
         @ Row(), Col() Say lstr( jh ) Color CCOLORSTMSG
       Endif
       Select HUM_P
-      Skip
+      hum_p->( dbSkip() )     //  Skip
     Enddo
   Endif
   If ( j := tmp->( LastRec() ) ) > 0
@@ -1342,7 +1371,7 @@ Function forma_39org()
       tmp->tab_nom := p2->tab_nom, ;
       tmp->name := iif( tmp->tip == 4, otd->name, iif( tmp->tip == 3, uch->name, fam_i_o( p2->fio ) ) ) } ) )
   Endif
-  Close databases
+  dbCloseAll()    //  Close databases
   rest_box( buf )
   If j == 0
     Return func_error( 4, 'Нет информации!' )
@@ -1356,14 +1385,18 @@ Function forma_39org()
   MenuTo_Minut := 0  // не выходить автоматически из MENU TO
   Keyboard ''
   popup_prompt( T_ROW - 6, T_COL - 5, 1, ;
-    { 'Список ~учреждений', ;
-    'Список ~отделений', ;
-    'Список ~персонала', ;
-    'Персонал в у~чреждении' },, ;
-    { 'f_39org_1(3)', ;
-    'f_39org_1(4)', ;
-    'f_39org_1(1)', ;
-    'f_39org_1(2)' } )
+    { ;
+      'Список ~учреждений', ;
+      'Список ~отделений', ;
+      'Список ~персонала', ;
+      'Персонал в у~чреждении' ;
+    },, ;
+    { ;
+      'f_39org_1(3)', ;
+      'f_39org_1(4)', ;
+      'f_39org_1(1)', ;
+      'f_39org_1(2)' ;
+    } )
   MenuTo_Minut := tm
 
   Return Nil
@@ -1375,6 +1408,7 @@ Function f_39org_1( par )
   Local buf, HH := 58, reg_print := 3, ;
     arr_title, name_file := cur_dir() + '_form_39.txt', s, ls1, ;
     arr := {}, arr_uch := {}, r := T_ROW, r2, c := T_COL - 5, i
+  local name_fr
 
   If par == 2
     buf := SaveScreen( r, 0, MaxRow(), MaxCol() )
@@ -1387,7 +1421,7 @@ Function f_39org_1( par )
       r2 := MaxRow() -2
     Endif
     status_key( '^<Esc>^ - выход без выбора;  ^<Enter>^ - выбор учреждения' )
-    If ( i := Popup( r, c, r2, c + 33, arr_uch, i, color0, .t. ) ) > 0
+    If ( i := Popup( r, c, r2, c + 33, arr_uch, i, COLOR0, .t. ) ) > 0
       glob_uch := { arr[ i ], AllTrim( arr_uch[ i ] ) }
       such := arr[ i ]
     Endif
@@ -1413,7 +1447,9 @@ Function f_39org_1( par )
   Private regim := 2
   arr_title := f39_title()
   Private sh := Len( arr_title[ 1 ] )
-  fp := FCreate( name_file ) ; tek_stroke := 0 ; n_list := 1
+  fp := FCreate( name_file )
+  tek_stroke := 0
+  n_list := 1
   f39_shapka()
   _tit_ist_fin( sh )
   s := ''
@@ -1437,10 +1473,10 @@ Function f_39org_1( par )
   Private sp[ 20 ]
   AFill( sp, 0 )
   Select TMP
-  Go Top
+  tmp->( dbGoTop() )    //  Go Top
   AEval( arr_title, {| x| add_string( x ) } )
   arr_title := f39_title2()
-  Do While !Eof()
+  Do While !tmp->( Eof() )
     If verify_ff( HH, .t., sh )
       AEval( arr_title, {| x| add_string( x ) } )
     Endif
@@ -1451,12 +1487,12 @@ Function f_39org_1( par )
     Endif
     f_str_39( Left( ls1, 16 ), 1, ls1 )
     Select TMP
-    Skip
+    tmp->( dbSkip() )     //  Skip
   Enddo
   add_string( Replicate( '-', sh ) )
   f_str_39( PadC( 'Всего:', 16 ), 2 )
   FClose( fp )
-  Close databases
+  dbCloseAll()    //  Close databases
   rest_box( buf )
   name_fr := 'mo_f39' + sfr3()
   If _upr_epson() .or. !File( dir_exe() + name_fr )
@@ -1481,18 +1517,18 @@ Function forma_39_na( par )
   arr_usl := getinisect( nFile, name_sect )
   adbf := { ;
     { 'U_KOD',    'N',      4,      0 }, ;  // код услуги
-  { 'U_SHIFR',    'C',     10,      0 }, ;  // шифр услуги
-  { 'U_NAME',     'C',     65,      0 };   // наименование услуги
+    { 'U_SHIFR',    'C',     10,      0 }, ;  // шифр услуги
+    { 'U_NAME',     'C',     65,      0 };   // наименование услуги
   }
   dbCreate( cur_dir() + 'tmp', adbf )
   r_use( dir_server() + 'uslugi',, 'USL' )
   Use ( cur_dir() + 'tmp' ) new
   For i := 1 To Len( arr_usl )
     Select USL
-    Goto ( Val( arr_usl[ i, 2 ] ) )
-    If !Eof() .and. usl->kod > 0
+    usl->( dbGoto( Val( arr_usl[ i, 2 ] ) ) )     //  Goto ( Val( arr_usl[ i, 2 ] ) )
+    If !usl->( Eof() ) .and. usl->kod > 0
       Select TMP
-      Append Blank
+      tmp->( dbAppend() )     //  Append Blank
       tmp->u_kod := usl->kod
       tmp->u_shifr := usl->shifr
       tmp->u_name := usl->name
@@ -1501,17 +1537,17 @@ Function forma_39_na( par )
   Select TMP
   Index On Str( FIELD->u_kod, 4 ) to ( cur_dir() + 'tmpk' )
   Index On fsort_usl( FIELD->u_shifr ) to ( cur_dir() + 'tmpn' )
-  Close databases
+  dbCloseAll()    //  Close databases
   ob2_v_usl(, 2, 'Настройка формы 39: колонка ' + arr[ par ] )
   If f_esc_enter( 1 )
     arr_usl := {}
     Use ( cur_dir() + 'tmp' ) index ( cur_dir() + 'tmpn' ) New Alias TMP
-    Go Top
-    Do While !Eof()
+    tmp->( dbGoTop() )    //  Go Top
+    Do While !tmp->( Eof() )
       AAdd( arr_usl, { tmp->u_shifr, lstr( tmp->u_kod ) } )
-      Skip
+      tmp->( dbSkip() )     //  Skip
     Enddo
-    Close databases
+    dbCloseAll()    //  Close databases
     setinisect( nFile, name_sect, arr_usl )
   Endif
 
@@ -1617,23 +1653,23 @@ Function plan_39()
     otd->plan_pd, ;
     otd->( RecNo() ) } ), nil ) }, ;
     {|| otd->kod_lpu == glob_uch[ 1 ] } )
-  Close databases
+  dbCloseAll()    //  Close databases
   ASort( arr,,, {| x, y| x[ 1 ] < y[ 1 ] } )
   Private updt_koef := .f.
   Keyboard Chr( K_RIGHT )
-  arrn_browse( 2, 2, MaxRow() -2, 77, arr, arr_title, 1,, color0, ;
+  arrn_browse( 2, 2, MaxRow() -2, 77, arr, arr_title, 1,, COLOR0, ;
     'Месячный план приемов в учреждении <' + AllTrim( glob_uch[ 2 ] ) + '>', 'b/bg',,, mpic, blk, { .f., .f., .f. } )
   If updt_koef .and. f_esc_enter( 1 )
     g_use( dir_server() + 'mo_otd',, 'OTD' )
     For i := 1 To Len( arr )
       Goto ( arr[ i, 5 ] )
-      g_rlock( forever )
+      g_rlock( 'forever' )
       otd->plan_vp := arr[ i, 2 ]
       otd->plan_pf := arr[ i, 3 ]
       otd->plan_pd := arr[ i, 4 ]
       Unlock
     Next
-    Close databases
+    dbCloseAll()    //  Close databases
   Endif
   RestScreen( buf )
   SetColor( tmp_color )
@@ -1681,7 +1717,7 @@ Function f_str_39( ls1, par, par2 )
     Next
   Endif
   Select FRD
-  Append Blank
+  frd->( dbAppend() )     //  Append Blank
   frd->p1 := LTrim( iif( par2 == NIL, ls1, par2 ) )
   For i := 2 To 20
     ls1 += put_val( arr[ i ], 6 )
@@ -1762,7 +1798,8 @@ Static Function cre_tmp( adbf )
   AAdd( adbf, { 'p20', 'N', 7, 0 } )
   dbCreate( cur_dir() + 'tmp', adbf )
   delfrfiles()
-  dbCreate( fr_titl, { { 'name_org', 'C', 130, 0 }, ;
+  dbCreate( fr_titl, { ;
+    { 'name_org', 'C', 130, 0 }, ;
     { 'name1', 'C', 130, 0 }, ;
     { 'name2', 'C', 130, 0 }, ;
     { 'name3', 'C', 130, 0 }, ;
@@ -1771,7 +1808,7 @@ Static Function cre_tmp( adbf )
   dbCreate( fr_data, adbf )
   Use ( fr_data ) New Alias FRD
   Use ( fr_titl ) New Alias FRT
-  Append Blank
+  frt->( dbAppend() )     //  Append Blank
 
   Return Nil
 
@@ -1831,8 +1868,8 @@ Static Function yes_f_39( par1, par2 )
     Endif
     If Year( human->k_data ) < 2016
       Select HU
-      find ( Str( human->kod, 7 ) )
-      Do While hu->kod == human->kod .and. !Eof()
+      hu->( dbSeek( Str( human->kod, 7 ) ) )      //  find ( Str( human->kod, 7 ) )
+      Do While hu->kod == human->kod .and. !hu->( Eof() )
         otd->( dbGoto( hu->otd ) )
         If iif( par1 == -1, .t., f_is_uch( st_a_uch, otd->kod_lpu ) ) .and. hu->kod_vr > 0  // если проставлен код врача
           k := hu->kol
@@ -1848,7 +1885,7 @@ Static Function yes_f_39( par1, par2 )
           Endif
         Endif
         Select HU
-        Skip
+        hu->( dbSkip() )      //  Skip
       Enddo
     Else // начиная с 2016 года
       If Select( 'MOHU' ) == 0
@@ -1899,12 +1936,12 @@ Static Function yes_f_39_pl( par1, par2 )
     r_use( dir_server() + 'kartote_',, 'KART_' )
   Endif
   Select KART_
-  Goto ( kart->( RecNo() ) )
+  kart_->( dbGoto( kart->( RecNo() ) ) )     //  Goto ( kart->( RecNo() ) )
   is_selo := f_is_selo( kart_->gorod_selo, kart_->okatog )  // признак села
   arr := {}
   Select HU_P
-  find ( Str( hum_p->( RecNo() ), 7 ) )
-  Do While hu_p->kod == hum_p->( RecNo() ) .and. !Eof()
+  hu_p->( dbSeek( Str( hum_p->( RecNo() ), 7 ) ) )        //  find ( Str( hum_p->( RecNo() ), 7 ) )
+  Do While hu_p->kod == hum_p->( RecNo() ) .and. !hu_p->( Eof() )
     otd->( dbGoto( hu_p->otd ) )
     If iif( par1 == -1, .t., f_is_uch( st_a_uch, otd->kod_lpu ) ) .and. hu_p->kod_vr > 0  // если проставлен код врача
       k := hu_p->kol
@@ -1924,7 +1961,7 @@ Static Function yes_f_39_pl( par1, par2 )
       Endif
     Endif
     Select HU_P
-    Skip
+    hu_p->( dbSkip() )      //  Skip
   Enddo
   If Len( arr ) > 0
     Do Case
@@ -1978,9 +2015,11 @@ Function ___f_39( par, k, mvozrast, is_selo )
     lshifr1 := opr_shifr_tfoms( usl->shifr1, usl->kod, human->k_data )
     lshifr := iif( Empty( lshifr1 ), usl->shifr, lshifr1 )
     If d2_year > 2012 .and. hu->kol_rcp < 0 .and. domuslugatfoms( lshifr )
-      _3 := is_dom := .t. ; _4 := .f.
+      _3 := is_dom := .t.
+      _4 := .f.
       If _2
-        _4 := .t. ; _3 := .f.
+        _4 := .t.
+        _3 := .f.
       Endif
       _1 := _2 := .f.
     Endif
@@ -2120,7 +2159,7 @@ Function ___f_39_2016( par1, jcol, mvozrast, is_selo )
   Select HU
 //  find ( Str( human->kod, 7 ) )
   hu->( dbSeek( Str( human->kod, 7 ) ) )
-  Do While hu->kod == human->kod .and. !Eof()
+  Do While hu->kod == human->kod .and. !hu->( Eof() )
     usl->( dbGoto( hu->u_kod ) )
     lshifr1 := opr_shifr_tfoms( usl->shifr1, usl->kod, human->k_data )
     If f_paraklinika( usl->shifr, lshifr1, human->k_data )
@@ -2161,7 +2200,7 @@ Function ___f_39_2016( par1, jcol, mvozrast, is_selo )
     Select MOHU
 //    find ( Str( human->kod, 7 ) )
     mohu->( dbSeek( Str( human->kod, 7 ) ) )
-    Do While mohu->kod == human->kod .and. !Eof()
+    Do While mohu->kod == human->kod .and. !mohu->( Eof() )
       AAdd( au_flu, { mosu->shifr1, ;         // 1
         c4tod( mohu->date_u ), ;  // 2
         mohu->profil, ;         // 3
@@ -2223,8 +2262,7 @@ Function ___f_39_2016( par1, jcol, mvozrast, is_selo )
     Next
   Else
     Select HU
-//    find ( Str( human->kod, 7 ) )
-    hu->( dbSeek( Str( human->kod, 7 ) ) )
+    hu->( dbSeek( Str( human->kod, 7 ) ) )    //    find ( Str( human->kod, 7 ) )
     Do While hu->kod == human->kod .and. !Eof()
       usl->( dbGoto( hu->u_kod ) )
       lshifr1 := opr_shifr_tfoms( usl->shifr1, usl->kod, human->k_data )
