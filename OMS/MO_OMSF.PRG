@@ -18,7 +18,7 @@ Function put_0_human_2()
   human_2->PN1 := human_2->PN2 := human_2->PN3 := human_2->PN4 := human_2->PN5 := human_2->PN6 := 0
   Return Nil
 
-// 12.02.24 проверка отключения подразделений
+// 08.12.26 проверка отключения подразделений
 Function disable_podrazdelenie_tfoms( lkdate )
 
   Local ret := .f.
@@ -41,7 +41,7 @@ Function disable_podrazdelenie_tfoms( lkdate )
     }
 
   // В соответствии с решением Комиссии от 13.06.2023 с 01.06.2023 изменены уровни оплаты для ряда МО.
-  If AScan( aCodem, hb_main_curOrg:Kod_Tfoms ) != 0 .and. lkdate >= 0d20230601
+  If AScan( aCodem, hb_main_curOrg():Kod_Tfoms ) != 0 .and. lkdate >= 0d20230601
     ret := .t.
   Endif
   Return ret
@@ -557,11 +557,11 @@ Function summa_usl( fl_edit )
   s := Round( s, 2 )
   If !( Round( human->cena, 2 ) == s .and. Round( human->cena_1, 2 ) == s ) .or. fl_edit
     Select HUMAN
-    g_rlock( forever )
+    g_rlock( 'forever' )
     human->cena := human->cena_1 := s
     human->DATE_OPL := dtoc4( ldate_next )
     //
-    human_->( g_rlock( forever ) )
+    human_->( g_rlock( 'forever' ) )
     human_->OPLATA    := 0 // уберём '2', если отредактировали запись из реестра СП и ТК
     human_->ST_VERIFY := 0 // снова ещё не проверен
     If Type( 'fl_edit_usl' ) == 'L' .and. fl_edit_usl // только при редактированиии
@@ -693,7 +693,7 @@ Function ret_kod_usl_lek_ter( lVZROS_REB )
       Set Order To 1
       find ( Str( -1, 6 ) )
       If Found()
-        g_rlock( forever )
+        g_rlock( 'forever' )
       Else
         addrec( 6 )
       Endif

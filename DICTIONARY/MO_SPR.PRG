@@ -1327,7 +1327,8 @@ Function spr_struct_org( k )
         'use_base("organiz")', 0, 1 )
       g_sunlock( str_sem )
       reread_glob_mo() // перечитать массив glob_MO
-      hb_main_curOrg := torganizationdb():getorganization()
+//      hb_main_curOrg := torganizationdb():getorganization()
+      hb_main_curOrg( torganizationdb():getorganization() )
     Else
       func_error( 4, err_slock() )
     Endif

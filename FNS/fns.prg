@@ -5,6 +5,7 @@
 #include 'function.ch'
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
+#include 'chip_color.ch'
 #include 'tbox.ch'
 
 #define PLAT 1  // подзадача платные услуги
@@ -37,7 +38,7 @@ function check_payer( g )
 
   oBox := tbox():new( 5, 5, 15, MaxCol() - 5, .t. )
   oBox:ChangeAttr := .t.
-  oBox:CaptionColor := color8
+  oBox:CaptionColor := COLOR8
   oBox:Caption := 'Плательщик'
   oBox:Save := .t.
   oBox:view()
@@ -121,7 +122,7 @@ function reestr_spravka_fns()
   Index On kod to ( cur_dir() + "tmp_reg" ) DESCENDING
   fns->( dbGoTop() )
   mtitle := 'Сформированные справки для ФНС'
-  alpha_browse( 5, 0, MaxRow() - 2, 79, 'defColumn_Spravka_FNS', color0, mtitle, 'BG+/GR', ;
+  alpha_browse( 5, 0, MaxRow() - 2, 79, 'defColumn_Spravka_FNS', COLOR0, mtitle, 'BG+/GR', ;
     .f., .t., , , 'serv_spravka_fns', , ;
     { '═', '░', '═', 'N/BG, W+/N, B/BG, BG+/B, R/BG, GR+/R', .t., 180 } )
 
@@ -207,11 +208,11 @@ Function serv_spravka_fns( nKey, oBrow )
   Endcase
   Return flag
 
-// 12.03.25
+// 08.12.26
 function print_spravka_fns()
 
   local hSpravka, pos, cFileToSave
-  local org := hb_main_curOrg
+  local org := hb_main_curOrg()
   local aFIOPlat, aFIOPacient
   local innPlat, dobPlat, vidDocPlat, sernumPlat, dateVydPlat := CToD( '  /  /    ')
   local innPacient := '', dobPacient := CToD( '  /  /    '), vidDocpacient := 21, sernumPacient := '', dateVydPacient := CToD( '  /  /    ')
@@ -289,20 +290,20 @@ function print_spravka_fns()
 
   if DesignSpravkaPDF( cFileToSave, hSpravka )
     view_file_in_Viewer( cFileToSave )
-    G_RLock( forever )
+    G_RLock( 'forever' )
     fns->kod_xml := -1
     Unlock
   endif
   return nil
 
-// 19.08.24
+// 08.12.26
 function anul_spravka_fns()
 
   local rec := fns->( recno() ), str_find
   local mkod, mPlat, mNyear, mNspravka, mVersion, mAttribut
   local mInn, mPlat_fio, mPlat_dob, mPlat_vid, mPlat_ser_num, mPlat_date_vyd, mSum1, mSum2
   local predst := '', predst_doc := '', pred_ruk := 0
-  local org := hb_main_curOrg
+  local org := hb_main_curOrg()
 
   if ! fns->( eof() )
 
@@ -365,7 +366,7 @@ function anul_spravka_fns()
       fns->pred_doc := ''
     endif
 
-    g_rlock( forever )
+    g_rlock( 'forever' )
   endif
   return nil
 
@@ -454,7 +455,7 @@ function exist_spravka( get, kod_kart, onePerson )
   select( tmp_select )
   return .t.
 
-// 20.10.25
+// 08.12.26
 function input_spravka_fns()
 
   Local str_sem
@@ -465,7 +466,7 @@ function input_spravka_fns()
     j := 0, i, mkod
   local aFIOPlat, mDOB, mVID, mSerNomer, mKogda
   local predst := '', predst_doc := '', pred_ruk := 0
-  local org := hb_main_curOrg
+  local org := hb_main_curOrg()
   local aFIOPredst, oldSumma := 0.0
 
   local nYear // := 2024 // отчетный год
@@ -537,7 +538,7 @@ function input_spravka_fns()
       return nil
     else
       oldSumma := mSumma
-			if ( ( mSumma := input_value( 18, 23, 20, 56, color1, 'Введите сумму', mSumma, '9999999999999.99' ) ) == nil ) ;
+			if ( ( mSumma := input_value( 18, 23, 20, 56, COLOR1, 'Введите сумму', mSumma, '9999999999999.99' ) ) == nil ) ;
           .or. ( mSumma == 0.0 )
         dbCloseAll()
         return nil
@@ -549,12 +550,12 @@ function input_spravka_fns()
       Return func_error( 4, err_slock() )
     Endif
 
-    SetColor( cDataCGet )
+    SetColor( CDATACGET )
 //    str_1 := 'за ' + str( arr_m[ 1 ], 4 ) + ' для ' + aFIOPlat[ 1 ] + ' ' + aFIOPlat[ 2 ] + ' ' + aFIOPlat[ 3 ]
     str_1 := 'за ' + str( nYear, 4 ) + ' для ' + aFIOPlat[ 1 ] + ' ' + aFIOPlat[ 2 ] + ' ' + aFIOPlat[ 3 ]
     j := 10
     Private gl_area := { j, 0, MaxRow() -1, MaxCol(), 0 }
-    box_shadow( j, 0, MaxRow() -1, MaxCol(), color1, 'Справка для ФНС ' + str_1, color8 )
+    box_shadow( j, 0, MaxRow() -1, MaxCol(), COLOR1, 'Справка для ФНС ' + str_1, COLOR8 )
     status_key( '^<Esc>^ - выход;  ^<PgDn>^ - запись' )
     //
     Do While .t.
@@ -648,7 +649,7 @@ function input_spravka_fns()
           if mSumma != oldSumma
             fns->edit_summ := 1
           endif
-          g_rlock( forever )
+          g_rlock( 'forever' )
           select link_fns
           for i := 1 to len( aCheck )
             add1rec( 7 )
@@ -657,10 +658,10 @@ function input_spravka_fns()
             link_fns->KOD_REC := aCheck[ i, 1 ]
             link_fns->SUM_OPL := aCheck[ i, 3 ]
             link_fns->SUM_VOZ := aCheck[ i, 4 ]
-            g_rlock( forever )
+            g_rlock( 'forever' )
           next
           G_Use( dir_server() + 'reg_fns_nastr', , 'NASTR_FNS' )
-          G_RLock( forever )
+          G_RLock( 'forever' )
           NASTR_FNS->N_SPR_FNS := fns_N_SPR_FNS
 //          Unlock
           write_work_oper( glob_task, OPER_LIST, 1, 1, count_edit )
@@ -763,7 +764,7 @@ function _fns_nastr( k )
       nastr_fns->N_SPR_FNS := fns_N_SPR_FNS
       nastr_fns->N_FILE_UP := fns_N_SPR_FILE
     else
-      G_RLock( forever )
+      G_RLock( 'forever' )
     endif
     if empty( nastr_fns->ID_POL)
       nastr_fns->ID_POL := fns_ID_POL

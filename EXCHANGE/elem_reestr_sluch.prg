@@ -5,7 +5,7 @@
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
 
-// 07.12.26
+// 08.12.26
 Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
 
   Local oZAP
@@ -703,7 +703,7 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
           j := iif( human->RAB_NERAB == 0, 21, 11 )
         Endif
         ( 'kart' )->( dbGoto( human->kod_k ) )  // ¤«ο γη αβ­¨ª®Ά ‘‚
-        If kart->pn1 == 30 .and. eq_any( hb_main_curOrg:Kod_Tfoms, '101201', '451001', '391002' )
+        If kart->pn1 == 30 .and. eq_any( hb_main_curOrg():Kod_Tfoms, '101201', '451001', '391002' )
           j := 30
         Endif
         sCOMENTSL := lstr( j )
