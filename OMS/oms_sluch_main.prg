@@ -20,7 +20,6 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
     p_uch_doc := '@!', pic_diag := '@K@!', i, ;
     pos_read := 0, k_read := 0, count_edit := 0, ;
     tmp_help := chm_help_code, fl_write_sluch := .f., when_uch_doc := .t.
-//  local COLGET_MENU := 'R/W', colgetImenu := 'R/BG', ;
   Local mm_reg_lech := { { 'Основные', 0 }, { 'Дополнительные', 9 } }
   Local mWeight := 0
   Local oldPictureTalon := '@S12'
@@ -147,20 +146,6 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
       { 'Доставлен СМП', 2 }, ;
       { 'Перевод из другой МО', 3 }, ;
       { 'Перевод внутри МО', 4 } }
-/*
-    mm1prer_b := { ;
-      { 'по медицинским показаниям   ', 1 }, ;
-      { 'НЕ по медицинским показаниям', 2 } }, ;
-    mm2prer_b := { ;
-      { 'постановка на учёт по берем.', 1 }, ;
-      { 'продолжение наблюдения      ', 0 } }, ;
-    mm3prer_b := { ; 
-      { 'отсутствие болевого синдрома', 0 }, ;
-      { 'острая боль                 ', 1 }, ;
-      { 'постоянная некупирующ. боль ', 2 }, ;
-      { 'другая постоянная боль      ', 3 }, ;
-      { 'боль неуточнённая           ', 4 } }, ;
-*/
   Private mm_prer_b := mm2prer_b()
 
   Private mTab_Number := 0
@@ -608,7 +593,6 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
     Goto ( m1vrach )
     MTAB_NOM := p2->tab_nom
     m1prvs := -ret_new_spec( p2->prvs, p2->prvs_new )
-//    mvrach := PadR( fam_i_o( p2->fio ) + ' ' + ret_tmp_prvs( m1prvs ), 36 )
     mvrach := PadR( fam_i_o( p2->fio ) + ' ' + ret_str_spec( p2->PRVS_021 ), 36 )
   Endif
   Close databases
@@ -785,7 +769,6 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         Color COLGET_MENU ;
         When ( m1USL_OK == USL_OK_HOSPITAL .and. M1F14_EKST == 0 ) .or. ( m1USL_OK == USL_OK_DAY_HOSPITAL ) ;  //  m1NAPR_MO != 0
           .or. ( m1USL_OK == USL_OK_POLYCLINIC )
-      //        reader {| x| menu_reader( x, { {| k, r, c| f_get_mo( k, r, c ) } }, A__FUNCTION, , , .f. ) } ;
       //
       @ ++j, 1 Say 'Новорожденный?' Get mnovor ;
         reader {| x| menu_reader( x, mm_danet(), A__MENUVERT, , , .f. ) } ;
@@ -878,32 +861,6 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         When m1komu == 0 ;
         Valid func_valid_polis( m1vidpolis, mspolis, mnpolis )
       //
-/*
-      ++j
-      rpp := j
-      @ j, 1 Say 'Мед.помощь: условия' Get MUSL_OK ;
-        reader {| x| menu_reader( x, tmp_V006, A__MENUVERT, , , .f. ) } ;
-        When diag_screen( 2 ) ;
-        valid {| g, o| iif( eq_any( m1usl_ok, USL_OK_HOSPITAL, USL_OK_DAY_HOSPITAL ), ;
-        ( mMOP := Space( 25 ), m1MOP := 0, SetPos( rpp, 40 ),  DispOut( 'признак', CDATACGET ) ), ;
-        ( mp_per := Space( 25 ), m1p_per := 0, SetPos( rpp, 40 ),  DispOut( 'посещение', CDATACGET )  ) ), ;
-        update_get( 'mMOP' ), update_get( 'mp_per' ), f_valid_usl_ok( g, o )  }
-      If m1usl_ok == USL_OK_POLYCLINIC
-        @ j, 40 Say 'посещение'
-        @ j, 50 Get mMOP ;
-          reader {| x| menu_reader( x, tmp_V040, A__MENUVERT, , , .f., , , , 29 ) } ;
-          When m1usl_ok == USL_OK_POLYCLINIC
-      Endif
-
-      If eq_any( m1usl_ok, USL_OK_HOSPITAL, USL_OK_DAY_HOSPITAL )
-        @ j, 40 Say 'признак'
-        @ j, 48 Get mp_per ;
-          reader {| x| menu_reader( x, mm_p_per, A__MENUVERT, , , .f. ) } ;
-          valid { | g, o | update_get( 'MF14_EKST' ), update_get( 'MF14_SKOR' ) } ;
-          When eq_any( m1usl_ok, USL_OK_HOSPITAL, USL_OK_DAY_HOSPITAL )
-      Endif
-
-*/
       If is_dop_ob_em()
         @ ++j, 3 Say 'вид объёмов специализированной медицинской помощи' Get mreg_lech ;
           reader {| x| menu_reader( x, mm_reg_lech, A__MENUVERT, , , .f. ) } ;
@@ -938,43 +895,12 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         Color COLGET_MENU
 
       //
-/*
-      @ ++j, 1 Say 'Госпитализирован' Get MF14_EKST ; 
-        reader {| x| menu_reader( x, mm_ekst(), A__MENUVERT, , , .f. ) } ;
-        valid {| g, o| f_valid_f14_ekst( g, o, m1p_per ) }
-      @ Row(), Col() + 3 Say 'Доставлен скорой помощью' Get MF14_SKOR ;
-        reader {| x| menu_reader( x, mm_danet(), A__MENUVERT, , , .f. ) } ;
-        When M1F14_EKST == 1
-*/
       @ ++j, 3 Say 'вскрытие' Get MF14_VSKR ;
         reader {| x| menu_reader( x, mm_vskrytie(), A__MENUVERT, , , .f. ) } ;
         When is_death( m1RSLT )
       @ Row(), Col() + 3 Say 'установлено расхождение диагнозов' Get MF14_RASH ;
         reader {| x| menu_reader( x, mm_danet(), A__MENUVERT, , , .f. ) } ;
         When M1F14_VSKR > 0
-      /*++j
-      if is_talon
-        if mem_st_pov == 1
-          @ j, 1 say 'Повод обращения' get mpovod ;
-              reader {|x|menu_reader(x,stm_povod(), A__MENUVERT, , , .f.)} ;
-              color COLGET_MENU
-        else
-          @ j, 1 say 'Повод обращения' get m1povod pict '9' ;
-              valid {|g| val_st_pov(g) }
-          @ row(), col() + 1 get mpovod color COLOR14 when .f.
-        endif
-        if .t.//is_travma // если в настройке для отделения - работа с травмой
-          if mem_st_trav == 1
-            @ j, 43 say 'Вид травмы' get mtravma ;
-                reader {|x|menu_reader(x,stm_travma(), A__MENUVERT, , , .f.)} ;
-                color COLGET_MENU
-          else
-            @ j, 43 say 'Вид травмы' get m1travma pict '99' ;
-                valid {|g| val_st_trav(g) }
-            @ row(), col() + 1 get mtravma color COLOR14 when .f.
-          endif
-        endif
-      endif*/
       ++j
       p_nstr_vnr := j
       p_str_vnr := 'Вес ребёнка в граммах (малая масса тела/недоношенный)   '
@@ -1132,32 +1058,12 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         Endif
         
         mm_N002 := f_define_tnm( 2, mkod_diag, mk_data )
-//        mm_N003 := f_define_tnm( 3, mkod_diag, mk_data )
-//        mm_N004 := f_define_tnm( 4, mkod_diag, mk_data )
-//        mm_N005 := f_define_tnm( 5, mkod_diag, mk_data )
 
         mDS1_T := inieditspr( A__MENUVERT, mm_DS1_T, m1DS1_T )
         mMTSTZ := inieditspr( A__MENUVERT, mm_danet(), m1MTSTZ )
         If Len( mm_N002 ) == 1
           m1STAD := mm_N002[ 1, 2 ]
         Endif
-//        If Len( mm_N003 ) == 1
-//          m1ONK_T := mm_N003[ 1, 2 ]
-//        Endif
-//        If Len( mm_N004 ) == 1
-//          m1ONK_N := mm_N004[ 1, 2 ]
-//        Endif
-//        If Len( mm_N005 ) == 1
-//          m1ONK_M := mm_N005[ 1, 2 ]
-//        Endif
-//        mSTAD  := PadR( inieditspr( A__MENUVERT, mm_N002, m1STAD ), 5 )
-//        mONK_T := PadR( inieditspr( A__MENUVERT, mm_N003, m1ONK_T ), 5 )
-//        mONK_N := PadR( inieditspr( A__MENUVERT, mm_N004, m1ONK_N ), 5 )
-//        mONK_M := PadR( inieditspr( A__MENUVERT, mm_N005, m1ONK_M ), 5 )
-//        If m1usl_ok == USL_OK_POLYCLINIC
-//          mONK_T := mONK_N := mONK_M := Space( 5 )
-//          m1ONK_T := m1ONK_N := m1ONK_M := 0
-//        Endif
         //
         // гистология
         mm_N009 := {}
@@ -1377,10 +1283,6 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
             k += 20
             fl_2_4 := fl_3_4 := .t.
             mm_USL_TIP := AClone( mm_USL_TIP_all )
-            // if m1vzros_reb > 0 .or. is_lymphoid(mkod_diag) // если ребёнок или ЗНО кроветворная или лимфоидная
-            // Del_Array(mm_USL_TIP, 5) // удалим химиолучевую
-            // Del_Array(mm_USL_TIP, 4) // удалим лучевую
-            // endif
           Endif
           If is_onko_VMP .and. mtipvmp == 1 // две услуги
             mUSL_VMP := inieditspr( A__MENUVERT, mm_USL_TIP_all, m1USL_VMP )
@@ -1483,14 +1385,6 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
             mpptr := inieditspr( A__MENUVERT, mm_danet(), m1pptr )
           Endif
         Endif
-//        mmb_diag := { ;
-//          { 'выполнено (результат получен)', 98 }, ;
-//          { 'выполнено (результат не получен)', 97 }, ;
-//          { 'выполнено (до 1 сентября 2018г.)', -1 }, ;
-//          { 'отказ', 0 }, ;
-//          { 'не показано', 7 }, ;
-//          { 'противопоказано', 8 }, ;  // }
-//          { 'не надо', 99 } }
         mB_DIAG := inieditspr( A__MENUVERT, mmb_diag(), m1B_DIAG )
       Endif
       // ////////////////////////////////////////////////////////
@@ -1766,21 +1660,6 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
     Endif
     //
     count_edit += myread(, @pos_read )
-
-    // временно =====================================================
-//    if empty( mSTAD )
-//      m1STAD := 0
-//    endif
-//    if empty( mONK_T )
-//      m1ONK_T := 0
-//    endif
-//    if empty( mONK_N )
-//      m1ONK_N := 0
-//    endif
-//    if empty( mONK_M )
-//      m1ONK_M := 0
-//    endif
-    //  =====================================================
 
     Close databases
     If num_screen == 2
@@ -2143,8 +2022,6 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
       human_->PRVS      := m1prvs
       human_->OPLATA    := 0 // уберём '2',  если отредактировали запись из реестра СП и ТК
       human_->ST_VERIFY := 0 // снова ещё не проверен
-
-//      human_->VIDPOM    := define_vidpom( human->OTD, human->kod, human->K_DATA, human_->USL_OK )
 
       If Loc_kod == 0  // при добавлении
         human_->ID_PAC    := mo_guid( 1, human_->( RecNo() ) )
@@ -2516,14 +2393,6 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
               Goto ( arr_lek[ i_lek_pr ] )
               deleterec( .t. )
             Enddo
-//            g_use( dir_server() + 'human_lek_pr', dir_server() + 'human_lek_pr', 'LEK_PR' )
-//            Do While .t.
-//              find ( Str( mkod, 7 ) )
-//              If !Found()
-//                Exit
-//              Endif
-//              deleterec( .t. )
-//            Enddo
           Endif
         Endif
       Endif
