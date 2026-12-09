@@ -58,7 +58,7 @@ function serv_xml_fns( nKey, oBrow )
         If hb_FileExists( dir_XML_FNS() + xml_file )
           mywait( 'Копирование "' + xml_file + '" в каталог "' + s + '"' )
           if ( nResult := hb_vfCopyFile( dir_XML_FNS() + xml_file, s + xml_file ) ) == 0  // скопировано без ошибок
-            xml->( g_rlock( forever ) )
+            xml->( g_rlock( 'forever' ) )
             xml->DATE_OUT := sys_date
             If xml->NUMB_OUT < 99
               xml->NUMB_OUT++
@@ -178,12 +178,12 @@ Function view_xml_fns()
   Endif
   Return PadR( s, 10 )
   
-  // 25.08.24
+  // 08.12.26
 Function reestr_xml_fns()
 
 //  Local buf := SaveScreen()
   local prefix := 'UT_SVOPLMEDUSL', nameFileXML := ''
-  local org := hb_main_curorg
+  local org := hb_main_curorg()
 
   _fns_nastr( 1 )
 
@@ -223,14 +223,14 @@ function name_file_fns_xml( org, dt, num, id_pol, id_end )
 
   return nameXML
 
-// 14.01.25
+// 08.12.26
 function createXMLtoFNS()
 
   local aPlat := Array( 2, 17 )
   local oXmlDoc, oXmlNode, oXmlNodeDoc
   local oPAC, oUch, oDoc, oPodp, oRash, oSved
   local mYear, curPreds := ''
-  local org := hb_main_curorg
+  local org := hb_main_curorg()
   local ver := '5.01'
   local nameFileXML
   local xml_created := .f., kolSpravka := 0, arr_spravka := {}
@@ -350,7 +350,7 @@ function createXMLtoFNS()
         fill_pole_spravok( 'fns', arr_spravka, xml_fns->kod )
 
         G_Use( dir_server() + 'reg_fns_nastr', , 'NASTR_FNS' )
-        G_RLock( forever )
+        G_RLock( 'forever' )
         NASTR_FNS->N_FILE_UP := fns_N_SPR_FILE
         nastr_fns->( dbCloseArea() )
         totalFile++
@@ -440,7 +440,7 @@ function createXMLtoFNS()
     fill_pole_spravok( 'fns', arr_spravka, xml_fns->kod )
 
     G_Use( dir_server() + 'reg_fns_nastr', , 'NASTR_FNS' )
-    G_RLock( forever )
+    G_RLock( 'forever' )
     NASTR_FNS->N_FILE_UP := fns_N_SPR_FILE
     nastr_fns->( dbCloseArea() )
     totalFile++

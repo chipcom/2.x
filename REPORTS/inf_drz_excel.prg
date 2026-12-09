@@ -6,7 +6,7 @@
 
 Static lcount_uch  := 1
 
-// 16.05.26 Итоги за период времени по диспансеризации репродуктивного здоровья МИАЦ
+// 08.12.26 Итоги за период времени по диспансеризации репродуктивного здоровья МИАЦ
 Function inf_drz_excel( file_name, arr_m, arr, arr_1, tcount_uch, mas_rez_w, mas_rez_M  )
 
   Local workbook, worksheet, ws2511, ws2517, wsFemale, wsMan
@@ -18,13 +18,11 @@ Function inf_drz_excel( file_name, arr_m, arr, arr_1, tcount_uch, mas_rez_w, mas
   Local cell_formula_2517
   Local tmpFormat, form_text_add, form_text_add1, form_text_add2, text_italic
 
-  Local currentOrg := hb_main_curOrg
-
-  Local strMO   // := hb_StrToUTF8( hb_main_curOrg:name_tfoms() )
+  Local strMO
   Local arr_plan
   Local i
 
-  strMO := hb_StrToUTF8( currentOrg:name_tfoms() )
+  strMO := hb_StrToUTF8( hb_main_curOrg():name_tfoms() )
 //  arr_plan := get_plan_drz( Year( arr_m[ 6 ] ), glob_mo()[ _MO_KOD_FFOMS ] )
   arr_plan := get_plans_KZVO( Year( arr_m[ 6 ] ), glob_mo()[ _MO_KOD_FFOMS ] )
   //

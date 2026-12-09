@@ -5,7 +5,7 @@
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
 
-// 01.12.26
+// 08.12.26
 Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
 
   Local oZAP
@@ -343,7 +343,8 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
       Endif
       mo_add_xml_stroke( oSL, 'DET', iif( human->VZROS_REB == 0, '0', '1' ) )
       If human_->USL_OK == USL_OK_POLYCLINIC
-        If ( s := get_idpc_from_v025_by_number( human_->povod ) ) == ''
+//        If ( s := get_idpc_from_v025_by_number( human_->povod ) ) == ''
+        If ( s := AllTrim( human_->p_cel ) ) == ''
           s := '2.6'
         Endif
         If lTypeLUOnkoDisp
@@ -438,7 +439,8 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
           // mo_add_xml_stroke( oSL, 'C_ZAB', '2' ) //
           mo_add_xml_stroke( oSL, 'C_ZAB', '3' ) // согласно разговора с Антоновой 23.10.24
         Else
-          If human_->USL_OK == USL_OK_POLYCLINIC .and. human_->povod == 4 // если P_CEL=1.3
+//          If human_->USL_OK == USL_OK_POLYCLINIC .and. human_->povod == 4 // если P_CEL=1.3
+          If human_->USL_OK == USL_OK_POLYCLINIC .and. AllTrim( human_->p_cel ) == '1.3' // если P_CEL=1.3
             // mo_add_xml_stroke( oSL, 'C_ZAB', '2' ) // При диспансерном наблюдении характер заболевания не может быть <Острое>
             mo_add_xml_stroke( oSL, 'C_ZAB', '3' ) // согласно разговора с Антоновой 23.10.24
           Else
@@ -649,7 +651,8 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
             .and. ( Lower( AllTrim( human_2->PC3 ) ) != 'stt5' )
         Elseif ( human_->USL_OK == USL_OK_POLYCLINIC ) .and. ( human->k_data >= 0d20220401 )
           flLekPreparat := ( human_->PROFIL != 158 ) .and. ( human_->VIDPOM != 32 ) ;
-            .and. ( get_idpc_from_v025_by_number( human_->povod ) == '3.0' )
+            .and. ( AllTrim( human_->p_cel ) == '3.0' )
+//            .and. ( get_idpc_from_v025_by_number( human_->povod ) == '3.0' )
         Endif
       Endif
 
@@ -700,7 +703,7 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
           j := iif( human->RAB_NERAB == 0, 21, 11 )
         Endif
         ( 'kart' )->( dbGoto( human->kod_k ) )  // для участников СВО
-        If kart->pn1 == 30 .and. eq_any( hb_main_curOrg:Kod_Tfoms, '101201', '451001', '391002' )
+        If kart->pn1 == 30 .and. eq_any( hb_main_curOrg():Kod_Tfoms, '101201', '451001', '391002' )
           j := 30
         Endif
         sCOMENTSL := lstr( j )

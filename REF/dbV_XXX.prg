@@ -855,6 +855,7 @@ Function getv025()
   Endif
   Return _arr
 
+/*
 Function get_idpc_from_v025_by_number( num )
 
   Local tableV025 := getv025()
@@ -868,6 +869,7 @@ Function get_idpc_from_v025_by_number( num )
     Endif
   Next
   Return retIDPC
+*/
 
 // 16.07.26
 Function get_npc_from_v025_by_idpc( idpc )

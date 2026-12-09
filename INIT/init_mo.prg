@@ -1,6 +1,7 @@
 #include 'common.ch'
 #include 'function.ch'
 #include 'chip_mo.ch'
+#include 'chip_color.ch'
 
 // 10.10.26 инициализация массива МО, запрос кода МО (при необходимости)
 Function init_mo()
@@ -42,24 +43,22 @@ Function init_mo()
     Endif
   Endif
   If Empty( cCode )
-    If ( cCode := input_value( 18, 2, 20, 77, color1, ;
+    If ( cCode := input_value( 18, 2, 20, 77, COLOR1, ;
         'Введите код МО или обособленного подразделения, присвоенный ТФОМС', ;
         Space( 6 ), '999999' ) ) != Nil .and. !Empty( cCode )
       If ( i := AScan( glob_arr_mo(), {| x| x[ _MO_KOD_TFOMS ] == cCode } ) ) > 0
-//        glob_mo := glob_mo( glob_arr_mo()[ i ] )
         glob_mo( glob_mo( glob_arr_mo()[ i ] ) )
         If hb_FileExists( dir_server() + 'organiz' + sdbf() )
           g_use( dir_server() + 'organiz', , 'ORG' )
           If LastRec() == 0
             addrecn()
           Else
-            g_rlock( forever )
+            g_rlock( 'forever' )
           Endif
           org->kod_tfoms := glob_mo()[ _MO_KOD_TFOMS ]
           org->name_tfoms := glob_mo()[ _MO_SHORT_NAME ]
           org->uroven := get_uroven()
         Endif
-        Close databases
         dbCloseAll()
       Else
         fl := func_error( 'Работа невозможна - введённый код МО "' + cCode + '" неверен.' )
@@ -75,3 +74,14 @@ Function init_mo()
     app_finish()
   Endif
   Return main_up_screen()
+
+// 08.12.26
+function hb_main_curOrg( param )
+
+  static main_org
+
+  if HB_ISNIL( main_org ) .or. ! HB_ISNIL( param )
+    main_org := param
+  endif
+
+  return main_org

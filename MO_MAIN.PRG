@@ -26,7 +26,7 @@ Dynamic f1forma_792_MIAC
 Dynamic monitoring_vid_pom
 Dynamic b_25_perinat_2
 
-// 14.10.26
+// 08.12.26
 Procedure Main( ... )
 
   Local r, s, is_create := .f., is_copy := .f., is_index := .f.
@@ -79,7 +79,7 @@ Procedure Main( ... )
 
   Public chm_help_code := 0
   // объект организация с которой работаем
-  Public hb_main_curOrg
+//  Public hb_main_curOrg
 
   // перенес из index_work_dir
   Public is_otd_dep := .f., glob_otd_dep := 0, mm_otd_dep := {}
@@ -146,7 +146,8 @@ Procedure Main( ... )
 
 //  initpzarray()
 
-  hb_main_curOrg := torganizationdb():getorganization()
+//  hb_main_curOrg := torganizationdb():getorganization()
+  hb_main_curOrg( torganizationdb():getorganization() )
 
   If ! currentuser():isadmin()
     verify_fio_polzovat := .f.

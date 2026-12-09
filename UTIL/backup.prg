@@ -73,7 +73,7 @@ function errorFileToFTP()
   create_zip_to_ftp( zip_file, ar, 'Error' )
   return nil
 
-// 25.03.24 создание zip-файла и отправка на FTP сервер
+// 08.12.26 создание zip-файла и отправка на FTP сервер
 function create_zip_to_ftp( name, ar, strPath )
 
   local nLen, aGauge, lCompress, fl := .f., zip_file
@@ -82,7 +82,7 @@ function create_zip_to_ftp( name, ar, strPath )
   // создадим файл с названием медицинской организации
   name_file := cur_dir() + 'Название_МО.txt'
   ft := tfiletext():new( name_file, , , , )
-  ft:add_string( hb_main_curOrg:Name_Tfoms )
+  ft:add_string( hb_main_curOrg():Name_Tfoms )
   ft := nil
   AAdd( ar, name_file )
   zip_file := cur_dir() + name + Lower( szip() )
