@@ -4,7 +4,7 @@
 #include 'chip_mo.ch'
 #include 'chip_color.ch'
 
-// 02.12.26 добавление или редактирование случая (листа учета)
+// 09.12.26 добавление или редактирование случая (листа учета)
 Function oms_sluch_main( Loc_kod, kod_kartotek )
   // Loc_kod - код по БД human.dbf (если =0 - добавление листа учета)
   // kod_kartotek - код по БД kartotek.dbf (если =0 - добавление в картотеку)
@@ -29,7 +29,8 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
   Local i_n012, aN012_DS := getds_n012(), ar_N012 := {}
   Local i_n010, aN010 := loadn010(), i_n011, aN011 := loadn011()
   local diag_onko_replace
-  local s
+  local s, kg
+  Local sLoc_kod, sMkod     // для поиска в индексных файлах
 
   Default st_N_DATA To Date(), st_K_DATA To Date()
   Default Loc_kod To 0, kod_kartotek To 0
@@ -45,6 +46,9 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
       Return oms_sluch_dializ( 2, Loc_kod, kod_kartotek )
     Endif
   Endif
+
+  sLoc_kod := Str( Loc_kod, 7 )     // для поиска в индексных файлах
+
   // Определить окно k*80 символов
   kscr1 := iif( is_MO_VMP, 30, 26 )
   If is_dop_ob_em()
@@ -271,11 +275,11 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
   Set Relation To RecNo() into HUMAN_, To RecNo() into HUMAN_2
   If mkod_k > 0
     r_use( dir_server() + 'kartote2', , 'KART2' )
-    Goto ( mkod_k )
+    kart2->( dbGoto( mkod_k ) )   //  Goto ( mkod_k )
     r_use( dir_server() + 'kartote_', , 'KART_' )
-    Goto ( mkod_k )
+    kart_->( dbGoto( mkod_k ) )   //  Goto ( mkod_k )
     r_use( dir_server() + 'kartotek', , 'KART' )
-    Goto ( mkod_k )
+    kart->( dbGoto( mkod_k ) )    //  Goto ( mkod_k )
     M1FIO       := 1
     mfio        := kart->fio
     mpol        := kart->pol
@@ -313,7 +317,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
 
     if Empty( st_PROFIL_M )
       r_use( dir_server() + 'mo_otd', , 'OTD' )
-      Goto ( m1otd )
+      otd->( dbGoto( m1otd ) )     //  Goto ( m1otd )
       m1PROFIL_M := otd->PROFIL_M
       otd->( dbCloseArea() )
     endif
@@ -328,7 +332,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
   Endif
   If Loc_kod > 0
     Select HUMAN
-    Goto ( Loc_kod )
+    human->( dbGoto( Loc_kod ) )     //  Goto ( Loc_kod )
     M1LPU       := human->LPU
     M1OTD       := human->OTD
     M1FIO       := 1
@@ -439,8 +443,8 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
     If eq_any( m1usl_ok, USL_OK_HOSPITAL, USL_OK_DAY_HOSPITAL ) .and. is_task( X_PPOKOJ ) ;
         .and. !Empty( mUCH_DOC ) .and. mem_e_istbol == 1
       r_use( dir_server() + 'mo_pp', dir_server() + 'mo_pp_h',  'PP' )
-      find ( Str( Loc_kod, 7 ) )
-      If Found()
+      pp->( dbSeek( sLoc_kod ) )    //  find ( Str( Loc_kod, 7 ) )
+      If pp->( Found() )
         when_uch_doc := .f.  // нельзя изменять номер истории болезни
       Endif
     Endif
@@ -454,16 +458,16 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
       mnapr_onk := 'Количество направлений - ' + lstr( count_napr )
 
       r_use( dir_server() + 'mo_onkco', dir_server() + 'mo_onkco',  'CO' )
-      find ( Str( Loc_kod, 7 ) )
-      If Found()
+      co->( dbSeek( sLoc_kod ) )      //  find ( Str( Loc_kod, 7 ) )
+      If co->( Found() )
         m1PR_CONS := co->pr_cons
         mDT_CONS := co->dt_cons
       Endif
     Endif
     If is_oncology == 2 // онкология
       r_use( dir_server() + 'mo_onksl', dir_server() + 'mo_onksl',  'SL' )
-      find ( Str( Loc_kod, 7 ) )
-      If Found()
+      sl->( dbSeek( sLoc_kod ) )      //  find ( Str( Loc_kod, 7 ) )
+      If sl->( Found() )
         old_oncology := .t.
         m1DS1_T := sl->DS1_T
         m1STAD := sl->STAD
@@ -491,12 +495,12 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
       i := j := 0
       Use ( cur_dir() + 'tmp_onkdi' ) New Alias TDIAG
       r_use( dir_server() + 'mo_onkdi', dir_server() + 'mo_onkdi',  'DIAG' ) // Диагностический блок
-      find ( Str( Loc_kod, 7 ) )
-      Do While diag->kod == Loc_kod .and. !Eof()
+      diag->( dbSeek( sLoc_kod ) )        //  find ( Str( Loc_kod, 7 ) )
+      Do While diag->kod == Loc_kod .and. !diag->( Eof() )
         old_oncology := .t.
         mDIAG_DATE := diag->DIAG_DATE
         Select TDIAG
-        Append Blank
+        tdiag->( dbAppend() )     //  Append Blank
         tdiag->DIAG_DATE := diag->DIAG_DATE
         tdiag->DIAG_TIP  := diag->DIAG_TIP
         tdiag->DIAG_CODE := diag->DIAG_CODE
@@ -516,28 +520,28 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
           Endif
         Endif
         Select DIAG
-        Skip
+        diag->( dbSkip() )    //  Skip
       Enddo
       Use ( cur_dir() + 'tmp_onkpr' ) New Alias TPR
       r_use( dir_server() + 'mo_onkpr', dir_server() + 'mo_onkpr',  'PR' ) // Сведения об имеющихся противопоказаниях
-      find ( Str( Loc_kod, 7 ) )
-      Do While pr->kod == Loc_kod .and. !Eof()
+      pr->( dbSeek( sLoc_kod ) )      //  find ( Str( Loc_kod, 7 ) )
+      Do While pr->kod == Loc_kod .and. !pr->( Eof() )
         If Between( pr->PROT, 1, 6 )
           old_oncology := .t.
           Select TPR
-          Append Blank
+          tpr->( dbAppend() )     //  Append Blank
           tpr->PROT := pr->PROT
           tpr->D_PROT := pr->D_PROT
         Endif
         Select PR
-        Skip
+        pr->( dbSkip() )      //  Skip
       Enddo
       Use ( cur_dir() + 'tmp_onkus' ) New Alias TMPOU
       r_use( dir_server() + 'mo_onkus', dir_server() + 'mo_onkus',  'OU' ) // Сведения о проведённых лечениях
-      find ( Str( Loc_kod, 7 ) )
-      Do While ou->kod == Loc_kod .and. !Eof()
+      ou->( dbSeek( sLoc_kod ) )      //  find ( Str( Loc_kod, 7 ) )
+      Do While ou->kod == Loc_kod .and. !ou->( Eof() )
         Select TMPOU
-        Append Blank
+        tmpou->( dbAppend() )     //  Append Blank
         tmpou->USL_TIP   := ou->USL_TIP
         tmpou->HIR_TIP   := ou->HIR_TIP
         tmpou->LEK_TIP_L := ou->LEK_TIP_L
@@ -546,23 +550,23 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         tmpou->SOD       := iif( eq_any( ou->USL_TIP, 3, 4 ), sl->sod, 0 )
         tmpou->PPTR      := iif( eq_any( ou->USL_TIP, 2, 4 ), ou->PPTR, 0 )
         Select OU
-        Skip
+        ou->( dbSkip() )    //  Skip
       Enddo
       Select TMPOU
-      If LastRec() == 0
-        Append Blank
+      If tmpou->( LastRec() ) == 0
+        tmpou->( dbAppend() )     //  Append Blank
       Endif
       Use ( cur_dir() + 'tmp_onkle' ) New Alias TMPLE
       r_use( dir_server() + 'mo_onkle', dir_server() + 'mo_onkle',  'LE' ) // Сведения о применённых лекарственных препаратах
-      find ( Str( Loc_kod, 7 ) )
-      Do While le->kod == Loc_kod .and. !Eof()
+      le->( dbSeek( sLoc_kod ) )      //  find ( Str( Loc_kod, 7 ) )
+      Do While le->kod == Loc_kod .and. !le->( Eof() )
         Select TMPLE
-        Append Blank
+        tmple->( dbAppend() )     //  Append Blank
         tmple->REGNUM   := le->REGNUM
         tmple->CODE_SH  := le->CODE_SH
         tmple->DATE_INJ := le->DATE_INJ
         Select LE
-        Skip
+        le->( dbSkip() )      //  Skip
       Enddo
     Endif
   Endif
@@ -572,7 +576,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
   Endif
   If Loc_kod == 0
     r_use( dir_server() + 'mo_otd', , 'OTD' )
-    Goto ( m1otd )
+    otd->( dbGoto( m1otd ) )    //  Goto ( m1otd )
     m1USL_OK := otd->IDUMP
     If Empty( m1PROFIL )
       m1PROFIL := otd->PROFIL
@@ -585,17 +589,17 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
     Endif
   Endif
   r_use( dir_server() + 'mo_uch', , 'UCH' )
-  Goto ( m1lpu )
+  uch->( dbGoto( m1lpu ) )     //  Goto ( m1lpu )
   is_talon := .t. // (uch->IS_TALON == 1)
   mlpu := RTrim( uch->name )
   If m1vrach > 0
     r_use( dir_server() + 'mo_pers', , 'P2' )
-    Goto ( m1vrach )
+    p2->( dbGoto( m1vrach ) )    //  Goto ( m1vrach )
     MTAB_NOM := p2->tab_nom
     m1prvs := -ret_new_spec( p2->prvs, p2->prvs_new )
     mvrach := PadR( fam_i_o( p2->fio ) + ' ' + ret_str_spec( p2->PRVS_021 ), 36 )
   Endif
-  Close databases
+  dbCloseAll()
   MFIO_KART := SubStr( _f_fio_kart(), 1, 35 )
   mvzros_reb := inieditspr( A__MENUVERT, menu_vzros(), m1vzros_reb )
   If Empty( m1USL_OK )
@@ -1013,8 +1017,8 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         If Loc_kod > 0 // редактирование
           r_use( dir_server() + 'uslugi', , 'USL' )
           r_use_base( 'human_u' )
-          find ( Str( Loc_kod, 7 ) )
-          Do While hu->kod == Loc_kod .and. !Eof()
+          hu->( dbSeek( sLoc_kod ) )      //  find ( Str( Loc_kod, 7 ) )
+          Do While hu->kod == Loc_kod .and. !hu->( Eof() )
             usl->( dbGoto( hu->u_kod ) )
             If Empty( lshifr := opr_shifr_tfoms( usl->shifr1, usl->kod, mk_data ) )
               lshifr := usl->shifr
@@ -1025,7 +1029,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
               Exit
             Endif
             Select HU
-            Skip
+            hu->( dbSkip() )      //  Skip
           Enddo
         Endif
         For i := 1 To 6
@@ -1033,11 +1037,11 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
           &( 'mdprot' + lstr( i ) ) := CToD( '' )
         Next
         Use ( cur_dir() + 'tmp_onkpr' ) New Alias TPR
-        Go Top
-        Do While !Eof()
+        tpr->( dbGoTop() )    //  Go Top
+        Do While !tpr->( Eof() )
           &( 'm1prot' + lstr( tpr->prot ) ) := 1
           &( 'mdprot' + lstr( tpr->prot ) ) := tpr->d_prot
-          Skip
+          tpr->( dbSkip() )     //  Skip
         Enddo
         For i := 1 To 6
           &( 'mprot' + lstr( i ) ) := inieditspr( A__MENUVERT, mm_danet(), &( 'm1prot' + lstr( i ) ) )
@@ -1145,8 +1149,8 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         is_onko_VMP := .f. ; musl1vmp := musl2vmp := mtipvmp := 0
         if eq_any( m1usl_ok, USL_OK_HOSPITAL, USL_OK_DAY_HOSPITAL ) .and. m1vmp == 1 .and. m1metvmp > 0
           r_use( dir_exe() + '_mo_ovmp', cur_dir() + '_mo_ovmp',  'OVMP' )
-          find ( Str( m1metvmp, 3 ) ) // номер метода ВМП
-          If Found()
+          ovmp->( dbSeek( Str( m1metvmp, 3 ) ) )      //  find ( Str( m1metvmp, 3 ) ) // номер метода ВМП
+          If ovmp->( Found() )
             is_onko_VMP := .t.
             musl1vmp := ovmp->usl1  // 1-я услуга
             musl2vmp := ovmp->usl2  // 2-я услуга
@@ -1206,9 +1210,9 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         lstr_vmpptr := ret_str_onc( 6, 2 )
         Use ( cur_dir() + 'tmp_onkus' ) New Alias TMPOU
         Index On Str( FIELD->usl_tip, 1 ) to ( cur_dir() + 'tmp_onkus' )
-        Go Top
-        If LastRec() == 0
-          Append Blank
+        tmp_onkus->( dbGoTop() )      //  Go Top
+        If tmpou->( LastRec() ) == 0
+          tmp_onkus->( dbAppend() )     //  Append Blank
         Endif
         m1USL_TIP := tmpou->USL_TIP
         is_gisto := .f.
@@ -1287,11 +1291,11 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
           If is_onko_VMP .and. mtipvmp == 1 // две услуги
             mUSL_VMP := inieditspr( A__MENUVERT, mm_USL_TIP_all, m1USL_VMP )
             Select TMPOU
-            find ( Str( m1usl_vmp, 1 ) )
+            tmpou->( dbSeek( Str( m1usl_vmp, 1 ) ) )     //  find ( Str( m1usl_vmp, 1 ) )
             If m1usl_vmp == 2
-              m1usl_vmp1 := iif( Found(),  tmpou->LEK_TIP_V, 0 )
+              m1usl_vmp1 := iif( tmpou->( Found() ),  tmpou->LEK_TIP_V, 0 )
               mm_usl_vmp1 := mm_N016
-              m1usl_vmp2 := iif( Found(),  tmpou->LEK_TIP_L, 0 )
+              m1usl_vmp2 := iif( tmpou->( Found() ),  tmpou->LEK_TIP_L, 0 )
               mm_usl_vmp2 := mm_N015
               lstr_vmp2 := 'Линия терапии'
               musl_vmp2 := inieditspr( A__MENUVERT, mm_usl_vmp2, m1usl_vmp2 )
@@ -1309,15 +1313,14 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
                 mcrit := inieditspr( A__MENUVERT, mm_shema_usl, m1crit )
               Endif
               lstr_vmplek := ret_str_onc( 8, 1 )
-              // mlek := m1lek := init_lek_pr(m1usl_vmp, m1crit)
               mlek := m1lek := init_lek_pr()
               lstr_vmpptr := ret_str_onc( 9, 1 )
               m1pptr := tmpou->pptr
               mpptr := inieditspr( A__MENUVERT, mm_danet(), m1pptr )
             Elseif m1usl_vmp == 3
-              m1usl_vmp1 := iif( Found(),  tmpou->LUCH_TIP, 0 )
+              m1usl_vmp1 := iif( tmpou->( Found() ),  tmpou->LUCH_TIP, 0 )
               mm_usl_vmp1 := mm_N017
-              mvsod_vmp := iif( Found(),  tmpou->sod, 0 )
+              mvsod_vmp := iif( tmpou->( Found() ),  tmpou->sod, 0 )
               lstr_vmpsod := ret_str_onc( 1, 1 )
               msod_vmp := PadR( AllTrim( str_0( mvsod_vmp, 6, 2 ) ), 6 )
               lstr_vmpfr  := ret_str_onc( 2, 1 )
@@ -1329,9 +1332,9 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         //
         mUSL_TIP := inieditspr( A__MENUVERT, mm_USL_TIP, m1USL_TIP )
         Select TMPOU
-        find ( Str( m1usl_tip, 1 ) )
-        If !Found()
-          Go Top
+        tmpou->( dbSeek( Str( m1usl_tip, 1 ) ) )     //  find ( Str( m1usl_tip, 1 ) )
+        If !tmpou->( Found() )
+          tmpou->( dbGoTop() )    //  Go Top
         Endif
         If m1usl_tip == 1
           m1usl_tip1 := tmpou->HIR_TIP
@@ -1661,7 +1664,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
     //
     count_edit += myread(, @pos_read )
 
-    Close databases
+    dbCloseAll()
     If num_screen == 2
       Set Key K_F5 To
       If !( emptyany( mNAPR_DATE, m1NAPR_V ) .and. count_napr == 0 )
@@ -1675,7 +1678,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         If eq_any( m1B_DIAG, 97, 98 ) // гистология:98-сделана, 97-нет результата
 
           if m1DS1_T == 5 .and. Len( mm_N009 ) == 0 .and. Len( mm_N012 ) == 0
-            Append Blank
+            tdiag->( dbAppend() )       //  Append Blank
             tdiag->DIAG_DATE := mDIAG_DATE
             tdiag->DIAG_TIP := 1 // 1 - гистологический признак
             tdiag->DIAG_CODE := 0
@@ -1685,7 +1688,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
           
           If Len( mm_N009 ) > 0
             For i := 1 To Min( 2, Len( mm_N009 ) )
-              Append Blank
+              tdiag->( dbAppend() )     //  Append Blank
               tdiag->DIAG_DATE := mDIAG_DATE
               tdiag->DIAG_TIP := 1 // 1 - гистологический признак
               tdiag->DIAG_CODE := mm_N009[ i, 2 ]
@@ -1700,7 +1703,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
           Endif
           If Len( mm_N012 ) > 0
             For i := 1 To Min( 5, Len( mm_N012 ) )
-              Append Blank
+              tdiag->( dbAppend() )     //  Append Blank
               tdiag->DIAG_DATE := mDIAG_DATE
               tdiag->DIAG_TIP := 2 // 2 - маркёр (ИГХ)
               tdiag->DIAG_CODE := mm_N012[ i, 2 ]
@@ -1718,20 +1721,20 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         Zap
         For i := 1 To 6
           If !emptyany( &( 'm1prot' + lstr( i ) ), &( 'mdprot' + lstr( i ) ) )
-            Append Blank
+            tpr->( dbAppend() )     //  Append Blank
             tpr->prot := i
             tpr->d_prot := &( 'mdprot' + lstr( i ) )
           Endif
         Next i
         If eq_any( m1B_DIAG, 0, 7, 8 ) // гистология:0-отказ, 7-не показано, 8-противопоказано
-          Append Blank
+          tpr->( dbAppend() )     //  Append Blank
           tpr->prot := m1B_DIAG
           tpr->d_prot := mn_data
         Endif
         Use ( cur_dir() + 'tmp_onkus' ) New Alias TMPOU
-        Go Top
-        If LastRec() == 0
-          Append Blank
+        tmpou->( dbGoTop() )    //  Go Top
+        If tmpou->( LastRec() ) == 0
+          tmpou->( dbAppend() ) //  Append Blank
         Endif
         tmpou->USL_TIP := m1USL_TIP
         tmpou->HIR_TIP := iif( m1usl_tip == 1, m1usl_tip1, 0 )
@@ -1749,10 +1752,10 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
           tmpou->sod := 0
         Endif
         If is_onko_VMP .and. mtipvmp == 1 // две услуги
-          If LastRec() == 1
-            Append Blank
+          If tmpou->( LastRec() ) == 1
+            tmpou->( dbAppend() )   //  Append Blank
           Endif
-          Goto ( 2 )
+          tmpou->( dbGoto( 2 ) )    //  Goto ( 2 )
           tmpou->USL_TIP := m1USL_VMP
           tmpou->HIR_TIP := iif( m1usl_vmp == 1, m1usl_vmp1, 0 )
           tmpou->LEK_TIP_V := iif( m1usl_vmp == 2, m1usl_vmp1, 0 )
@@ -1769,14 +1772,14 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
             tmpou->sod := 0
           Endif
         Else
-          For i := 2 To LastRec()
-            Goto ( i )
-            Delete
+          For i := 2 To tmpou->( LastRec() )
+            tmpou->( dbGoto( i ) )    //  Goto ( i )
+            tmpou->( dbDelete() )     //  Delete
           Next
           Pack
         Endif
       Endif
-      Close databases
+      dbCloseAll()
     Else
       If is_talon
         Set Key K_F10 To
@@ -1888,7 +1891,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
       make_diagp( 2 )  // сделать 'пятизначные' диагнозы
       use_base( 'human' )
       If Loc_kod > 0
-        find ( Str( Loc_kod, 7 ) )
+        human->( dbseek( sLoc_kod ) )     //  find ( Str( Loc_kod, 7 ) )
         mkod := Loc_kod
         g_rlock( forever )
       Else
@@ -1896,18 +1899,21 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         mkod := RecNo()
         Replace human->kod With mkod
       Endif
+
+      sMkod := Str( mkod, 7 )     // для поиска в индексных файлах
+
       Select HUMAN_
       Do While human_->( LastRec() ) < mkod
-        Append Blank
+        human_->( dbAppend() )    //  Append Blank
       Enddo
-      Goto ( mkod )
+      human_->( dbGoto( mkod ) )  //  Goto ( mkod )
       g_rlock( forever )
       //
       Select HUMAN_2
       Do While human_2->( LastRec() ) < mkod
-        Append Blank
+        human_2->( dbAppend() )   //  Append Blank
       Enddo
-      Goto ( mkod )
+      human_2->( dbGoto( mkod ) ) //  Goto ( mkod )
       g_rlock( forever )
       //
       If IsBit( mem_oms_pole, 1 )  // 'сроки лечения', ;  1
@@ -2071,16 +2077,16 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         If old_oncology // но была в листе учёта
           g_use( dir_server() + 'mo_onkna', dir_server() + 'mo_onkna',  'NAPR' ) // онконаправления
           Do While .t.
-            find ( Str( mkod, 7 ) )
-            If !Found()
+            napr->( dbSeek( sMkod ) )      //  find ( Str( mkod, 7 ) )
+            If ! napr->( Found() )
               Exit
             Endif
             deleterec( .t. )
           Enddo
           g_use( dir_server() + 'mo_onkco', dir_server() + 'mo_onkco',  'CO' )
           Do While .t.
-            find ( Str( mkod, 7 ) )
-            If !Found()
+            co->( dbseek( sMkod ) )      //  find ( Str( mkod, 7 ) )
+            If !co->( Found() )
               Exit
             Endif
             deleterec( .t. )
@@ -2091,40 +2097,40 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         If old_oncology // но была онкология в листе учёта
           g_use( dir_server() + 'mo_onksl', dir_server() + 'mo_onksl',  'SL' )
           Do While .t.
-            find ( Str( mkod, 7 ) )
-            If !Found()
+            sl->( dbSeek( sMkod ) )    //  find ( Str( mkod, 7 ) )
+            If !sl->( Found() )
               Exit
             Endif
             deleterec( .t. )
           Enddo
           g_use( dir_server() + 'mo_onkdi', dir_server() + 'mo_onkdi',  'DI' )
           Do While .t.
-            find ( Str( mkod, 7 ) )
-            If !Found()
+            di->( dbSeek( sMkod ) )      //  find ( Str( mkod, 7 ) )
+            If !di->( Found() )
               Exit
             Endif
             deleterec( .t. )
           Enddo
           g_use( dir_server() + 'mo_onkpr', dir_server() + 'mo_onkpr',  'PR' )
           Do While .t.
-            find ( Str( mkod, 7 ) )
-            If !Found()
+            pr->( dbSeek( sMkod ) )      //  find ( Str( mkod, 7 ) )
+            If !pr->( Found() )
               Exit
             Endif
             deleterec( .t. )
           Enddo
           g_use( dir_server() + 'mo_onkus', dir_server() + 'mo_onkus',  'US' )
           Do While .t.
-            find ( Str( mkod, 7 ) )
-            If !Found()
+            us->( dbSeek( sMkod ) )      //  find ( Str( mkod, 7 ) )
+            If !us->( Found() )
               Exit
             Endif
             deleterec( .t. )
           Enddo
           g_use( dir_server() + 'mo_onkle', dir_server() + 'mo_onkle',  'LE' )
           Do While .t.
-            find ( Str( mkod, 7 ) )
-            If !Found()
+            le->( dbSeek( sMkod ) )      //  find ( Str( mkod, 7 ) )
+            If !le->( Found() )
               Exit
             Endif
             deleterec( .t. )
@@ -2132,8 +2138,8 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
           if mk_data >= 0d20250101
             g_use( dir_server() + 'human_lek_pr', dir_server() + 'human_lek_pr', 'LEK_PR' )
             Do While .t.
-              find ( Str( mkod, 7 ) )
-              If !Found()
+              lek_pr->( dbSeek( sMkod ) )      //  find ( Str( mkod, 7 ) )
+              If !lek_pr->( Found() )
                 Exit
               Endif
               deleterec( .t. )
@@ -2145,8 +2151,8 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         save_mo_onkna( mkod, _NPR_LECH )
         //
         g_use( dir_server() + 'mo_onkco', dir_server() + 'mo_onkco',  'CO' )
-        find ( Str( mkod, 7 ) )
-        If Found()
+        co->( dbSeek( sMkod ) )    //  find ( Str( mkod, 7 ) )
+        If co->( Found() )
           g_rlock( forever )
         Else
           addrec( 7 )
@@ -2157,8 +2163,8 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         //
         If is_oncology == 2 // онкология
           g_use( dir_server() + 'mo_onksl', dir_server() + 'mo_onksl',  'SL' )
-          find ( Str( mkod, 7 ) )
-          If Found()
+          sl->( dbSeek( sMkod ) )      //  find ( Str( mkod, 7 ) )
+          If sl->( Found() )
             g_rlock( forever )
           Else
             addrec( 7 )
@@ -2210,21 +2216,21 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
           //
           arr := {}
           g_use( dir_server() + 'mo_onkdi', dir_server() + 'mo_onkdi',  'DIAG' ) // Диагностический блок
-          find ( Str( mkod, 7 ) )
-          Do While diag->kod == mkod .and. !Eof()
+          diag->( dbSeek( sMkod ) )        //  find ( Str( mkod, 7 ) )
+          Do While diag->kod == mkod .and. !diag->( Eof() )
             AAdd( arr, RecNo() )
-            Skip
+            diag->( dbSkip() )    //  Skip
           Enddo
           i := 0
           Use ( cur_dir() + 'tmp_onkdi' ) New Alias TDIAG
-          Go Top
-          Do While !Eof()
+          tdiag->( dbGoTop() )    //  Go Top
+          Do While !tdiag->( Eof() )
             Select DIAG
             If++i > Len( arr )
               addrec( 7 )
               diag->kod := mkod
             Else
-              Goto ( arr[ i ] )
+              diag->( dbGoto( arr[ i ] ) )    //  Goto ( arr[ i ] )
               g_rlock( forever )
             Endif
             diag->DIAG_DATE := tdiag->DIAG_DATE
@@ -2233,7 +2239,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
             diag->DIAG_RSLT := tdiag->DIAG_RSLT
             diag->REC_RSLT  := tdiag->REC_RSLT
             Select TDIAG
-            Skip
+            tdiag->( dbSkip() )     //  Skip
           Enddo
           If is_gisto
             For j := 1 To Len( arr_rez_gist )
@@ -2243,7 +2249,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
                   addrec( 7 )
                   diag->kod := mkod
                 Else
-                  Goto ( arr[ i ] )
+                  diag->( dbGoto( arr[ i ] ) )    //  Goto ( arr[ i ] )
                   g_rlock( forever )
                 Endif
                 diag->DIAG_DATE := mDIAG_DATE
@@ -2256,56 +2262,56 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
           Endif
           Select DIAG
           Do While++i <= Len( arr )
-            Goto ( arr[ i ] )
+            diag->( dbGoto( arr[ i ] ) )    //  Goto ( arr[ i ] )
             deleterec( .t. )
           Enddo
           //
           arr := {}
           g_use( dir_server() + 'mo_onkpr', dir_server() + 'mo_onkpr',  'PR' ) // Сведения об имеющихся противопоказаниях
-          find ( Str( mkod, 7 ) )
-          Do While pr->kod == mkod .and. !Eof()
+          pr->( dbSeek( sMkod ) )      //  find ( Str( mkod, 7 ) )
+          Do While pr->kod == mkod .and. !pr->( Eof() )
             AAdd( arr, RecNo() )
-            Skip
+            pr->( dbSkip() )    //  Skip
           Enddo
           i := 0
           Use ( cur_dir() + 'tmp_onkpr' ) New Alias TPR
-          Go Top
-          Do While !Eof()
+          tpr->( dbGoTop() )      //  Go Top
+          Do While !tpr->( Eof() )
             Select PR
             If++i > Len( arr )
               addrec( 7 )
               pr->kod := mkod
             Else
-              Goto ( arr[ i ] )
+              pr->( dbGoto( arr[ i ] ) )      //  Goto ( arr[ i ] )
               g_rlock( forever )
             Endif
             pr->PROT := tpr->PROT
             pr->D_PROT := tpr->D_PROT
             Select TPR
-            Skip
+            tpr->( dbSkip() )     //  Skip
           Enddo
           Select PR
-          Do While++i <= Len( arr )
-            Goto ( arr[ i ] )
+          Do While ++i <= Len( arr )
+            pr->( dbGoto( arr[ i ] ) )      //  Goto ( arr[ i ] )
             deleterec( .t. )
           Enddo
           arr := {}
           g_use( dir_server() + 'mo_onkus', dir_server() + 'mo_onkus',  'US' )
-          find ( Str( mkod, 7 ) )
-          Do While us->kod == mkod .and. !Eof()
+          us->( dbSeek( sMkod ) )      //  find ( Str( mkod, 7 ) )
+          Do While us->kod == mkod .and. !us->( Eof() )
             AAdd( arr, RecNo() )
-            Skip
+            us->( dbSkip() )    //  Skip
           Enddo
           i := 0
           Use ( cur_dir() + 'tmp_onkus' ) New Alias TMPOU
-          Go Top
-          Do While !Eof()
+          tmpou->( dbGoTop() )    //  Go Top
+          Do While !tmpou->( Eof() )
             Select US
             If++i > Len( arr )
               addrec( 7 )
               us->kod := mkod
             Else
-              Goto ( arr[ i ] )
+              us->( dbGoto( arr[ i ] ) )    //  Goto ( arr[ i ] )
               g_rlock( forever )
             Endif
             us->USL_TIP   := tmpou->USL_TIP
@@ -2316,28 +2322,28 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
             us->PPTR      := tmpou->PPTR
             sl->sod += tmpou->sod
             Select TMPOU
-            Skip
+            tmpou->( dbSkip() )   //  Skip
           Enddo
           Select US
           Do While++i <= Len( arr )
-            Goto ( arr[ i ] )
+            us->( dbGoto( arr[ i ] ) )    //  Goto ( arr[ i ] )
             deleterec( .t. )
           Enddo
           //
           arr := {}
           g_use( dir_server() + 'mo_onkle', dir_server() + 'mo_onkle',  'LE' )
-          find ( Str( mkod, 7 ) )
-          Do While le->kod == mkod .and. !Eof()
+          le->( dbSeek( sMkod ) )      //  find ( Str( mkod, 7 ) )
+          Do While le->kod == mkod .and. !le->( Eof() )
             AAdd( arr, RecNo() )
-            Skip
+            le->( dbSkip() )      //  Skip
           Enddo
           if mk_data >= 0d20250101
             arr_lek := {}
             g_use( dir_server() + 'human_lek_pr', dir_server() + 'human_lek_pr', 'LEK_PR' )
-            find ( Str( mkod, 7 ) )
-            Do While lek_pr->kod_hum == mkod .and. !Eof()
+            lek_pr->( dbSeek( sMkod ) )      //  find ( Str( mkod, 7 ) )
+            Do While lek_pr->kod_hum == mkod .and. !lek_pr->( Eof() )
               AAdd( arr_lek, RecNo() )
-              Skip
+              lek_pr->( dbSkip() )      //  Skip
             Enddo
             i_lek_pr := 0
           endif
@@ -2345,14 +2351,14 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
           // (m1usl_tip лекарственная противоопухлевая терапия или химиолучевая терапия)
           If eq_any( m1usl_tip, 2, 4 ) .or. ( is_onko_VMP .and. mtipvmp == 1 .and. musl2vmp == 2 )
             Use ( cur_dir() + 'tmp_onkle' ) New Alias TMPLE
-            Go Top
-            Do While !Eof()
+            tmple->( dbGoTop() )    //  Go Top
+            Do While !tmple->( Eof() )
               Select LE
               If ++i > Len( arr )
                 addrec( 7 )
                 le->kod := mkod
               Else
-                Goto ( arr[ i ] )
+                le->( dbGoto( arr[ i ] ) )    //  Goto ( arr[ i ] )
                 g_rlock( forever )
               Endif
               le->REGNUM   := tmple->REGNUM
@@ -2369,7 +2375,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
                   addrec( 7 )
                   lek_pr->kod_hum := mkod
                 Else
-                  Goto ( arr_lek[ i ] )
+                  lek_pr->( dbGoto( arr_lek[ i ] ) )      //  Goto ( arr_lek[ i ] )
                   g_rlock( forever )
                 Endif
 
@@ -2379,18 +2385,18 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
               endif
 
               Select TMPLE
-              Skip
+              tmple->( dbSkip() )     //  Skip
             Enddo
           Endif
           Select LE
           Do While ++i <= Len( arr )
-            Goto ( arr[ i ] )
+            le->( dbGoto( arr[ i ] ) )          //  Goto ( arr[ i ] )
             deleterec( .t. )
           Enddo
           if mk_data >= 0d20250101
             Select LEK_PR
             do while ++i_lek_pr <= Len( arr_lek )
-              Goto ( arr_lek[ i_lek_pr ] )
+              lek_pr->( dbGoto( arr_lek[ i_lek_pr ] ) )    //  Goto ( arr_lek[ i_lek_pr ] )
               deleterec( .t. )
             Enddo
           Endif
@@ -2410,8 +2416,8 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
       If fl_nameismo .or. rec_inogSMO > 0
         g_use( dir_server() + 'mo_hismo', , 'SN' )
         Index On Str( FIELD->kod, 7 ) to ( cur_dir() + 'tmp_ismo' )
-        find ( Str( mkod, 7 ) )
-        If Found()
+        sn->( dbSeek( sMkod ) )      //  find ( Str( mkod, 7 ) )
+        If sn->( Found() )
           If fl_nameismo
             g_rlock( forever )
             sn->smo_name := mnameismo
@@ -2428,12 +2434,12 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
       Endif
       write_work_oper( glob_task, OPER_LIST, iif( Loc_kod == 0, 1, 2 ), 1, count_edit )
       fl_write_sluch := .t.
-      Close databases
+      dbCloseAll()
       //
       If pp_OMS .and. mtip_h > B_END // приемный покой + лечение завершено
         g_use( dir_server() + 'mo_pp', dir_server() + 'mo_pp_h',  'PP' )
-        find ( Str( mkod, 7 ) )
-        If Found()
+        pp->( dbSeek( sMkod ) )      //  find ( Str( mkod, 7 ) )
+        If pp->( Found() )
           g_rlock( forever )
           If ( MKOJKO_DNI := mk_data - mn_data ) < 1
             MKOJKO_DNI := 1
@@ -2479,13 +2485,13 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
             Endif
           Endif
         Endif
-        Close databases
+        dbCloseAll()
       Endif
       stat_msg( 'Запись завершена!', .f. )
     Endif
     Exit
   Enddo
-  Close databases
+  dbCloseAll()
   diag_screen( 2 )
   SetColor( tmp_color )
   RestScreen( buf )
