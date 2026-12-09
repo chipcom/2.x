@@ -59,8 +59,8 @@ Function change_cena_oms()
       g_use( dir_server() + 'human', dir_server() + 'humans', 'HUMAN' )
       Set Relation To RecNo() into HUMAN_, To RecNo() into HUMAN_2, To Str( FIELD->kod, 7 ) into HUMAN_3
       sm_human := i_human := 0
-      find ( Str( 0, 6 ) )
-      Do While human->schet == 0 .and. !Eof()
+      human->( dbSeek( Str( 0, 6 ) ) )       //  find ( Str( 0, 6 ) )
+      Do While human->schet == 0 .and. !human->( Eof() )
          m1ad_cr_II := human_2->ADD_CRIT
         // цикл по людям
         nCena1 := nCena2 := 0

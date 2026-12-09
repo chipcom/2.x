@@ -5,6 +5,7 @@
 #include 'function.ch'
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
+#include 'chip_color.ch'
 
 // 11.12.25
 function checking_full_diagnoses_verify( alias, dk, aDiag, ta )
@@ -137,8 +138,8 @@ Function diag_to_array( al, fl_trim, fl_dop, fl_del, fl_6, adiag_talon )
       If !Empty( al )
         k := SubStr( &al.->diag_plus, j, 1 )
         If fl_6 .and. !Empty( k )
-          find ( ad[ j ] + k )
-          If Found() // если нашли шестизначный шифр
+          &al.->( dbSeek( ad[ j ] + k ) )      //  find ( ad[ j ] + k )
+          If &al.->( Found() ) // если нашли шестизначный шифр
             lshifr := ad[ j ] + k
           Endif
         Endif
@@ -334,8 +335,8 @@ Function val1_10diag( fl_search, fl_plus, fl_screen, ldate, lpol, lUp )
   Elseif fl_search
     r_use( dir_exe() + '_mo_mkb', cur_dir() + '_mo_mkb', 'DIAG' )
     mshifr := mshifr6
-    find ( mshifr )
-    If Found()
+    diag->( dbSeek( mshifr ) )      //  find ( mshifr )
+    If diag->( Found() )
       fl_4 := .f.
       If !Empty( ldate ) .and. !between_date( diag->dbegin, diag->dend, ldate, , isGeneralDiagnoze )
         fl_4 := .t.  // Диагноз не входит в ОМС
@@ -343,12 +344,12 @@ Function val1_10diag( fl_search, fl_plus, fl_screen, ldate, lpol, lUp )
       If fl_4 .and. mem_diag4 == 2 .and. !( '.' $ mshifr ) // если шифр трехзначный
         m1 := AllTrim( mshifr ) + '.'
         // теперь проверим на наличие любого четырехзначного шифра
-        find ( m1 )
-        If Found()
+        diag->( dbSeek( m1 ) )      //  find ( m1 )
+        If diag->( Found() )
           s := ''
           For i := 0 To 9
-            find ( m1 + Str( i, 1 ) )
-            If Found()
+            diag->( dbSeek( m1 + Str( i, 1 ) ) )      //  find ( m1 + Str( i, 1 ) )
+            If diag->( Found() )
               s += AllTrim( diag->shifr ) + ','
             Endif
           Next
@@ -360,15 +361,15 @@ Function val1_10diag( fl_search, fl_plus, fl_screen, ldate, lpol, lUp )
       If fl .and. fl_screen .and. mem_diagno == 2
         arr := { '', '', '', '' }
         i := 1
-        find ( mshifr )
+        diag->( dbSeek( mshifr ) )      //  find ( mshifr )
         arr[ 1 ] := mshifr + ' ' + diag->name
-        Skip
-        Do While i < 4 .and. diag->shifr == mshifr .and. !Eof()
+        diag->( dbSkip() )      //  Skip
+        Do While i < 4 .and. diag->shifr == mshifr .and. !diag->( Eof() )
           arr[ ++i ] := Space( 6 ) + diag->name
-          Skip
+          diag->( dbSkip() )      //  Skip
         Enddo
         s := ''
-        find ( mshifr )
+        diag->( dbSeek( mshifr ) )      //  find ( mshifr )
         If !Empty( ldate ) .and. !between_date( diag->dbegin, diag->dend, ldate, , isGeneralDiagnoze )
           s := 'Диагноз не входит в ОМС'
         Endif
@@ -390,15 +391,15 @@ Function val1_10diag( fl_search, fl_plus, fl_screen, ldate, lpol, lUp )
       If '.' $ mshifr  // если шифр четырехзначный
         m1 := BeforAtNum( '.', mshifr )
         // сначала проверим на наличие трехзначного шифра
-        find ( m1 )
-        If Found()
+        diag->( dbSeek( m1 ) )      //  find ( m1 )
+        If diag->( Found() )
           // теперь проверим на наличие любого четырехзначного шифра
-          find ( m1 + '.' )
-          If Found()
+          diag->( dbSeek( m1 + '.' ) )      //  find ( m1 + '.' )
+          If diag->( Found() )
             s := ''
             For i := 0 To 9
-              find ( m1 + '.' + Str( i, 1 ) )
-              If Found()
+              diag->( dbSeek( m1 + '.' + Str( i, 1 ) ) )      //  find ( m1 + '.' + Str( i, 1 ) )
+              If diag->( Found() )
                 s += AllTrim( diag->shifr ) + ','
               Endif
             Next
@@ -450,8 +451,8 @@ Function val2_10diag()
   mshifr := PadR( AllTrim( &mvar ), 5 )
   If !Empty( mshifr )
     r_use( dir_exe() + '_mo_mkb', cur_dir() + '_mo_mkb', 'DIAG' )
-    find ( mshifr )
-    fl := Found()
+    diag->( dbSeek( mshifr ) )        //  find ( mshifr )
+    fl := diag->( Found() )
     diag->( dbCloseArea() )
     If tmp_select > 0
       Select ( tmp_select )
@@ -467,14 +468,14 @@ Function val2_10diag()
 Function input_10diag()
 
   Static sshifr := '     '
-  Local buf := box_shadow( 18, 20, 20, 59, color8 ), bg := {| o, k| get_mkb10( o, k ) }
+  Local buf := box_shadow( 18, 20, 20, 59, COLOR8 ), bg := {| o, k| get_mkb10( o, k ) }
 
   Private mshifr := sshifr, ashifr := {}, fl_F3 := .f.
 
-  @ 19, 26 Say 'Введите шифр заболевания' Color color1 ;
+  @ 19, 26 Say 'Введите шифр заболевания' Color COLOR1 ;
     Get mshifr Picture '@K@!' ;
     reader {| o| mygetreader( o, bg ) } ;
-    Valid val1_10diag( .f. ) Color color1
+    Valid val1_10diag( .f. ) Color COLOR1
   status_key( '^<Esc>^ - отказ от ввода;  ^<Enter>^ - подтверждение ввода;  ^<F3>^ - выбор из списка' )
   Set Key K_F3 To f1input_10diag()
   myread( { 'confirm' } )
@@ -483,15 +484,15 @@ Function input_10diag()
     sshifr := mshifr
   Elseif LastKey() != K_ESC .and. !Empty( mshifr )
     r_use( dir_exe() + '_mo_mkb', cur_dir() + '_mo_mkb', 'DIAG' )
-    find ( mshifr )
-    If Found()
+    diag->( dbSeek( mshifr ) )        //  find ( mshifr )
+    If diag->( Found() )
       sshifr := mshifr
       ashifr := f2input_10diag()
     Else
       mshifr := ''
       func_error( 4, 'Диагноз с таким шифром не найден!' )
     Endif
-    Use
+    diag->( dbCloseArea() )     //  Use
   Endif
   rest_box( buf )
 
@@ -508,19 +509,19 @@ Function f1input_10diag()
   Save GETS To agets
   r_use( dir_exe() + '_mo_mkb', cur_dir() + '_mo_mkb', 'DIAG' )
   If !Empty( mshifr )
-    find ( AllTrim( mshifr ) )
-    fl := Found()
+    diag->( dbSeek( mshifr ) )        //  find ( AllTrim( mshifr ) )
+    fl := diag->( Found() )
   Endif
   If !fl
-    Go Top
+    diag->( dbGoTop() )     //  Go Top
   Endif
-  If alpha_browse( 2, 1, MaxRow() -2, 77, 'f1_10diag', color0, , , .t., , , , 'f2_10diag', , , {, , , 'N/BG,W+/N,B/BG,BG+/B' } )
+  If alpha_browse( 2, 1, MaxRow() -2, 77, 'f1_10diag', COLOR0, , , .t., , , , 'f2_10diag', , , {, , , 'N/BG, W+/N, B/BG, BG+/B' } )
     fl_F3 := .t.
     mshifr := FIELD->shifr
     ashifr := f2input_10diag()
     Keyboard Chr( K_ENTER )
   Endif
-  Close databases
+  dbCloseAll()      //  Close databases
   RestScreen( buf )
   Restore GETS From agets
   Set Key K_F3 To f1input_10diag()
@@ -533,13 +534,13 @@ Static Function f2input_10diag()
   Local arr_t := {}
 
   Do While FIELD->ks > 0
-    Skip -1
+    diag->( dbSkip( -1 ) )    //  Skip -1
   Enddo
   AAdd( arr_t, AllTrim( FIELD->name ) )
-  Skip
+  diag->( dbSkip() )          //  Skip
   Do While FIELD->ks > 0
     AAdd( arr_t, AllTrim( FIELD->name ) )
-    Skip
+    diag->( dbSkip() )          //  Skip
   Enddo
 
   Return arr_t
@@ -550,7 +551,8 @@ Function get_mkb10( oGet, nKey, fl_F7 )
   Local cKey, arr, i, mvar, mvar_old
 
   If nKey == K_F7 .and. fl_F7 .and. !( yes_d_plus == '+-' )
-    arr := { 'MKOD_DIAG',;
+    arr := { ;
+      'MKOD_DIAG',;
       'MKOD_DIAG2', ;
       'MKOD_DIAG3', ;
       'MKOD_DIAG4', ;
@@ -657,7 +659,7 @@ Function put_dop_diag()
       Private row_dop_diag := 0
     Endif
     For i := 1 To 8
-      @ arc[ i, 1 ] + row_dop_diag, arc[ i, 2 ] -1 Say iif( fl[ i ], Chr( 16 ), ' ' ) Color color8
+      @ arc[ i, 1 ] + row_dop_diag, arc[ i, 2 ] -1 Say iif( fl[ i ], Chr( 16 ), ' ' ) Color COLOR8
     Next
   Endif
   Return .t.
@@ -697,7 +699,8 @@ Function make_diagp( k )
 // 09.12.23
 Function f_oms_beremenn( sdiag, dateSL )
 
-  Static arr := { 'O10', 'O11', 'O12', 'O13', 'O14', 'O15', 'O16', ;
+  Static arr := { ;
+    'O10', 'O11', 'O12', 'O13', 'O14', 'O15', 'O16', ;
     'O20', 'O21', 'O22', 'O23', 'O24', 'O25', 'O26', 'O28', ;
     'O30', 'O31', 'O32', 'O33', 'O36', 'O40', 'O41', ;
     'O43', 'O44', 'O45', 'O46', 'O47', 'O98', 'O99', ;
@@ -744,17 +747,17 @@ Function f_valid_beremenn( sdiag, dateSL )
     SetPos( rdiag, 26 )
     mm_prer_b := iif( ibrm == 1, mm1prer_b(), iif( ibrm == 2, mm2prer_b(), mm3prer_b() ) )
     If ibrm == 1
-      DispOut( 'прерывание беременности', cDataCGet )
+      DispOut( 'прерывание беременности', CDATACGET )
       If !Between( m1prer_b, 0, 2 )
         m1prer_b := 0
       Endif
     Elseif ibrm == 2
-      DispOut( 'дисп.набл.за беременной', cDataCGet )
+      DispOut( 'дисп.набл.за беременной', CDATACGET )
       If !Between( m1prer_b, 0, 1 )
         m1prer_b := 0
       Endif
     Elseif ibrm == 3
-      DispOut( '     боли при онкологии', cDataCGet )
+      DispOut( '     боли при онкологии', CDATACGET )
       k := iif( Year( mk_data ) > 2018, 4, 1 )
       If !Between( m1prer_b, 0, k )
         m1prer_b := 0

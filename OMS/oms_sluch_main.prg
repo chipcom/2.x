@@ -1210,9 +1210,9 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         lstr_vmpptr := ret_str_onc( 6, 2 )
         Use ( cur_dir() + 'tmp_onkus' ) New Alias TMPOU
         Index On Str( FIELD->usl_tip, 1 ) to ( cur_dir() + 'tmp_onkus' )
-        tmp_onkus->( dbGoTop() )      //  Go Top
+        tmpou->( dbGoTop() )      //  Go Top
         If tmpou->( LastRec() ) == 0
-          tmp_onkus->( dbAppend() )     //  Append Blank
+          tmpou->( dbAppend() )     //  Append Blank
         Endif
         m1USL_TIP := tmpou->USL_TIP
         is_gisto := .f.
