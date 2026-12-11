@@ -2,16 +2,18 @@
 #include 'function.ch'
 #include 'chip_mo.ch'
 
-// 16.12.25
+// 11.12.26
 function baseRate( dt, type_USL_OK )
   static aRate
   local ret := 1, row
 
   if isnil( aRate )
-    // ПРОЕКТ
+    // ПРОЕКТ ВРЕМЕННО
+    // на 2027 базовая ставка стационарного случая 34133,51 руб
+    // на 2027 базовая ставка для случая дневного стационара 18545.39 руб
+
     // на 2026 базовая ставка стационарного случая 34133,51 руб
     // на 2026 базовая ставка для случая дневного стационара 18545.39 руб
-
     // на 2025 базовая ставка стационарного случая 32120,12 руб
     // на 2025 базовая ставка для случая дневного стационара 17622 руб
     // на 2024 базовая ставка стационарного случая 28003,9 руб
@@ -24,6 +26,8 @@ function baseRate( dt, type_USL_OK )
 
     // вид условия оказани, базовая ставка, дата начала, дата окончания
     aRate := { ;
+      { USL_OK_HOSPITAL,      34133.51, ctod( '01/01/2027' ), ctod( '31/12/2027' ) }, ; // КС 2027 с 01.01.26 ВРЕМЕННО
+      { USL_OK_DAY_HOSPITAL,  18545.39, ctod( '01/01/2027' ), ctod( '31/12/2027' ) }, ; // ДС 2027 с 01.01.26 ВРЕМЕННО
       { USL_OK_HOSPITAL,      34133.51, ctod( '01/01/2026' ), ctod( '31/12/2026' ) }, ; // КС 2026 с 01.01.26
       { USL_OK_DAY_HOSPITAL,  18545.39, ctod( '01/01/2026' ), ctod( '31/12/2026' ) }, ; // ДС 2026 с 01.01.26
       { USL_OK_HOSPITAL,      32120.12, ctod( '01/01/2025' ), ctod( '31/12/2025' ) }, ; // КС 2025 с 01.01.25
@@ -44,12 +48,14 @@ function baseRate( dt, type_USL_OK )
   next
   return ret
 
-// 06.03.26
+// 11.12.26
 function code_services_VMP( nYear )
   static arrVMP
 
   if isnil( arrVMP )
     arrVMP := hb_Hash()
+    hb_HSet( arrVMP, 2027, '1.25.' )      // ВРЕМЕННО
+
     hb_HSet( arrVMP, 2026, '1.25.' )
     hb_HSet( arrVMP, 2025, '1.24.' )
     hb_HSet( arrVMP, 2024, '1.23.' )
@@ -57,10 +63,7 @@ function code_services_VMP( nYear )
     hb_HSet( arrVMP, 2022, '1.21.' )
     hb_HSet( arrVMP, 2021, '1.20.' )
     hb_HSet( arrVMP, 2020, '1.12.' )
-//    hb_HSet( arrVMP, 2019, '1.12.' )
-//    hb_HSet( arrVMP, 2018, '1.12.' )
   endif
-//  return iif( nYear < 2018, '', arrVMP[ nYear ])
   return iif( nYear < 2020, '', arrVMP[ nYear ])
 
 // 08.04.26
