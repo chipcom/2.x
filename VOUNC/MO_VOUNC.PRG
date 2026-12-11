@@ -12,16 +12,16 @@ Function vounc_begin_task()
 
   If n_zapusk == 0
     ++n_zapusk
-    Public sem_vagno_VOUNC := 'Важный режим в задаче VOUNC', ;
-      mm_tip_mnn := { ;
-        { 'ингибитор кальцинейрина', 0 }, ;
-        { 'микофенолат            ', 1 } ;
-      }, ;
-      mm_lf_lat := { { 'mg', 0 }, { 'mg/ml', 1 } }, ;
-      mm_lf := { { 'мг   ', 0 }, { 'мг/мл', 1 } }
+//    Public sem_vagno_VOUNC := 'Важный режим в задаче VOUNC', ;
+//      mm_tip_mnn := { ;
+//        { 'ингибитор кальцинейрина', 0 }, ;
+//        { 'микофенолат            ', 1 } ;
+//      }, ;
+//      mm_lf_lat := { { 'mg', 0 }, { 'mg/ml', 1 } } ;
+//      mm_lf := { { 'мг   ', 0 }, { 'мг/мл', 1 } }
     vounc_sprav_nastr( 1 )
   Endif
-  If g_sislock( sem_vagno_VOUNC )
+  If g_sislock( 'Важный режим в задаче VOUNC' ) //sem_vagno_VOUNC )
     fl := func_error( 'В задаче выполняется важная операция. Доступ временно запрещён!' )
   Elseif copy_tools_ini()
     tools_ini_oms( 1, 0, 0 )
@@ -31,7 +31,37 @@ Function vounc_begin_task()
   Endif
   Return fl
 
-//
+// 11.12.26
+function mm_tip_mnn()
+
+  local arr := { ;
+        { 'ингибитор кальцинейрина', 0 }, ;
+        { 'микофенолат            ', 1 } ;
+      }
+
+  return arr
+
+// 11.12.26
+function mm_lf()
+
+  local arr := { ;
+      { 'мг   ', 0 }, ;
+      { 'мг/мл', 1 } ;
+    }
+
+  return arr
+
+// 11.12.26
+function mm_lf_lat()
+
+  local arr := { ;
+      { 'mg', 0 }, ;
+      { 'mg/ml', 1 } ;
+    }
+
+  return arr
+
+// 11.12.26
 Function vounc_input_nazn()
 
   Static si := 2
@@ -42,7 +72,7 @@ Function vounc_input_nazn()
   Endif
   Private ltip_mnn
   If polikl1_kart() > 0
-    arr := AClone( mm_tip_mnn )
+    arr := AClone( mm_tip_mnn() )
     AAdd( arr, { 'все назначения', 2 } )
     popup_2array( arr, T_ROW, T_COL + 5, si, 1, @ret, , , COLOR5 )
     If ValType( ret ) == 'A'
@@ -63,9 +93,10 @@ Function vounc_input_nazn()
       Private fl_found, str_find, muslovie
       str_find := Str( glob_kartotek, 7 )
       muslovie := 'nazn->kod_k == glob_kartotek'
-      find ( str_find )
-      fl_found := Found()
-      arr_blk := { {|| findfirst( str_find ) }, ;
+      nazn->( dbSeek( str_find ) )        //  find ( str_find )
+      fl_found := nazn->( Found() )
+      arr_blk := { ;
+        {|| findfirst( str_find ) }, ;
         {|| findlast( str_find ) }, ;
         {| n| skippointer( n, muslovie ) }, ;
         str_find, muslovie;
@@ -76,7 +107,7 @@ Function vounc_input_nazn()
       alpha_browse( T_ROW, 0, 23, 79, 'f1_vounc_input_nazn', COLOR0, glob_k_fio, 'BG+/GR', ;
         .f., .t., arr_blk, , 'f2_vounc_input_nazn', , ;
         { '═', '░', '═', 'N/BG, W+/N, B/BG, BG+/B', .t., 180 } )
-      Close databases
+      dbCloseAll()        //  Close databases
       RestScreen( buf )
     Endif
   Endif
@@ -113,7 +144,7 @@ Function f1_vounc_input_nazn( oBrow )
   oColumn:colorBlock := blk
   oBrow:addcolumn( oColumn )
   //
-  oColumn := TBColumnNew( 'Ед.;изм.', {|| iif( Empty( trn->name ), Space( 4 ), inieditspr( A__MENUVERT, mm_lf, trn->c_lf ) ) } )
+  oColumn := TBColumnNew( 'Ед.;изм.', {|| iif( Empty( trn->name ), Space( 4 ), inieditspr( A__MENUVERT, mm_lf(), trn->c_lf ) ) } )
   oColumn:colorBlock := blk
   oBrow:addcolumn( oColumn )
   //
@@ -128,7 +159,7 @@ Function f1_vounc_input_nazn( oBrow )
 Function f2_vounc_input_nazn( nKey, oBrow )
 
   Local flag := -1, buf := save_maxrow(), buf1, fl := .f., rec, ;
-    tmp_color := SetColor(), r1, c1, bg := {| o, k| get_mkb10( o, k, .t. ) }
+    tmp_color := SetColor(), r1, c1, bg := { | o, k| get_mkb10( o, k, .t. ) }
 
   Do Case
   Case ( nKey == K_ENTER .and. nazn->kod_k > 0 ) .or. nKey == K_INS
@@ -146,12 +177,12 @@ Function f2_vounc_input_nazn( nKey, oBrow )
             mkol_up   := nazn->kol_up
             Exit
           Endif
-          Skip
+          nazn->( dbSkip() )        //  Skip
           If !&muslovie .or. Eof()
             Exit
           Endif
         Enddo
-        Goto ( rec )
+        nazn->( dbGoto( rec ) )        //  Goto ( rec )
       Else
         ColorWin( T_ROW + 4, 0, T_ROW + 4, 79, 'N/N', 'W+/N' )
         ColorWin( T_ROW + 4, 0, T_ROW + 4, 79, 'N/N', 'BG+/B' )
@@ -163,7 +194,7 @@ Function f2_vounc_input_nazn( nKey, oBrow )
       mkol_naz  := nazn->kol_naz
       mkol_up   := nazn->kol_up
     Endif
-    Close databases
+    dbCloseAll()        //  Close databases
     mtovar := vounc_ret_name_trn( m1tovar, 1, .t. )
     r1 := 14
     c1 := 2
@@ -181,15 +212,15 @@ Function f2_vounc_input_nazn( nKey, oBrow )
     myread()
     Eval( blk_open )
     Set Index to ( cur_dir() + 'tmp_nazn' )
-    Goto ( rec )
+    nazn->( dbGoto( rec ) )       //  Goto ( rec )
     If LastKey() != K_ESC .and. !emptyany( mdate_naz, mkod_diag, m1tovar, mkol_naz ) .and. f_esc_enter( 1 )
       fl_found := .t.
       If nKey == K_INS
         addrec( 7 )
         nazn->KOD_K := glob_kartotek
-        rec := RecNo()
+        rec := nazn->( RecNo() )
       Else
-        g_rlock( forever )
+        g_rlock( 'forever' )
       Endif
       nazn->DATE_NAZ := mdate_naz
       nazn->KOD_DIAG := mkod_diag
@@ -198,19 +229,19 @@ Function f2_vounc_input_nazn( nKey, oBrow )
       nazn->KOL_UP   := mkol_up
       nazn->DATE_E   := c4sys_date
       nazn->KOD_P    := kod_polzovat    // код оператора
-      Unlock
-      Commit
+      nazn->( dbUnlockAll() )        //  Unlock
+      nazn->( dbCommitAll() )        //  Commit
     Endif
     rest_box( buf1 )
     If ltip_mnn < 2
       Set Filter To mnn->tip_mnn == ltip_mnn
     Endif
-    Goto ( rec )
+    nazn->( dbGoto( rec ) )       //  Goto ( rec )
     flag := 0
   Case nKey == K_DEL .and. nazn->KOD_K > 0 .and. f_esc_enter( 2, .t. )
     deleterec()
-    find ( str_find )
-    flag := iif( Found(), 0, 1 )
+    nazn->( dbSeek( str_find ) )        //  find ( str_find )
+    flag := iif( nazn->( Found() ), 0, 1 )
   Otherwise
     Keyboard ''
   Endcase
@@ -236,11 +267,12 @@ Function vounc_input_recept()
     Private fl_found, str_find, muslovie
     str_find := Str( glob_kartotek, 7 )
     muslovie := 'rcp->kod_k == glob_kartotek'
-    find ( str_find )
-    fl_found := Found()
-    arr_blk := { {|| findfirst( str_find ) }, ;
-      {|| findlast( str_find ) }, ;
-      {| n| skippointer( n, muslovie ) }, ;
+    rcp->( dbSeek( str_find ) )       //  find ( str_find )
+    fl_found := rcp->( Found() )
+    arr_blk := { ;
+      { || findfirst( str_find ) }, ;
+      { || findlast( str_find ) }, ;
+      { | n| skippointer( n, muslovie ) }, ;
       str_find, muslovie;
       }
     If !fl_found
@@ -249,7 +281,7 @@ Function vounc_input_recept()
     alpha_browse( T_ROW, 0, 23, 79, 'f1_vounc_input_recept', COLOR0, glob_k_fio, 'BG+/GR', ;
       .f., .t., arr_blk, , 'f2_vounc_input_recept', , ;
       { '═', '░', '═', 'N/BG, W+/N, B/BG, BG+/B, R/BG, W+/R', .t., 180 } )
-    Close databases
+    dbCloseAll()
     RestScreen( buf )
   Endif
   g_sunlock( str_sem )
@@ -258,7 +290,7 @@ Function vounc_input_recept()
 //
 Function f1_vounc_input_recept( oBrow )
 
-  Local oColumn, blk := {|| iif( rcp->annul == 1, { 5, 6 }, iif( mnn->tip_mnn == 1, { 3, 4 }, { 1, 2 } ) ) }
+  Local oColumn, blk := { || iif( rcp->annul == 1, { 5, 6 }, iif( mnn->tip_mnn == 1, { 3, 4 }, { 1, 2 } ) ) }
 
   oColumn := TBColumnNew( '   Дата;  рецепта', {|| full_date( rcp->date_r ) } )
   oColumn:colorBlock := blk
@@ -288,7 +320,7 @@ Function f1_vounc_input_recept( oBrow )
   oColumn:colorBlock := blk
   oBrow:addcolumn( oColumn )
   //
-  oColumn := TBColumnNew( 'Ед.;изм.', {|| iif( Empty( trn->name ), Space( 4 ), inieditspr( A__MENUVERT, mm_lf, trn->c_lf ) ) } )
+  oColumn := TBColumnNew( 'Ед.;изм.', {|| iif( Empty( trn->name ), Space( 4 ), inieditspr( A__MENUVERT, mm_lf(), trn->c_lf ) ) } )
   oColumn:colorBlock := blk
   oBrow:addcolumn( oColumn )
   //
@@ -310,6 +342,7 @@ Function f2_vounc_input_recept( nKey, oBrow )
   Local arr, i, k, fl_recept := .f.
   Local flag := -1, buf := save_maxrow(), buf1, fl := .f., rec, ;
     tmp_color := SetColor(), r1, c1, bg := {| o, k| get_mkb10( o, k, .t. ) }
+  local buf2
 
   Do Case
   Case nKey == K_F9
@@ -320,7 +353,7 @@ Function f2_vounc_input_recept( nKey, oBrow )
     Endif
   Case nKey == K_INS
     rec := rcp->( RecNo() )
-    Close databases
+    dbCloseAll()      //  Close databases
     Private mkod_diag, m1tovar, mkol_naz, mkol_up, mtovar, ;
       mdate_r := sys_date, mnumber_r := 0, MTAB_NOM := 0, ;
       m1vrach := st_vrach, mvrach := Space( 10 ), gl_area := { 1, 0, 23, 79, 0 }
@@ -339,13 +372,13 @@ Function f2_vounc_input_recept( nKey, oBrow )
     Index On Str( Descend( FIELD->DATE_NAZ ), 10 ) to ( cur_dir() + 'tmp_nazn' ) For FIELD->kod_k == glob_kartotek
     k := { 0, 0 }
     arr := {}
-    Go Top
-    Do While !Eof()
+    nazn->( dbGoTop() )       //  Go Top
+    Do While !nazn->( Eof() )
       i := mnn->tip_mnn + 1
       If Between( i, 1, 2 ) .and. k[ i ] < iif( i == 1, 5, 3 )
         k[ i ] ++
         s := AllTrim( str_0( nazn->KOL_NAZ, 6, 1 ) ) + ' ' + ;
-          AllTrim( inieditspr( A__MENUVERT, mm_lf, trn->c_lf ) ) + ;
+          AllTrim( inieditspr( A__MENUVERT, mm_lf(), trn->c_lf ) ) + ;
           iif( nazn->KOL_UP == 1, ' ', '(' + lstr( nazn->KOL_UP ) + 'уп.) ' ) + ;
           date_8( nazn->DATE_NAZ ) + ' - ' + vounc_ret1_name_trn( 1 )
         AAdd( arr, { s, nazn->( RecNo() ) } )
@@ -354,26 +387,26 @@ Function f2_vounc_input_recept( nKey, oBrow )
         Exit
       Endif
       Select NAZN
-      Skip
+      nazn->( dbSkip() )        //  Skip
     Enddo
     If Len( arr ) == 0
       func_error( 4, 'Не было назначений данному человеку!' )
     Elseif ( i := popup_2array( arr, T_ROW, T_COL + 5, si, 1, , ;
         'По какому назначению выписывается рецепт', 'B/W', COLOR5 ) ) > 0
       si := i
-      Goto ( i )
+      nazn->( dbGoto( i ) )       //  Goto ( i )
       mkod_diag := nazn->kod_diag
       m1tovar   := nazn->tovar
       mkol_naz  := nazn->kol_naz
       mkol_up   := nazn->kol_up
       If m1vrach > 0
         r_use( dir_server() + 'mo_pers', , 'P2' )
-        Goto ( m1vrach )
+        p2->( dbGoto( m1vrach ) )       //  Goto ( m1vrach )
         mvrach := fam_i_o( p2->fio )
         MTAB_NOM := p2->tab_nom
       Endif
     Endif
-    Close databases
+    dbCloseAll()      //  Close databases
     fl := .t.
     If m1tovar != NIL
       mtovar := vounc_ret_name_trn( m1tovar, 1, .t. )
@@ -423,8 +456,8 @@ Function f2_vounc_input_recept( nKey, oBrow )
             If fl
               r_use( dir_server() + 'vouncrec', , 'RCP' )
               Index On Str( FIELD->number_r, 6 ) to ( cur_dir() + 'tmp_rcp1' ) For Year( FIELD->date_r ) == Year( mdate_r )
-              find ( Str( mnumber_r, 6 ) )
-              If Found()
+              rcp->( dbSeek( Str( mnumber_r, 6 ) ) )       //  find ( Str( mnumber_r, 6 ) )
+              If rcp->( Found() )
                 fl := func_error( 4, 'В этом году уже был введен рецепт № ' + lstr( mnumber_r ) )
                 If vounc_mem_regim == 2  // автоматическая нумерация
                   ++mnumber_r
@@ -435,7 +468,7 @@ Function f2_vounc_input_recept( nKey, oBrow )
                 Locate For rcp->kod_k == glob_kartotek .and. ;
                   m1tovar == rcp->tovar .and. ;
                   Left( DToS( mdate_r ), 6 ) == Left( DToS( rcp->date_r ), 6 )
-                If Found()
+                If rcp->( Found() )
                   buf2 := SaveScreen()
                   f_message( { 'В этом месяце на данный препарат уже был выписан', ;
                     'рецепт № ' + lstr( rcp->number_r ) }, , 'GR+/R', 'W+/R', 16 )
@@ -446,13 +479,13 @@ Function f2_vounc_input_recept( nKey, oBrow )
                   RestScreen( buf2 )
                 Endif
               Endif
-              Use
+              rcp->( dbCloseArea() )      //  Use
             Endif
             If fl
               fl_found := fl_recept := .t.
               g_use( dir_server() + 'vouncrec', , 'RCP' )
               addrecn()
-              rec := RecNo()
+              rec := rcp->( RecNo() )
               rcp->KOD_K    := glob_kartotek
               rcp->DATE_R   := mdate_r
               rcp->NUMBER_R := MNUMBER_R
@@ -463,8 +496,8 @@ Function f2_vounc_input_recept( nKey, oBrow )
               rcp->KOL_UP   := mkol_up
               rcp->DATE_E   := c4sys_date
               rcp->KOD_P    := kod_polzovat    // код оператора
-              Unlock
-              Commit
+              rcp->( dbUnlockAll() )     //  Unlock
+              rcp->( dbCommitAll() )    //  Commit
               st_vrach := m1vrach
               If nKey == K_INS .and. vounc_mem_regim == 2  // автоматическая нумерация
                 vounc_mem_last_rc := mnumber_r
@@ -473,7 +506,7 @@ Function f2_vounc_input_recept( nKey, oBrow )
                 Endif
               Endif
               Index On Str( FIELD->kod_k, 7 ) + Str( Descend( FIELD->DATE_R ), 10 ) + Str( 999999 - FIELD->NUMBER_R, 6 ) to ( cur_dir() + 'tmp_rcp' )
-              Use
+              rcp->( dbCloseArea() )      //  Use
             Else
               Loop
             Endif
@@ -485,7 +518,7 @@ Function f2_vounc_input_recept( nKey, oBrow )
     Endif
     Eval( blk_open )
     Set Index to ( cur_dir() + 'tmp_rcp' )
-    Goto ( rec )
+    rcp->( dbGoto( rec ) )      //  Goto ( rec )
     flag := iif( fl_found, 0, 1 )
   Case nKey == K_ENTER .and. rcp->kod_k > 0
     If rcp->annul == 1
@@ -504,11 +537,11 @@ Function f2_vounc_input_recept( nKey, oBrow )
     mtovar := vounc_ret1_name_trn( 1, .t. )
     If m1vrach > 0
       r_use( dir_server() + 'mo_pers', , 'P2' )
-      Goto ( m1vrach )
+      p2->( dbGoto( m1vrach ) )       //  Goto ( m1vrach )
       mvrach := fam_i_o( p2->fio )
       MTAB_NOM := p2->tab_nom
     Endif
-    Close databases
+    dbCloseAll()      //  Close databases
     r1 := 11
     c1 := 2
     buf1 := box_shadow( r1, c1, 21, 77, COLOR8, ;
@@ -529,11 +562,11 @@ Function f2_vounc_input_recept( nKey, oBrow )
     myread()
     Eval( blk_open )
     Set Index to ( cur_dir() + 'tmp_rcp' )
-    Goto ( rec )
+    rcp->( dbGoto( rec ) )        //  Goto ( rec )
     If LastKey() != K_ESC .and. !emptyany( mdate_r, mnumber_r, m1vrach, mkod_diag, m1tovar, mkol_naz ) .and. f_esc_enter( 1 )
-      Goto ( rec )
+      rcp->( dbGoto( rec ) )        //  Goto ( rec )
       fl_recept := .t.
-      g_rlock( forever )
+      g_rlock( 'forever' )
       rcp->KOD_DIAG := mkod_diag
       rcp->TOVAR    := m1tovar
       rcp->VRACH    := m1vrach
@@ -541,8 +574,8 @@ Function f2_vounc_input_recept( nKey, oBrow )
       rcp->KOL_UP   := mkol_up
       rcp->DATE_E2  := c4sys_date
       rcp->KOD_P2   := kod_polzovat    // код оператора
-      Unlock
-      Commit
+      rcp->( dbUnlockAll() )      //  Unlock
+      rcp->( dbCommitAll() )         //  Commit
     Endif
     rest_box( buf1 )
     flag := 0
@@ -557,13 +590,13 @@ Function f2_vounc_input_recept( nKey, oBrow )
     Endif
     If ( mdate := input_value( 18, 2, 21, 77, COLOR1, arr, sys_date ) ) != NIL ;
         .and. f_esc_enter( iif( rcp->annul == 1, 'отмены ', '' ) + 'аннулирования', .t. )
-      g_rlock( forever )
+      g_rlock( 'forever' )
       rcp->annul   := iif( rcp->annul == 1, 0, 1 )
       rcp->d_annul := mdate
       rcp->DATE_E2 := c4sys_date
       rcp->KOD_P2  := kod_polzovat    // код оператора
-      Unlock
-      Commit
+      rcp->( dbUnlock() )         //  Unlock
+      rcp->( dbCommitAll() )      //  Commit
     Endif
     flag := 0
   Otherwise
@@ -604,6 +637,7 @@ Function vounc_print_recept()
     { 'SIGNA',      'C',     30,      0 };
     }
   Local d
+  local fr_data := '_data'
 
   If ( d := input_value( 18, 10, 20, 69, COLOR1, ;
       { Space( 10 ) + 'Введите дату выписки рецепта', ;
@@ -614,13 +648,13 @@ Function vounc_print_recept()
   delfrfiles()
   dbCreate( fr_data, adbf )
   Use ( fr_data ) New Alias FRD
-  Append Blank
+  frd->( dbAppend() )         //  Append Blank
   r_use( dir_server() + 'mo_pers', , 'P2' )
-  Goto ( rcp->vrach )
+  p2->( dbGoto( rcp->vrach ) )          //  Goto ( rcp->vrach )
   r_use( dir_server() + 'kartotek', , 'KART' )
-  Goto ( rcp->kod_k )
+  kart->( dbGoto( rcp->kod_k ) )          //  Goto ( rcp->kod_k )
   r_use( dir_server() + 'kartote_', , 'KART_' )
-  Goto ( rcp->kod_k )
+  kart_->( dbGoto( rcp->kod_k ) )          //  Goto ( rcp->kod_k )
   r_use( dir_server() + 'organiz', , 'ORG' )
   frd->OGRN := org->ogrn
   frd->KOD_LGOT := kart_->KOD_LGOT
@@ -630,7 +664,6 @@ Function vounc_print_recept()
   frd->RC_DATE := iif( d <= 0, '  ', StrZero( d, 2 ) ) + SubStr( full_date( rcp->date_r ), 3 )
   frd->FIO := kart->fio
   frd->DATE_R := full_date( kart->DATE_R )
-//  frd->SNILS := iif( Empty( kart->snils ), '', Transform( kart->SNILS, picture_pf ) )
   frd->SNILS := iif( Empty( kart->snils ), '', Transform_SNILS( kart->SNILS ) )
   frd->POLIS := make_polis( kart_->spolis, kart_->npolis )
   frd->ADRES := lstr( kart->kod_vu )
@@ -717,13 +750,16 @@ Function vounc_info_recept( k )
   Default k To 0
   Do Case
   Case k == 0
-    mas_pmt := { '~Количество рецептов', ;
+    mas_pmt := { ;
+      '~Количество рецептов', ;
       'Препараты по ~месяцам', ;
       'Больные + ~препараты' }
-    mas_msg := { 'Подсчёт количества выписанных рецептов', ;
+    mas_msg := { ;
+      'Подсчёт количества выписанных рецептов', ;
       'Итоговое значение выписанных препаратов по месяцам за год', ;
       'Больные + препараты, выписанные за период времени' }
-    mas_fun := { 'vounc_info_recept(1)', ;
+    mas_fun := { ;
+      'vounc_info_recept(1)', ;
       'vounc_info_recept(2)', ;
       'vounc_info_recept(3)' }
     popup_prompt( T_ROW, T_COL - 5, sk, mas_pmt, mas_msg, mas_fun )
@@ -743,13 +779,14 @@ Function vounc_info_recept( k )
 Function f1vounc_info_recept()
 
   Static sn := 5, ;
-    mm_menu := { { 'Понедельник', 2 }, ;
-    { 'Вторник', 3 }, ;
-    { 'Среда', 4 }, ;
-    { 'Четверг', 5 }, ;
-    { 'Пятница', 6 }, ;
-    { 'Суббота', 7 }, ;
-    { 'Воскресенье', 1 } }
+    mm_menu := { ;
+      { 'Понедельник', 2 }, ;
+      { 'Вторник', 3 }, ;
+      { 'Среда', 4 }, ;
+      { 'Четверг', 5 }, ;
+      { 'Пятница', 6 }, ;
+      { 'Суббота', 7 }, ;
+      { 'Воскресенье', 1 } }
   Local sh, HH := 58, buf := save_maxrow(), n_file := cur_dir() + 'kol_rcp.txt', ;
     arr_m, last_d, skol := 0, am := {}, i, j, m
 
@@ -767,11 +804,11 @@ Function f1vounc_info_recept()
   add_string( '' )
   r_use( dir_server() + 'kartotek', , 'KART' )
   r_use( dir_server() + 'vouncrec', , 'RCP' )
-  Set Relation To kod_k into KART
+  Set Relation To FIELD->kod_k into KART
   Index On DToS( FIELD->DATE_R ) + Str( FIELD->NUMBER_R, 6 ) to ( cur_dir() + 'tmp_rcp' ) ;
     For Between( FIELD->date_r, arr_m[ 5 ], arr_m[ 6 ] ) .and. FIELD->annul == 0
-  Go Top
-  Do While !Eof()
+  rcp->( dbGoTop() )        //  Go Top
+  Do While !rcp->( Eof() )
     verify_ff( HH, .t., sh )
     add_string( Str( ++skol, 4 ) + '. ' + Left( DToC( rcp->date_r ), 5 ) + Str( rcp->number_r, 7 ) + ;
       ' ' + RTrim( kart->fio ) )
@@ -788,7 +825,7 @@ Function f1vounc_info_recept()
     am[ i, 3, j, 2 ] ++
     last_d := rcp->date_r
     Select RCP
-    Skip
+    rcp->( dbSkip() )     //  Skip
   Enddo
   add_string( Replicate( '─', sh ) )
   For i := 1 To Len( am )
@@ -801,7 +838,7 @@ Function f1vounc_info_recept()
     add_string( Replicate( '─', sh ) )
   Next
   rest_box( buf )
-  Close databases
+  dbCloseAll()      //  Close databases
   add_string( 'с ' + date_8( arr_m[ 5 ] ) + 'г. по ' + date_8( last_d ) + ;
     'г. итого рецептов: ' + lstr( skol ) )
   FClose( fp )
@@ -813,14 +850,15 @@ Function f1vounc_info_recept()
 Function f2vounc_info_recept()
 
   Local sh, HH := 57, buf := save_maxrow(), n_file := cur_dir() + 'trn_year.txt', ;
-    arr_m, adbf, i, arr_title, s
+    arr_m, adbf, i, arr_title, s, pole
 
   If ( arr_m := year_month(, , , 4 ) ) == NIL
     Return Nil
   Endif
   mywait()
-  adbf := { { 'TOVAR', 'N', 5, 0 }, ;
-            { 'kol', 'N', 6, 0 } }
+  adbf := { ;
+    { 'TOVAR', 'N', 5, 0 }, ;
+    { 'kol', 'N', 6, 0 } }
   For i := 1 To 12
     AAdd( adbf, { 'kol' + lstr( i ), 'N', 6, 0 } )
   Next
@@ -828,21 +866,21 @@ Function f2vounc_info_recept()
   Use ( cur_dir() + 'tmp' )
   Index On Str( FIELD->tovar, 5 ) to ( cur_dir() + 'tmp' )
   r_use( dir_server() + 'vouncrec', , 'RCP' )
-  Go Top
-  Do While !Eof()
+  rcp->( dbGoTop() )        //  Go Top
+  Do While !rcp->( Eof() )
     If Between( rcp->date_r, arr_m[ 5 ], arr_m[ 6 ] ) .and. rcp->annul == 0
       pole := 'tmp->kol' + lstr( Month( rcp->date_r ) )
       Select TMP
-      find ( Str( rcp->tovar, 5 ) )
-      If !Found()
-        Append Blank
+      tmp->( dbSeek( Str( rcp->tovar, 5 ) ) )     //  find ( Str( rcp->tovar, 5 ) )
+      If !tmp->( Found() )
+        tmp->( dbAppend() )         //  Append Blank
         tmp->tovar := rcp->tovar
       Endif
       tmp->kol += rcp->KOL_UP
       &pole := &pole + rcp->KOL_UP
     Endif
     Select RCP
-    Skip
+    rcp->( dbSkip() )       //  Skip
   Enddo
   rest_box( buf )
   If tmp->( LastRec() ) == 0
@@ -867,12 +905,12 @@ Function f2vounc_info_recept()
     AEval( arr_title, {| x| add_string( x ) } )
     r_use( dir_server() + 'vouncmnn', , 'MNN' )
     r_use( dir_server() + 'vounctrn', , 'TRN' )
-    Set Relation To mnn into MNN
+    Set Relation To Field->mnn into MNN
     Select TMP
-    Set Relation To tovar into TRN
+    Set Relation To FIELD->tovar into TRN
     Index On Str( mnn->TIP_MNN, 1 ) + Upper( trn->name ) + Str( trn->c_lf, 1 ) + Str( trn->doza, 6, 1 ) + Str( trn->n_lf, 4 ) to ( cur_dir() + 'tmp' )
-    Go Top
-    Do While !Eof()
+    tmp->( dbGoTop() )        //  Go Top
+    Do While !tmp->( Eof() )
       s := ''
       For i := 1 To 12
         pole := 'tmp->kol' + lstr( i )
@@ -880,16 +918,16 @@ Function f2vounc_info_recept()
       Next
       s += put_val( tmp->kol, 6 ) + ' ' + AllTrim( trn->name ) + ' ' + ;
         AllTrim( str_0( trn->doza, 6, 1 ) ) + ;
-        ' ' + AllTrim( inieditspr( A__MENUVERT, mm_lf, trn->c_lf ) ) + ;
+        ' ' + AllTrim( inieditspr( A__MENUVERT, mm_lf(), trn->c_lf ) ) + ;
         ' N' + lstr( trn->n_lf )
       add_string( s )
-      Skip
+      tmp->( dbSkip() )     //  Skip
     Enddo
     FClose( fp )
-    Close databases
+    dbCloseAll()        //  Close databases
     viewtext( n_file, , , , ( sh > 80 ), , , 2 )
   Endif
-  Close databases
+  dbCloseAll()        //  Close databases
   Return Nil
 
 // 28.05.25
@@ -897,32 +935,34 @@ Function f3vounc_info_recept()
 
   Local sh, HH := 54, buf := save_maxrow(), n_file := cur_dir() + 'pac_trn.txt', ;
     arr_m, adbf, i, arr_title, s, ii
+  local arr, n, old_kart
 
   If ( arr_m := year_month() ) == NIL
     Return Nil
   Endif
   mywait()
-  adbf := { { 'kod_k', 'N', 7, 0 }, ;
-            { 'TOVAR', 'N', 5, 0 }, ;
-            { 'kol', 'N', 6, 0 } }
+  adbf := { ;
+    { 'kod_k', 'N', 7, 0 }, ;
+    { 'TOVAR', 'N', 5, 0 }, ;
+    { 'kol', 'N', 6, 0 } }
   dbCreate( cur_dir() + 'tmp', adbf )
   Use ( cur_dir() + 'tmp' )
   Index On Str( FIELD->kod_k, 7 ) + Str( FIELD->tovar, 5 ) to ( cur_dir() + 'tmp' )
   r_use( dir_server() + 'vouncrec', , 'RCP' )
-  Go Top
-  Do While !Eof()
+  rcp->( dbGoTop() )      //  Go Top
+  Do While !rcp->( Eof() )
     If Between( rcp->date_r, arr_m[ 5 ], arr_m[ 6 ] ) .and. rcp->annul == 0
       Select TMP
-      find ( Str( rcp->kod_k, 7 ) + Str( rcp->tovar, 5 ) )
-      If !Found()
-        Append Blank
+      tmp->( dbseek( Str( rcp->kod_k, 7 ) + Str( rcp->tovar, 5 ) ) )     //  find ( Str( rcp->kod_k, 7 ) + Str( rcp->tovar, 5 ) )
+      If !tmp->( Found() )
+        tmp->( dbAppend() )       //  Append Blank
         tmp->kod_k := rcp->kod_k
         tmp->tovar := rcp->tovar
       Endif
       tmp->kol += rcp->KOL_UP
     Endif
     Select RCP
-    Skip
+    rcp->( dbSkip() )       //  Skip
   Enddo
   rest_box( buf )
   If tmp->( LastRec() ) == 0
@@ -930,15 +970,15 @@ Function f3vounc_info_recept()
   Else
     r_use( dir_server() + 'vouncmnn', , 'MNN' )
     r_use( dir_server() + 'vounctrn', , 'TRN' )
-    Set Relation To mnn into MNN
+    Set Relation To FIELD->mnn into MNN
     Select TMP
-    Set Relation To tovar into TRN
+    Set Relation To FIELD->tovar into TRN
     Index On FIELD->tovar to ( cur_dir() + 'tmp' ) unique
     arr := {}
-    Go Top
-    Do While !Eof()
-      AAdd( arr, { mnn->TIP_MNN, trn->name, trn->c_lf, trn->doza, trn->n_lf, tovar } )
-      Skip
+    tmp->( dbGoTop() )      //  Go Top
+    Do While !tmp->( Eof() )
+      AAdd( arr, { mnn->TIP_MNN, trn->name, trn->c_lf, trn->doza, trn->n_lf, tmp->tovar } )
+      tmp->( dbSkip() )       //  Skip
     Enddo
     ASort( arr, , , {| x, y| iif( x[ 1 ] == y[ 1 ], ;
       iif( x[ 2 ] == y[ 2 ], ;
@@ -965,7 +1005,7 @@ Function f3vounc_info_recept()
       arr_title[ 4 ] += '│' + SubStr( arr[ i, 2 ], 9, 4 )
       arr_title[ 5 ] += '│' + SubStr( arr[ i, 2 ], 13, 4 )
       arr_title[ 6 ] += '│' + PadC( AllTrim( str_0( arr[ i, 4 ], 6, 1 ) ), 4 )
-      arr_title[ 7 ] += '│' + PadC( AllTrim( inieditspr( A__MENUVERT, mm_lf, arr[ i, 3 ] ) ), 4 )
+      arr_title[ 7 ] += '│' + PadC( AllTrim( inieditspr( A__MENUVERT, mm_lf(), arr[ i, 3 ] ) ), 4 )
       arr_title[ 8 ] += '│' + PadC( 'N' + lstr( arr[ i, 5 ] ), 4 )
       arr_title[ 9 ] += '┴────'
     Next
@@ -979,13 +1019,13 @@ Function f3vounc_info_recept()
     AEval( arr_title, {| x| add_string( x ) } )
     r_use( dir_server() + 'kartotek', , 'KART' )
     Select TMP
-    Set Relation To kod_k into KART
+    Set Relation To FIELD->kod_k into KART
     Index On Upper( kart->fio ) + Str( FIELD->kod_k, 7 ) to ( cur_dir() + 'tmp' )
     old_kart := -1
     s := ''
     ii := 0
-    Go Top
-    Do While !Eof()
+    tmp->( dbGoTop() )      //  Go Top
+    Do While !tmp->( Eof() )
       If old_kart != tmp->kod_k
         If !Empty( s )
           If verify_ff( HH, .t., sh )
@@ -1001,9 +1041,9 @@ Function f3vounc_info_recept()
       If ( i := AScan( arr, {| x| x[ 6 ] == tmp->tovar } ) ) > 0
         s := Stuff( s, n + 5 * ( i - 1 ), 5, put_val( tmp->kol, 5 ) )
       Endif
-      Skip
+      tmp->( dbSkip() )     //  Skip
     Enddo
-    Close databases
+    dbCloseAll()
     If !Empty( s )
       add_string( s )
       add_string( Replicate( '─', sh ) )
@@ -1012,7 +1052,7 @@ Function f3vounc_info_recept()
     Private yes_albom := .t.
     viewtext( n_file, , , , ( sh > 80 ), , , 5 )
   Endif
-  Close databases
+  dbCloseAll()
   Return Nil
 
 //
@@ -1031,27 +1071,27 @@ Function vounc_info_sprav()
   Index On Str( FIELD->mnn, 5 ) + Upper( FIELD->name ) + Str( FIELD->c_lf, 1 ) + Str( FIELD->doza, 6, 1 ) + Str( n_lf, 4 ) to ( cur_dir() + 'tmp_trn' )
   r_use( dir_server() + 'vouncmnn', , 'MNN' )
   Index On Str( FIELD->TIP_MNN, 1 ) + Upper( FIELD->name ) to ( cur_dir() + 'tmp_mnn' )
-  Go Top
-  Do While !Eof()
+  mnn->( dbGoTop() )      //  Go Top
+  Do While !mnn->( Eof() )
     If old_tip_mnn != mnn->tip_mnn
       old_tip_mnn := mnn->tip_mnn
       add_string( '' )
-      add_string( inieditspr( A__MENUVERT, mm_tip_mnn, mnn->tip_mnn ) )
+      add_string( inieditspr( A__MENUVERT, mm_tip_mnn(), mnn->tip_mnn ) )
     Endif
     add_string( Space( 5 ) + AllTrim( mnn->name ) + ' (' + AllTrim( mnn->name_lat ) + ')' )
     Select TRN
-    find ( Str( mnn->( RecNo() ), 5 ) )
-    Do While mnn->( RecNo() ) == trn->mnn .and. !Eof()
+    trn->( dbSeek( Str( mnn->( RecNo() ), 5 ) ) )       //  find ( Str( mnn->( RecNo() ), 5 ) )
+    Do While mnn->( RecNo() ) == trn->mnn .and. !trn->( Eof() )
       add_string( Space( 10 ) + AllTrim( trn->name ) + ' ' + AllTrim( str_0( trn->doza, 6, 1 ) ) + ;
-        ' ' + AllTrim( inieditspr( A__MENUVERT, mm_lf, trn->c_lf ) ) + ;
+        ' ' + AllTrim( inieditspr( A__MENUVERT, mm_lf(), trn->c_lf ) ) + ;
         ' N' + lstr( trn->n_lf ) + ;
         ' (' + AllTrim( trn->name_lat ) + ')' )
       Skip
     Enddo
     Select MNN
-    Skip
+    mnn->( dbSkip() )     //  Skip
   Enddo
-  Close databases
+  dbCloseAll()
   FClose( fp )
   rest_box( buf )
   viewtext( n_file )
@@ -1068,20 +1108,20 @@ Function vounc_sprav_trn()
   arr[ US_RIGHT    ] := 79
   arr[ US_BASE     ] := dir_server() + 'vounctrn'
   arr[ US_ARR_BROWSE ] := { '═', '░', '═', 'N/BG, W+/N, B/BG, W+/B', .t. }
-  arr[ US_COLUMN   ] := { { ' Наименование', {|| Left( name, 20 ) }, blk }, ;
-    { 'дозир.', {|| str_0( doza, 6, 1 ) }, blk }, ;
-    { 'ед.из', {|| inieditspr( A__MENUVERT, mm_lf, c_lf ) }, blk }, ;
-    { 'в уп', {|| Str( n_lf, 4 ) }, blk }, ;
-    { ' По латыни', {|| Left( name_lat, 18 ) }, blk }, ;
-    { ' МНН', {|| Left( inieditspr( A__POPUPMENU, dir_server() + 'vouncmnn', mnn ), 21 ) }, blk } }
+  arr[ US_COLUMN   ] := { { ' Наименование', {|| Left( FIELD->name, 20 ) }, blk }, ;
+    { 'дозир.', {|| str_0( FIELD->doza, 6, 1 ) }, blk }, ;
+    { 'ед.из', {|| inieditspr( A__MENUVERT, mm_lf(), FIELD->c_lf ) }, blk }, ;
+    { 'в уп', {|| Str( FIELD->n_lf, 4 ) }, blk }, ;
+    { ' По латыни', {|| Left( FIELD->name_lat, 18 ) }, blk }, ;
+    { ' МНН', {|| Left( inieditspr( A__POPUPMENU, dir_server() + 'vouncmnn', FIELD->mnn ), 21 ) }, blk } }
   arr[ US_BLK_DEL  ] := {| _k| vounc_del_trn( _k ) }
   arr[ US_ROD_PADEG ] := arr[ US_IM_PADEG ] := arr[ US_SEMAPHORE ] := 'ТРН'
   arr[ US_EDIT_SPR ] := { { 'name',    'C', 60, 0, , , Space( 60 ), , 'Наименование' }, ;
     { 'name_lat', 'C', 60, 0, , , Space( 60 ), , 'По латыни   ' }, ;
     { 'doza', 'N', 6, 1, , , 0, , 'Дозировка' }, ;
     { 'c_lf', 'N', 1, 0, nIL, ;
-    {| x| menu_reader( x, mm_lf, A__MENUVERT, , , .f. ) }, ;
-    0, {| x| inieditspr( A__MENUVERT, mm_lf, x ) }, ;
+    {| x| menu_reader( x, mm_lf(), A__MENUVERT, , , .f. ) }, ;
+    0, {| x| inieditspr( A__MENUVERT, mm_lf(), x ) }, ;
     'Единицы измерения' }, ;
     { 'n_lf', 'N', 4, 0, , , 0, , 'Количество в упаковке' }, ;
     { 'mnn', 'N', 5, 0, , ;
@@ -1100,14 +1140,14 @@ Function vounc_del_trn( k )
   mywait()
   r_use( dir_server() + 'vouncnaz', , '__B' )
   Index On Str( FIELD->tovar, 5 ) to ( cur_dir() + 'tmp_nazn' )
-  find ( Str( k, 5 ) )
-  _fl := Found()
+  __b->( dbSeek( Str( k, 5 ) ) )       //  find ( Str( k, 5 ) )
+  _fl := __b->( Found() )
   dbCloseArea()
   If !_fl
     r_use( dir_server() + 'vouncrec', , '__B' )
     Index On Str( FIELD->tovar, 5 ) to ( cur_dir() + 'tmp_recp' )
-    find ( Str( k, 5 ) )
-    _fl := Found()
+    __b->( dbSeek( Str( k, 5 ) ) )       //  find ( Str( k, 5 ) )
+    _fl := __b->( Found() )
     dbCloseArea()
   Endif
   rest_box( buf )
@@ -1124,16 +1164,16 @@ Function vounc_sprav_mnn()
   arr[ US_RIGHT    ] := 79
   arr[ US_BASE     ] := dir_server() + 'vouncmnn'
   arr[ US_ARR_BROWSE ] := { '═', '░', '═', 'N/BG, W+/N, B/BG, W+/B', .t. }
-  arr[ US_COLUMN   ] := { { ' МНН', {|| Left( name, 27 ) } }, ;
-    { ' По латыни', {|| Left( name_lat, 26 ) } }, ;
-    { ' Тип', {|| PadR( inieditspr( A__MENUVERT, mm_tip_mnn, tip_mnn ), 23 ) } } }
+  arr[ US_COLUMN   ] := { { ' МНН', {|| Left( FIELD->name, 27 ) } }, ;
+    { ' По латыни', {|| Left( FIELD->name_lat, 26 ) } }, ;
+    { ' Тип', {|| PadR( inieditspr( A__MENUVERT, mm_tip_mnn(), FIELD->tip_mnn ), 23 ) } } }
   arr[ US_BLK_DEL  ] := {| _k| vounc_del_mnn( _k ) }
   arr[ US_ROD_PADEG ] := arr[ US_IM_PADEG ] := arr[ US_SEMAPHORE ] := 'МНН'
   arr[ US_EDIT_SPR ] := { { 'name',    'C', 60, 0, , , Space( 60 ), , 'Наименование' }, ;
     { 'name_lat', 'C', 60, 0, , , Space( 60 ), , 'По латыни   ' }, ;
     { 'tip_mnn', 'N', 1, 0, nIL, ;
-    {| x| menu_reader( x, mm_tip_mnn, A__MENUVERT, , , .f. ) }, ;
-    0, {| x| inieditspr( A__MENUVERT, mm_tip_mnn, x ) }, ;
+    {| x| menu_reader( x, mm_tip_mnn(), A__MENUVERT, , , .f. ) }, ;
+    0, {| x| inieditspr( A__MENUVERT, mm_tip_mnn(), x ) }, ;
     'Тип' };
     }
   edit_u_spr( 1, arr )
@@ -1145,15 +1185,17 @@ Function vounc_del_mnn( k )
   Local _fl
 
   r_use( dir_server() + 'vounctrn', , '__B' )
-  dblocateprogress( {|| __b->mnn == k } )
-  _fl := !Found()
+  dblocateprogress( { || __b->mnn == k } )
+  _fl := !__b->( Found() )
   dbCloseArea()
   Return _fl
 
 //
 Function vounc_sprav_nastr( reg )
 
-  Static mm_regim := { { 'вручную      ', 1 }, { 'автоматически', 2 } }
+  Static mm_regim := { ;
+    { 'вручную      ', 1 }, ;
+    { 'автоматически', 2 } }
   Local mm_tmp := {}, str_sem
 
   Do Case
@@ -1170,7 +1212,7 @@ Function vounc_sprav_nastr( reg )
     Endif
     str_sem := 'Редактирование настроек VOUNC'
     If g_slock( str_sem )
-      Close databases
+      dbCloseAll()
       Delete file tmp.dbf
       AAdd( mm_tmp, { 'regim', 'N', 1, 0, nIL, ;
         {| x| menu_reader( x, mm_regim, A__MENUVERT ) }, ;
@@ -1201,14 +1243,14 @@ Function vounc_sprav_nastr( reg )
         'Диагноз по умолчанию' } )
       init_base( cur_dir() + 'tmp', , mm_tmp, 0 )
       Use ( cur_dir() + 'tmp' ) new
-      Append Blank
+      tmp->( dbAppend() )     //  Append Blank
       tmp->regim   := vounc_mem_regim
       tmp->last_rc := vounc_mem_last_rc
       tmp->ser     := vounc_mem_ser
       tmp->diag    := vounc_mem_diag
       tmp->nom1    := vounc_mem_nom1
       tmp->nom2    := vounc_mem_nom2
-      Close databases
+      dbCloseAll()
       If f_edit_spr( A__EDIT, mm_tmp, 'настройке программы', ;
           'g_use(cur_dir() + "tmp", , , .t., .t.)', 0, 1, 'spr_nastr' ) > 0
         Use ( cur_dir() + 'tmp' ) new
@@ -1220,7 +1262,7 @@ Function vounc_sprav_nastr( reg )
         vounc_mem_nom2    := tmp->nom2
         vounc_tools_ini( 2, 0, 0 )
       Endif
-      Close databases
+      dbCloseAll()
       g_sunlock( str_sem )
     Else
       func_error( 4, err_slock() )
@@ -1243,7 +1285,8 @@ Static Function vounc_val_nom()
 //
 Function vounc_tools_ini( reg, k1, k2 )
 
-  Static arr := { { 'vounc_mem_regim',  'N' }, ;
+  Static arr := { ;
+    { 'vounc_mem_regim',  'N' }, ;
     { 'vounc_mem_last_rc', 'N' }, ;
     { 'vounc_mem_diag',   'C' }, ;
     { 'vounc_mem_nom1',   'N' }, ;
@@ -1282,9 +1325,9 @@ Static Function vounc_ret_name_trn( ltovar, k, fl_upak )
 
   If ltovar > 0
     r_use( dir_server() + 'vounctrn', , 'TRN' )
-    Goto ( ltovar )
+    trn->( dbGoto( ltovar ) )       //  Goto ( ltovar )
     ret := vounc_ret1_name_trn( k, fl_upak )
-    Use
+    trn->( dbCloseArea() )      //  Use
   Endif
   Return ret
 
@@ -1296,13 +1339,13 @@ Static Function vounc_ret1_name_trn( k, fl_upak )
   Default fl_upak To .t.
   If k == 1  // по русски
     ret := AllTrim( trn->name ) + ' ' + AllTrim( str_0( trn->doza, 6, 1 ) ) + ' ' + ;
-      AllTrim( inieditspr( A__MENUVERT, mm_lf, trn->c_lf ) )
+      AllTrim( inieditspr( A__MENUVERT, mm_lf(), trn->c_lf ) )
     If fl_upak
       ret += ' N' + lstr( trn->n_lf )
     Endif
   Else  // по латыни
     ret := AllTrim( trn->name_lat ) + ' ' + AllTrim( str_0( trn->doza, 6, 1 ) ) + ' ' + ;
-      AllTrim( inieditspr( A__MENUVERT, mm_lf_lat, trn->c_lf ) )
+      AllTrim( inieditspr( A__MENUVERT, mm_lf_lat(), trn->c_lf ) )
     If fl_upak
       ret += ' N' + lstr( trn->n_lf )
     Endif
@@ -1320,20 +1363,20 @@ Function vounc_get_tovar( k, r, c, _tip_mnn )
   r_use( dir_server() + 'vounctrn', , 'TRN' )
   Index On Upper( FIELD->name ) to ( cur_dir() + 'tmp_trn' )
   dbSetRelation( 'MNN', {|| mnn }, 'mnn' )
-  Go Top
-  Do While !Eof()
+  trn->( dbGoTop() )      //  Go Top
+  Do While !trn->( Eof() )
     If iif( _tip_mnn == 2, .t., _tip_mnn == mnn->tip_mnn )
       AAdd( arr_name, vounc_ret1_name_trn( 1 ) )
       AAdd( arr_kod, RecNo() )
       l := Max( l, Len( ATail( arr_name ) ) )
     Endif
-    Skip
+    trn->( dbSkip() )         //  Skip
   Enddo
-  Close databases
+  dbCloseAll()
   If Len( arr_kod ) == 0
     s := 'Пустой справочник препаратов'
     If eq_any( _tip_mnn, 0, 1 )
-      s += ' "' + Upper( AllTrim( mm_tip_mnn[ _tip_mnn + 1, 1 ] ) ) + '"'
+      s += ' "' + Upper( AllTrim( mm_tip_mnn()[ _tip_mnn + 1, 1 ] ) ) + '"'
     Endif
     func_error( 4, s )
   Else
