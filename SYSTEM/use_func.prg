@@ -5,6 +5,7 @@
 #include 'function.ch'
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
+#include 'chip_color.ch'
 
 Static exists_year_tfoms
 
@@ -68,18 +69,7 @@ Function close_use_base( sBase )
       Next
     Endif
   Endif
-//  If Select( sBase ) == 0
-//    Return Nil
-//  Endif
-
-//  For countYear := BEGIN_YEAR To WORK_YEAR
-//    lAlias := sBase + iif( countYear == WORK_YEAR, '', SubStr( Str( countYear, 4 ), 3 ) )
-//    If exists_file_tfoms( countYear, SubStr( sBase, 2 ) )
-//      If ( lAlias )->( Used() )
-//        ( lAlias )->( dbCloseArea() )
-//      Endif
-//    Endif
-//  Next
+  
   Return Nil
 
 // 14.10.24
@@ -398,7 +388,7 @@ Function useuch_usl()
 Function my_rec_lock( n )
 
   If AScan( dbRLockList(), n ) == 0
-    g_rlock( forever )
+    g_rlock( 'forever' )
   Endif
 
   Return Nil
@@ -417,27 +407,29 @@ Function get_field()
 Function add1rec( n, lExcluUse )
 
   Local fl := .t., lOldDeleted := Set( _SET_DELETED, .f. )
+  Local cAlias
 
   Default lExcluUse To .f.
-  find ( Str( 0, n ) )
-  If Found()
-    Do While kod == 0 .and. !Eof()
-      If iif( lExcluUse, .t., RLock() )
-        If Deleted()
-          Recall
+  cAlias := Alias()
+  ( cAlias )->( dbSeek( Str( 0, n ) ) )      //  find ( Str( 0, n ) )
+  If ( cAlias )->( Found() )
+    Do While ( cAlias )->kod == 0 .and. !( cAlias )->( Eof() )
+      If iif( lExcluUse, .t., ( cAlias )->( RLock() ) )
+        If ( cAlias )->( Deleted() )
+          ( cAlias )->( dbRecall() )    //   Recall
         Endif
         fl := .f.
         Exit
       Endif
-      Skip
+      ( cAlias )->( dbSkip() )    //  Skip
     Enddo
   Endif
   If fl  // добавление записи
     If lExcluUse
-      Append Blank
+      ( cAlias )->( dbAppend() )    //  Append Blank
     Else
       Do While .t.
-        Append Blank
+        ( cAlias )->( dbAppend() )  //  Append Blank
         If !NetErr()
           Exit
         Endif
@@ -454,9 +446,9 @@ Function dbf_equalization( lAlias, lkod )
   Local fl := .t.
 
   dbSelectArea( lAlias )
-  Do While LastRec() < lkod
+  Do While ( lAlias )->( LastRec() ) < lkod
     Do While .t.
-      Append Blank
+      ( lAlias )->( dbAppend() )      //  Append Blank
       fl := .f.
       If !NetErr()
         Exit
@@ -464,8 +456,8 @@ Function dbf_equalization( lAlias, lkod )
     Enddo
   Enddo
   If fl  // т.е. нужная запись не заблокирована при добавлении
-    Goto ( lkod )
-    g_rlock( forever )
+    ( lAlias )->( dbGoto( lkod ) )      //  Goto ( lkod )
+    g_rlock( 'forever' )
   Endif
 
   Return Nil
@@ -478,7 +470,7 @@ Function r_use_1( cFile, cIndices, cAlias, lTryForever, lExcluUse )
 Function e_use( cFile, cIndices, cAlias )
   Return g_use( cFile, cIndices, cAlias, , .t. )
 
-// открытие файла базы данных в сети
+// 11.12.26 открытие файла базы данных в сети
 Function g_use( cFile, cIndices, cAlias, lTryForever, lExcluUse, lREADONLY )
 
   // cFile - файл БД
@@ -495,9 +487,9 @@ Function g_use( cFile, cIndices, cAlias, lTryForever, lExcluUse, lREADONLY )
   UpcFile := strippath( cFile )
   // чтобы все файлы в данном модуле открывались только для чтения,
   // определите PRIVATE-перемменную "PRIVATE use_readonly := .T."
-  If lREADONLY == Nil .and. Type( 'use_readonly' ) == 'L' .and. use_readonly
-    lREADONLY := .t.
-  Endif
+//  If lREADONLY == Nil .and. Type( 'use_readonly' ) == 'L' .and. use_readonly
+//    lREADONLY := .t.
+//  Endif
 
   Default cIndices TO {}, cAlias To UpcFile, lTryForever To .f., ;
     lExcluUse To .f., lREADONLY To .f.
@@ -505,7 +497,7 @@ Function g_use( cFile, cIndices, cAlias, lTryForever, lExcluUse, lREADONLY )
   If !File( cFile + '.DBF' ) // проверка на наличие файла
     cMessage := 'ОШИБКА: Файл ' + UpcFile + ' не существует!'
     cMessage += ';Операция прекращена'
-    Alert( cMessage, { 'Завершить' }, color0 )
+    Alert( cMessage, { 'Завершить' }, COLOR0 )
     lRetValue := .f.
   Else
     // Попытки открытия базы данных до успеха или отказа
@@ -522,7 +514,7 @@ Function g_use( cFile, cIndices, cAlias, lTryForever, lExcluUse, lREADONLY )
           lRetValue := .t.
           dbClearIndex()  // все равно закрыть - для FOXPRO
         Elseif !( lRetValue := g_index( cIndices ) )
-          Use  // закрыть БД при отсутствии индекса(ов)
+          ( cAlias )->( dbCloseArea() )     //  Use  // закрыть БД при отсутствии индекса(ов)
         Endif
       Else
         If !lTryForever
@@ -530,7 +522,7 @@ Function g_use( cFile, cIndices, cAlias, lTryForever, lExcluUse, lREADONLY )
           cMessage += ';Он занят другим пользователем'
           cArray := AClone( c1Array )
           AAdd( cArray, 'Завершить' )
-          If Alert( cMessage, cArray, color0 ) != 1
+          If Alert( cMessage, cArray, COLOR0 ) != 1
             lRetValue := .f.
           Endif
         Endif
@@ -561,7 +553,7 @@ Function r_use( cFile, cIndices, cAlias, lTryForever, lExcluUse )
   If !File( cFile + '.DBF' ) // проверка на наличие файла
     cMessage := 'ОШИБКА: Файл ' + UpcFile + ' не существует!'
     cMessage += ';Операция прекращена'
-    Alert( cMessage, { 'Завершить' }, color0 )
+    Alert( cMessage, { 'Завершить' }, COLOR0 )
     lRetValue := .f.
   Else
     // Попытки открытия базы данных до успеха или отказа
@@ -578,7 +570,7 @@ Function r_use( cFile, cIndices, cAlias, lTryForever, lExcluUse )
           lRetValue := .t.
           dbClearIndex()  // все равно закрыть - для FOXPRO
         Elseif !( lRetValue := g_index( cIndices ) )
-          Use  // закрыть БД при отсутствии индекса(ов)
+          ( cAlias )->( dbCloseArea() )     //  Use  // закрыть БД при отсутствии индекса(ов)
         Endif
       Else
         If !lTryForever
@@ -586,7 +578,7 @@ Function r_use( cFile, cIndices, cAlias, lTryForever, lExcluUse )
           cMessage += ';Он занят другим пользователем'
           cArray := AClone( c1Array )
           AAdd( cArray, 'Завершить' )
-          If Alert( cMessage, cArray, color0 ) != 1
+          If Alert( cMessage, cArray, COLOR0 ) != 1
             lRetValue := .f.
           Endif
         Endif

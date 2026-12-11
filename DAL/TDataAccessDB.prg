@@ -287,11 +287,6 @@ METHOD G_UseDB( lTryForever, lExcluUse, lREADONLY )	CLASS TDataAccessDB
 	if '.DBF' == Upper( right( cFile, 4 ) )
 		cFile := substr( cFile, 1, len( cFile ) - 4 )
 	endif
-	// чтобы все файлы в данном модуле открывались только для чтения,
-	// определите PRIVATE-перемменную 'PRIVATE use_readonly := .t.'
-//	if lREADONLY == nil .and. islogical( 'use_readonly' ) .and. use_readonly
-//		lREADONLY := .t.
-//	endif
 	// Попытки открытия базы данных до успеха или отказа
 	do while lRetValue == nil
 		dbUseArea( .t.,;          // new
