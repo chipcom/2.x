@@ -1,4 +1,5 @@
 #include 'function.ch'
+#include 'chip_color.ch'
 
 // Блокирование записи (или добавление с блокированием)
 // G_RLock() - одноразовая попытка блокировать запись
@@ -46,7 +47,7 @@ FUNCTION G_RLock( ... )
       else
         cArray := { 'Попытаться снова','Завершить' }
       ENDIF
-      IF ( ALERT( cMessage, cArray, color0 ) != 1 ) .AND. ! lTryForever
+      IF ( ALERT( cMessage, cArray, COLOR0 ) != 1 ) .AND. ! lTryForever
         lRetValue := .F.
       ENDIF
     ENDIF

@@ -2,8 +2,9 @@
 #include 'function.ch'
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
+#include 'chip_color.ch'
 
-// 26.11.26 СМП - добавление или редактирование случая (листа учета)
+// 11.12.26 СМП - добавление или редактирование случая (листа учета)
 Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
 
   // Loc_kod - код по БД human.dbf (если =0 - добавление листа учета)
@@ -15,12 +16,13 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
   Local bg := {| o, k| get_mkb10( o, k, .t. ) }, arr_del := {}, mrec_hu := 0, ;
     buf := SaveScreen(), tmp_color := SetColor(), a_smert := {}, ;
     arr_usluga := {}, p_uch_doc := '@!', pic_diag := '@K@!', ;
-    i, colget_menu := 'R/W', colgetImenu := 'R/BG', ;
-    pos_read := 0, k_read := 0, count_edit := 0, ;
+    i, pos_read := 0, k_read := 0, count_edit := 0, ;
     tmp_help := chm_help_code, fl_write_sluch := .f.
   local mVZ := 5  // не работает
+  local j, s, k, mkod, mkod_k
+//  local colget_menu := 'R/W', colgetImenu := 'R/BG'
   //
-  Default st_N_DATA To sys_date
+  Default st_N_DATA To Date()
   Default Loc_kod To 0, kod_kartotek To 0
   Private row_diag_screen, rdiag := 1
   private m1SCO := 0, mSCO := Space( 20 )  // социальная категория
@@ -65,9 +67,9 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
 
       use_base( 'kartotek' )
       Select KART
-      Goto ( kod_kartotek )
+      kart->( dbGoto( kod_kartotek ) )      //  Goto ( kod_kartotek )
       Select KART_
-      Goto ( kod_kartotek )
+      kart_->( dbGoto( kod_kartotek ) )      //  Goto ( kod_kartotek )
       mFIO        := kart->FIO
       mpol        := kart->pol
       mDATE_R     := kart->DATE_R
@@ -116,7 +118,7 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
     mm_trombolit := {}
     use_base( 'luslc' )
     Set Order To 2
-    find ( glob_mo()[ _MO_KOD_TFOMS ] + '71.' )
+    luslc->( dbSeek( glob_mo()[ _MO_KOD_TFOMS ] + '71.' ) )   //  find ( glob_mo()[ _MO_KOD_TFOMS ] + '71.' )
     Do While luslc->CODEMO == glob_mo()[ _MO_KOD_TFOMS ] .and. Left( luslc->shifr, 3 ) == '71.'
       // поиск цены по дате окончания лечения
       If between_date( luslc->datebeg, luslc->dateend, sys_date )
@@ -132,7 +134,7 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
           Endif
         Endif
       Endif
-      Skip
+      luslc->( dbSkip() )   //  Skip
     Enddo
     luslc->( dbCloseArea() )
     If Len( mm_brigada ) == 0
@@ -209,8 +211,10 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
       mokato, m1okato := '', mismo, m1ismo := '', mnameismo := Space( 100 ), ;
       mvidpolis, m1vidpolis := 1, mspolis := Space( 10 ), mnpolis := Space( 20 )
   Endif
-  Private mkod := Loc_kod, mtip_h, is_talon := .f., ;
-    mkod_k := kod_kartotek, fl_kartotek := ( kod_kartotek == 0 ), ;
+//  Private mkod := Loc_kod, mtip_h, is_talon := .f., ;
+//    mkod_k := kod_kartotek, fl_kartotek := ( kod_kartotek == 0 ), ;
+  Private mtip_h, is_talon := .f., ;
+    fl_kartotek := ( kod_kartotek == 0 ), ;
     M1LPU := glob_uch[ 1 ], MLPU, ;
     M1OTD := glob_otd[ 1 ], MOTD, ;
     M1FIO_KART := 1, MFIO_KART, ;
@@ -246,24 +250,10 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
     m1VIDPOM := iif( tip_lu == TIP_LU_SMP, 21, 11 ), ;
     m1PROFIL := iif( tip_lu == TIP_LU_SMP, 84, 160 ), ;
     m1IDSP   := iif( tip_lu == TIP_LU_SMP, 24, 41 )
-/*
-    mm1prer_b := { ;
-      { 'по медицинским показаниям   ', 1 }, ;
-      { 'НЕ по медицинским показаниям', 2 } ;
-    }, ;
-    mm2prer_b := { ;
-      { 'постановка на учёт по берем.', 1 }, ;
-      { 'продолжение наблюдения      ', 0 } ;
-    }, ;
-    mm3prer_b := { ;
-      { 'отсутствие болевого синдрома', 0 }, ;
-      { 'острая боль                 ', 1 }, ;
-      { 'постоянная некупирующ. боль ', 2 }, ;
-      { 'другая постоянная боль      ', 3 }, ;
-      { 'боль неуточнённая           ', 4 } ;
-    }, ;
-*/
   Private mm_prer_b := mm2prer_b()
+
+  mkod := Loc_kod  
+  mkod_k := kod_kartotek
   //
   AEval( getv009(), {| x| iif( x[ 5 ] == m1USL_OK, AAdd( mm_rslt, x ), nil ) } )
   AEval( getv012(), {| x| iif( x[ 5 ] == m1USL_OK, AAdd( mm_ishod, x ), nil ) } )
@@ -280,11 +270,8 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
   Set Relation To RecNo() into HUMAN_, RecNo() into HUMAN_2
   If mkod_k > 0
     If mem_smp_input == 0
-//      r_use( dir_server() + 'kartote_', , 'KART_' )
-//      Goto ( mkod_k )
-//      r_use( dir_server() + 'kartotek', , 'KART' )
       use_base( 'kartotek' )
-      Goto ( mkod_k )
+      kart->( dbGoto( mkod_k ) )      //  Goto ( mkod_k )
       M1FIO       := 1
       mfio        := kart->fio
       mpol        := kart->pol
@@ -317,23 +304,12 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
     // проверка исхода = СМЕРТЬ
     Select HUMAN
     Set Index to ( dir_server() + 'humankk' )
-    // find (str(mkod_k, 7))
-    // do while human->kod_k == mkod_k .and. !eof()
-    // if recno() != Loc_kod .and. is_death(human_->RSLT_NEW) .and. ;
-    // human_->oplata != 9 .and. human_->NOVOR == 0
-    // a_smert := {'Данный больной умер!', ;
-    // 'Лечение с ' + full_date(human->N_DATA)+;
-    // ' по ' + full_date(human->K_DATA)}
-    // exit
-    // endif
-    // skip
-    // enddo
     arr_patient_died_during_treatment( mkod_k, loc_kod )
     Set Index To
   Endif
   If Loc_kod > 0
     Select HUMAN
-    Goto ( Loc_kod )
+    human->( dbGoto( Loc_kod ) )      //  Goto ( Loc_kod )
     M1LPU       := human->LPU
     M1OTD       := human->OTD
     M1FIO       := 1
@@ -387,8 +363,8 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
     //
     r_use( dir_server() + 'uslugi', , 'USL' )
     use_base( 'human_u' )
-    find ( Str( Loc_kod, 7 ) )
-    Do While hu->kod == Loc_kod .and. !Eof()
+    hu->( dbSeek( Str( Loc_kod, 7 ) ) )      //  find ( Str( Loc_kod, 7 ) )
+    Do While hu->kod == Loc_kod .and. !hu->( Eof() )
       usl->( dbGoto( hu->u_kod ) )
       If Empty( lshifr := opr_shifr_tfoms( usl->shifr1, usl->kod, mk_data ) )
         lshifr := usl->shifr
@@ -409,18 +385,18 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
         AAdd( arr_del, hu->( RecNo() ) )
       Endif
       Select HU
-      Skip
+      hu->( dbSkip() )    //  Skip
     Enddo
     For i := 1 To Len( arr_del )
       Select HU
-      Goto ( arr_del[ i ] )
+      hu->( dbGoto( arr_del[ i ] ) )      //  Goto ( arr_del[ i ] )
       deleterec( .t., .f. )  // очистка записи без пометки на удаление
     Next
     If mem_smp_tel == 1
       r_use( dir_server() + 'mo_su', , 'MOSU' )
       g_use( dir_server() + 'mo_hu', dir_server() + 'mo_hu', 'MOHU' )
-      find ( Str( Loc_kod, 7 ) )
-      Do While mohu->kod == Loc_kod .and. !Eof()
+      mohu->( dbSeek( Str( Loc_kod, 7 ) ) )      //  find ( Str( Loc_kod, 7 ) )
+      Do While mohu->kod == Loc_kod .and. !mohu->( Eof() )
         mosu->( dbGoto( mohu->u_kod ) )
         If AllTrim( mosu->shifr1 ) == 'A05.10.004.001'
           m1usluga := SetBit( m1usluga, 1 )
@@ -432,7 +408,7 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
           AAdd( arr_usluga, { 0, mohu->( RecNo() ) } )
         Endif
         Select MOHU
-        Skip
+        mohu->( dbSkip() )    //  Skip
       Enddo
     Endif
     If AllTrim( msmo ) == '34'
@@ -447,7 +423,7 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
   Endif
   If m1vrach > 0
     r_use( dir_server() + 'mo_pers', , 'P2' )
-    Goto ( m1vrach )
+    p2->( dbGoto( m1vrach ) )      //  Goto ( m1vrach )
     MTAB_NOM := p2->tab_nom
     m1prvs := -ret_new_spec( p2->prvs, p2->prvs_new )
     // mvrach := padr(fam_i_o(p2->fio)+' ' +ret_tmp_prvs(m1prvs), 36)
@@ -524,26 +500,26 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
   Else
     str_1 := 'Редактирование' + str_1
   Endif
-  SetColor( color8 )
+  SetColor( COLOR8 )
   myclear( top2 )
   @ top2 - 1, 0 Say PadC( str_1, 80 ) Color 'B/BG*'
   Private gl_area := { 1, 0, MaxRow() -1, MaxCol(), 0 }
   Private gl_arr := { ;  // для битовых полей
     { 'usluga', 'N', 10, 0, , , , {| x| inieditspr( A__MENUBIT, mm_usluga, x ) } } ;
     }
-  @ MaxRow(), 0 Say PadC( '<Esc> - выход;  <PgDn> - запись;  <F1> - помощь', MaxCol() + 1 ) Color color0
+  @ MaxRow(), 0 Say PadC( '<Esc> - выход;  <PgDn> - запись;  <F1> - помощь', MaxCol() + 1 ) Color COLOR0
   mark_keys( { '<F1>', '<Esc>', '<PgDn>' }, 'R/BG' )
-  SetColor( cDataCGet )
+  SetColor( CDATACGET )
   make_diagp( 1 )  // сделать 'шестизначные' диагнозы
   diag_screen( 0 )
   Do While .t.
     j := top2
     If yes_num_lu == 1 .and. Loc_kod > 0
-      @ j, 50 Say PadL( 'Лист учета № ' + lstr( Loc_kod ), 29 ) Color color14
+      @ j, 50 Say PadL( 'Лист учета № ' + lstr( Loc_kod ), 29 ) Color COLOR14
     Endif
     //
-    @ ++j, 1 Say 'Учреждение' Get mlpu When .f. Color cDataCSay
-    @ Row(), Col() + 2 Say 'Отделение' Get motd When .f. Color cDataCSay
+    @ ++j, 1 Say 'Учреждение' Get mlpu When .f. Color CDATACSAY
+    @ Row(), Col() + 2 Say 'Отделение' Get motd When .f. Color CDATACSAY
     //
     If tip_lu == TIP_LU_SMP
       @ ++j, 1 Say 'Карта вызова: №' Get much_doc Picture '999999'
@@ -583,7 +559,7 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
       ++j
       @ j, 1 Say 'Дата рождения' Get mdate_r ;
         valid {|| fv_date_r( mn_data ), findkartoteka( 1, @mkod_k ) }
-      @ Row(), 30 Say '==>' Get mvzros_reb When .f. Color cDataCSay
+      @ Row(), 30 Say '==>' Get mvzros_reb When .f. Color CDATACSAY
       @ Row(), 50 Say 'СНИЛС' Get msnils Pict picture_pf() ;
         valid {|| val_snils( msnils, 1 ), findkartoteka( 3, @mkod_k ) }
 
@@ -606,7 +582,7 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
     @ ++j, 1 Say 'Принадлежность счёта' Get mkomu ;
       reader {| x| menu_reader( x, mm_komu(), A__MENUVERT, , , .f. ) } ;
       valid {| g, o| f_valid_komu( g, o ) } ;
-      Color colget_menu
+      Color COLGET_MENU
     @ Row(), Col() + 1 Say '==>' Get mcompany ;
       reader {| x| menu_reader( x, mm_company, A__MENUVERT, , , .f. ) } ;
       When diag_screen( 2 ) .and. m1komu < 5 ;
@@ -632,7 +608,7 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
     @ ++j, 1 Say 'Новорожденный?' Get mnovor ;
       reader {| x| menu_reader( x, mm_danet(), A__MENUVERT, , , .f. ) } ;
       valid {| g, o| f_valid_novor( g, o ) } ;
-      Color colget_menu
+      Color COLGET_MENU
     @ Row(), Col() + 3 Say '№/пп ребёнка' Get mcount_reb Pict '99' Range 1, 99 ;
       when ( m1novor == 1 )
     @ Row(), Col() + 3 Say 'Д.р. ребёнка' Get mdate_r2 when ( m1novor == 1 )
@@ -658,7 +634,8 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
       @ Row(), Col() + 3 Say 'Форма оказания СМП' Get MF14_EKST ;
         reader {| x| menu_reader( x, mm_ekst_smp(), A__MENUVERT, , , .f. ) }
     Endif
-    ++j ; rdiag := j
+    ++j
+    rdiag := j
     If ( ibrm := f_oms_beremenn( mkod_diag, MN_DATA ) ) == 1
       @ j, 26 Say 'прерывание беременности'
     Elseif ibrm == 2
@@ -702,7 +679,7 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
     //
     @ ++j, 1 Say 'Таб.№ врача (фельдшера)' Get MTAB_NOM Pict '99999' ;
       valid {| g| v_kart_vrach( g, .t. ) } When diag_screen( 2 )
-    @ Row(), Col() + 1 Get mvrach When .f. Color color14
+    @ Row(), Col() + 1 Get mvrach When .f. Color COLOR14
     If !Empty( a_smert )
       n_message( a_smert, , 'GR+/R', 'W+/R', , , 'G+/R' )
     Endif
@@ -729,9 +706,12 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
         Loop
       Endif
       If m1komu < 5 .and. Empty( m1company )
-        If m1komu == 0     ; s := 'СМО'
-        Elseif m1komu == 1 ; s := 'компании'
-        else               ; s := 'комитета/МО'
+        If m1komu == 0
+          s := 'СМО'
+        Elseif m1komu == 1
+          s := 'компании'
+        else
+          s := 'комитета/МО'
         Endif
         func_error( 4, 'Не заполнено наименование ' + s )
         Loop
@@ -815,14 +795,14 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
         use_base( 'kartotek' )
         If mkod_k == 0  // добавление в картотеку
           add1rec( 7 )
-          glob_kartotek := mkod_k := kart->kod := RecNo()
+          glob_kartotek := mkod_k := kart->kod := kart->( RecNo() )
         Else
-          find ( Str( mkod_k, 7 ) )
-          If Found()
+          kart->( dbSeek( Str( mkod_k, 7 ) ) )      //  find ( Str( mkod_k, 7 ) )
+          If kart->( Found() )
             g_rlock( 'forever' )
           Else
             add1rec( 7 )
-            glob_kartotek := mkod_k := kart->kod := RecNo()
+            glob_kartotek := mkod_k := kart->kod := kart->( RecNo() )
           Endif
         Endif
         glob_k_fio := AllTrim( mfio )
@@ -851,7 +831,7 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
           kart_->( dbAppend() )
 //          Append Blank
         Enddo
-        Goto ( mkod_k )
+        kart_->( dbGoto( mkod_k ) )      //  Goto ( mkod_k )
         g_rlock( 'forever' )
         kart_->VPOLIS := m1vidpolis
         kart_->SPOLIS := mSPOLIS
@@ -880,8 +860,8 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
         If m1MEST_INOG == 9 .or. newMEST_INOG == 9
           g_use( dir_server() + 'mo_kfio', , 'KFIO' )
           Index On Str( FIELD->kod, 7 ) to ( cur_dir() + 'tmp_kfio' )
-          find ( Str( mkod_k, 7 ) )
-          If Found()
+          kfio->( dbSeek( Str( mkod_k, 7 ) ) )    //  find ( Str( mkod_k, 7 ) )
+          If kfio->( Found() )
             If newMEST_INOG == 9
               g_rlock( 'forever' )
               kfio->FAM := mFAM
@@ -903,8 +883,8 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
         If fl_nameismo .or. rec_inogSMO > 0
           g_use( dir_server() + 'mo_kismo', , 'SN' )
           Index On Str( FIELD->kod, 7 ) to ( cur_dir() + 'tmp_ismo' )
-          find ( Str( mkod_k, 7 ) )
-          If Found()
+          sn->( dbSeek( Str( mkod_k, 7 ) ) )    // find ( Str( mkod_k, 7 ) )
+          If sn->( Found() )
             If fl_nameismo
               g_rlock( 'forever' )
               sn->smo_name := mnameismo
@@ -923,12 +903,12 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
       Endif
       use_base( 'human' )
       If Loc_kod > 0
-        find ( Str( Loc_kod, 7 ) )
+        human->( dbSeek( Str( Loc_kod, 7 ) ) )   //  find ( Str( Loc_kod, 7 ) )
         mkod := Loc_kod
         g_rlock( 'forever' )
       Else
         add1rec( 7 )
-        mkod := RecNo()
+        mkod := human->( RecNo() )
         Replace human->kod With mkod
       Endif
       Select HUMAN_
@@ -936,7 +916,7 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
         human_->( dbAppend() )
 //        Append Blank
       Enddo
-      Goto ( mkod )
+      human_->( dbGoto( mkod ) )      //  Goto ( mkod )
       g_rlock( 'forever' )
       //
       Select HUMAN_2
@@ -944,7 +924,7 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
         human_2->( dbAppend() )
 //        Append Blank
       Enddo
-      Goto ( mkod )
+      human_2->( dbGoto( mkod ) )      //  Goto ( mkod )
       g_rlock( 'forever' )
       //
       If IsBit( mem_oms_pole, 1 )  // 'сроки лечения', ;  1
@@ -1048,8 +1028,8 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
       If fl_nameismo .or. rec_inogSMO > 0
         g_use( dir_server() + 'mo_hismo', , 'SN' )
         Index On Str( FIELD->kod, 7 ) to ( cur_dir() + 'tmp_ismo' )
-        find ( Str( mkod, 7 ) )
-        If Found()
+        sn->( dbSeek( Str( mkod, 7 ) ) )      //  find ( Str( mkod, 7 ) )
+        If sn->( Found() )
           If fl_nameismo
             g_rlock( 'forever' )
             sn->smo_name := mnameismo
@@ -1070,7 +1050,7 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
         add1rec( 7 )
         mrec_hu := hu->( RecNo() )
       Else
-        Goto ( mrec_hu )
+        hu->( dbGoto( mrec_hu ) )      //  Goto ( mrec_hu )
         g_rlock( 'forever' )
       Endif
       Replace hu->kod     With human->kod, ;
@@ -1092,7 +1072,7 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
         hu_->( dbAppend() )
 //        Append Blank
       Enddo
-      Goto ( mrec_hu )
+      hu_->( dbGoto( mrec_hu ) )      //  Goto ( mrec_hu )
       g_rlock( 'forever' )
       If Loc_kod == 0 .or. !valid_guid( hu_->ID_U )
         hu_->ID_U := mo_guid( 3, hu_->( RecNo() ) )
@@ -1125,22 +1105,22 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
             lshifr := iif( arr_usluga[ i, 1 ] == 1, 'A05.10.004.001', 'B01.015.007' )
             Select MOSU
             Set Order To 3 // по шифру ФФОМС
-            find ( PadR( lshifr, 20 ) )
-            If Found()
+            mosu->( dbSeek( PadR( lshifr, 20 ) ) )    //  find ( PadR( lshifr, 20 ) )
+            If mosu->( Found() )
               kod_uslf := mosu->kod
             Else
               Select LUSLF
-              find ( PadR( lshifr, 20 ) )
-              If Found()
+              luslf->( dbSeek( PadR( lshifr, 20 ) ) )     //  find ( PadR( lshifr, 20 ) )
+              If luslf->( Found() )
                 Select MOSU
                 Set Order To 1
-                find ( Str( -1, 6 ) )
-                If Found()
+                mosu->( dbSeek( Str( -1, 6 ) ) )    //  find ( Str( -1, 6 ) )
+                If mosu->( Found() )
                   g_rlock( 'forever' )
                 Else
                   addrec( 6 )
                 Endif
-                kod_uslf := mosu->kod := RecNo()
+                kod_uslf := mosu->kod := mosu->( RecNo() )
                 mosu->name := luslf->name
                 mosu->shifr1 := lshifr
                 mosu->PROFIL := 0
@@ -1149,7 +1129,7 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
             If !Empty( kod_uslf )
               Select MOHU
               If arr_usluga[ i, 2 ] > 0
-                Goto ( arr_usluga[ i, 2 ] )
+                mohu->( dbGoto( arr_usluga[ i, 2 ] ) )      //  Goto ( arr_usluga[ i, 2 ] )
                 g_rlock( 'forever' )
               Else
                 add1rec( 7 )
@@ -1172,7 +1152,7 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
           Else
             Select MOHU
             If arr_usluga[ i, 2 ] > 0
-              Goto ( arr_usluga[ i, 2 ] )
+              mohu->( dbGoto( arr_usluga[ i, 2 ] ) )      //  Goto ( arr_usluga[ i, 2 ] )
               deleterec( .t. )
             Endif
           Endif
