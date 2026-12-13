@@ -13,7 +13,7 @@ Function f_d_dializ()
 
   Return .t.
 
-// 30.11.26 гемодиализ (1) и перитонеальный диализ (2)
+// 13.12.26 гемодиализ (1) и перитонеальный диализ (2)
 Function oms_sluch_dializ( par, Loc_kod, kod_kartotek )
 
   // Loc_kod - код по БД human.dbf (если =0 - добавление листа учета)
@@ -494,7 +494,7 @@ Function oms_sluch_dializ( par, Loc_kod, kod_kartotek )
         Exit
       Endif
       message_save_LU()
-      mywait()
+//      mywait()
       make_diagp( 2 )  // сделать 'пятизначные' диагнозы
       If m1komu == 0
         msmo := lstr( m1company )

@@ -3,7 +3,7 @@
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
 
-// 31.03.26 жидкостная цитология рака шейки матки
+// 13.12.26 жидкостная цитология рака шейки матки
 Function oms_sluch_g_cit( Loc_kod, kod_kartotek )
 
   // Loc_kod - код по БД human.dbf (если = 0 - добавление листа учета)
@@ -348,7 +348,7 @@ Function oms_sluch_g_cit( Loc_kod, kod_kartotek )
       err_date_diap( mn_data, 'Дата диагностики' )
       //
       message_save_LU()
-      mywait()
+//      mywait()
       //
       sv1 := MTAB_NOM
       //

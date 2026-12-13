@@ -5,7 +5,7 @@
 #include 'chip_mo.ch'
 #include 'chip_dispanser.ch'
 
-// 22.10.26 ДВН - добавление или редактирование случая (листа учета)
+// 13.12.26 ДВН - добавление или редактирование случая (листа учета)
 Function oms_sluch_dvn( Loc_kod, kod_kartotek, f_print )
 
   // Loc_kod - код по БД human.dbf (если =0 - добавление листа учета)
@@ -1699,7 +1699,7 @@ Function oms_sluch_dvn( Loc_kod, kod_kartotek, f_print )
       err_date_diap( mk_data, 'Дата окончания лечения' )
       //
       message_save_LU()
-      mywait()
+//      mywait()
       //
       m1lis := 0
       For i := 1 To len( arr_osm1 )

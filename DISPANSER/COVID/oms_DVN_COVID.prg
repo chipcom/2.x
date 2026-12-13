@@ -4,7 +4,7 @@
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
 
-// 28.05.26 ДВН - добавление или редактирование случая (листа учета)
+// 13.12.26 ДВН - добавление или редактирование случая (листа учета)
 Function oms_sluch_dvn_covid( Loc_kod, kod_kartotek, f_print )
 
   // Loc_kod - код по БД human.dbf (если =0 - добавление листа учета)
@@ -1117,7 +1117,7 @@ Function oms_sluch_dvn_covid( Loc_kod, kod_kartotek, f_print )
       err_date_diap( mk_data, 'Дата окончания углубленной диспансеризации после COVID' )
       //
       message_save_LU()
-      mywait()
+//      mywait()
       is_prazdnik := f_is_prazdnik_dvn_covid( mn_data )
 
       make_diagp( 2 )  // сделать 'пятизначные' диагнозы

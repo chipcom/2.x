@@ -4,7 +4,7 @@
 #include 'chip_mo.ch'
 #include 'chip_color.ch'
 
-// 12.12.26 добавление или редактирование случая (листа учета)
+// 13.12.26 добавление или редактирование случая (листа учета)
 Function oms_sluch_main( Loc_kod, kod_kartotek )
   // Loc_kod - код по БД human.dbf (если =0 - добавление листа учета)
   // kod_kartotek - код по БД kartotek.dbf (если =0 - добавление в картотеку)
@@ -1883,7 +1883,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
       err_date_diap( mk_data, 'Дата окончания лечения' )
       RestScreen( buf )
       message_save_LU()
-      mywait( 'Ждите. Производится запись листа учёта ...' )
+//      mywait( 'Ждите. Производится запись листа учёта ...' )
       If yes_vypisan == B_END
         mtip_h := B_END + m1_l_z
         st_l_z := m1_l_z

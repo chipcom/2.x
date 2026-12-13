@@ -4,7 +4,7 @@
 #include 'chip_mo.ch'
 #include 'chip_dispanser.ch'
 
-// 09.09.26 ПН - добавление или редактирование случая (листа учета)
+// 13.12.26 ПН - добавление или редактирование случая (листа учета)
 Function oms_sluch_pn( Loc_kod, kod_kartotek, f_print )
 
   // Loc_kod - код по БД human.dbf (если = 0 - добавление листа учета)
@@ -1718,7 +1718,7 @@ Function oms_sluch_pn( Loc_kod, kod_kartotek, f_print )
       //
       RestScreen( buf )
       message_save_LU()
-      mywait( 'Ждите. Производится запись листа учёта...' )
+//      mywait( 'Ждите. Производится запись листа учёта...' )
       arr_usl_dop := {}
       arr_usl_otkaz := {}
       // добавим педиатра I этапа

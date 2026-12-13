@@ -4,7 +4,7 @@
 #include 'chip_mo.ch'
 #include 'chip_color.ch'
 
-// 11.12.26 СМП - добавление или редактирование случая (листа учета)
+// 13.12.26 СМП - добавление или редактирование случая (листа учета)
 Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
 
   // Loc_kod - код по БД human.dbf (если =0 - добавление листа учета)
@@ -742,7 +742,7 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
       Endif
       err_date_diap( mn_data, 'Дата выезда' )
       message_save_LU()
-      mywait()
+//      mywait()
       make_diagp( 2 )  // сделать 'пятизначные' диагнозы
       If m1komu == 0
         msmo := lstr( m1company )

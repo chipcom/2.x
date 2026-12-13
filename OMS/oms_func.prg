@@ -2,6 +2,7 @@
 #include 'function.ch'
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
+#include 'chip_color.ch'
 
 // 06.07.26
 function define_vidpom( otd, kod_hum, mdate, usl_ok )
@@ -19,16 +20,6 @@ function define_vidpom( otd, kod_hum, mdate, usl_ok )
     lAliasOtd := .t.
   endif
   otd->( dbGoto( otd ) )
-//  r_use( dir_exe() + '_mo_f034', cur_dir() + '_mo_f034', 'F034' )
-//  f034->( dbSeek( otd->LPU_1 ) )
-//  Do While ( f034->uidspmo == otd->LPU_1 ) .and. ! f034->( Eof() )
-//    if ( f034->MPUSL == usl_ok )
-//      AAdd( arr_v, { f034->MPVID, f034->MPUSL, f034->MPROF } )
-//    endif
-//    f034->( dbSkip() )
-//  Enddo
-//  f034->( dbCloseArea() )
-
   mDS_stac := otd->DS_STAC
   arr_v := get_f034_usl_ok( otd->LPU_1, usl_ok )
 
@@ -87,7 +78,6 @@ function define_vidpom( otd, kod_hum, mdate, usl_ok )
   if Len( arrUsluga ) > 0   // == 1
     if len( arrUsluga[ 1, 8 ] ) == 1
       mVidPom := arrUsluga[ 1, 8 ][ 1 ]
-//    elseif SubStr( arrUsluga[ 1, 1 ], 1, 5 ) == code_services_VMP( Year( mdate ) )
     elseif isServiceVMP( arrUsluga[ 1, 1 ], mdate )
       mVidPom := 32
     elseif SubStr( arrUsluga[ 1, 1 ], 1, 2 ) == 'st'
@@ -97,7 +87,6 @@ function define_vidpom( otd, kod_hum, mdate, usl_ok )
     elseif SubStr( arrUsluga[ 1, 1 ], 1, 2 ) == 'ds'
       if mDS_stac == 1
         if ( ascan( arrUsluga[ 1, 8 ], 31 ) > 0 )
-//        if ( ascan( arrUsluga[ 1, 8 ], 31 ) > 0 ) .and. ( ascan( arr_v, { | x | x[ 1 ] == 31 .and. x[ 3 ] == m_vrProfil } ) > 0 )
           mVidPom := 31
         endif
       else
@@ -107,18 +96,6 @@ function define_vidpom( otd, kod_hum, mdate, usl_ok )
           mVidPom := 13
         endif
       endif
-/*
-      if ( ascan( arrUsluga[ 1, 8 ], 31 ) > 0 ) //.and. ( ascan( arr_v, { | x | x[ 1 ] == 31 } ) > 0 )
-//      if ( ascan( arrUsluga[ 1, 8 ], 31 ) > 0 ) .and. ( ascan( arr_v, { | x | x[ 1 ] == 31 .and. x[ 3 ] == m_vrProfil } ) > 0 )
-        mVidPom := 31
-      elseif ( ascan( arrUsluga[ 1, 8 ], 12 ) > 0 ) //.and. ( ascan( arr_v, { | x | x[ 1 ] == 12 } ) > 0 )
-//      elseif ( ascan( arrUsluga[ 1, 8 ], 12 ) > 0 ) .and. ( ascan( arr_v, { | x | x[ 1 ] == 12 .and. x[ 3 ] == m_vrProfil } ) > 0 )
-        mVidPom := 12
-      elseif ( ascan( arrUsluga[ 1, 8 ], 13 ) > 0 ) //.and. ( ascan( arr_v, { | x | x[ 1 ] == 13 } ) > 0 )
-//      elseif ( ascan( arrUsluga[ 1, 8 ], 13 ) > 0 ) .and. ( ascan( arr_v, { | x | x[ 1 ] == 13 .and. x[ 3 ] == m_vrProfil } ) > 0 )
-        mVidPom := 13
-      endif
-*/
     else
       if eq_any( m_vrPRVS_21, 206, 207 )  // фельдшер, акушер
         if ascan( arrUsluga[ 1, 8 ], 11 ) > 0
@@ -299,10 +276,6 @@ Function UslugaAccordancePRVS( lshifr, lvzros_reb, lprvs, ta, short_shifr, lvrac
       // формируем сообщение об ошибке
       do while mospec->shifr==lshifr .and. mospec->vzros_reb == lvzros_reb .and. ! mospec->( eof() )
         k := mospec->prvs_new
-        // if (i := ascan(arr_conv_V015_V021, {|x| x[2] == k})) > 0 // перевод из 21-го справочника
-        //   k := arr_conv_V015_V021[i, 1]                          // в 15-ый справочник
-        // endif
-        // s += '"' + lstr(k) + '.' + inieditspr(A__MENUVERT, getV015(), k) + '", '
         s += '"' + inieditspr( A__MENUVERT, getV021(), k ) + '", '
         mospec->( dbSkip() )    //  skip
       enddo
@@ -443,7 +416,6 @@ function collect_date_uslugi( rec_number )
   hu->( dbGoto( human_uslugi ) )
 
   dbSelectArea( 'MOHU' )
-  // set relation to u_kod into MOSU
   find ( str(human_number, 7 ) )
   do while mohu->kod == human_number .and. ! eof()
     dDate := c4tod( mohu->date_u )
@@ -555,8 +527,10 @@ Function license_for_dispans( _tip, _n_data, _ta )
     { 101201, 1, 0, 20240430 }, ;  // 101201;ГБУЗ госпиталь ветеранов войн;+;;30.04.2024
     { 131940, 1, 0, 20260101 } ;   // 131940;ФГБУЗ ФМБА России;+;;01.01.2026
    }
-  Static mm_tip := { 'диспансеризацию/профилактику взрослых', ;
-                     'профилактику несовершеннолетних' }
+  Static mm_tip := { ;
+    'диспансеризацию/профилактику взрослых', ;
+    'профилактику несовершеннолетних' ;
+  }
   Local i
 
   if valtype( arr_date_disp[ 1, 1 ] ) == 'N' // для первого запуска
@@ -631,22 +605,23 @@ Function is_1_etap_PredN( ausl, _period, _etap )
 Function is_death( _rslt )
   return eq_any( _rslt, 105, 106, 205, 206, 313, 405, 406, 411 ) // по результату лечения
 
-// 16.09.25
+// 13.12.26
 function message_save_LU()
 
-  If mem_op_out == 2 .and. yes_parol
-    box_shadow( 19, 10, 22, 69, cColorStMsg )
-    str_center( 20, 'Оператор "' + AllTrim( currentuser():FIO ) + '".', cColorSt2Msg )
-    str_center( 21, 'Ввод данных за ' + date_month( Date() ), cColorStMsg )
+  If MEMVAR->mem_op_out == 2 .and. MEMVAR->yes_parol
+    box_shadow( 19, 10, 22, 69, CCOLORSTMSG )
+    str_center( 20, 'Оператор "' + AllTrim( currentuser():FIO ) + '".', CCOLORST2MSG )
+    str_center( 21, 'Ввод данных за ' + date_month( Date() ), CCOLORSTMSG )
+    inkey( 2 )
   Endif
+  mywait( 'Ждите. Производится запись листа учёта ...' )
+
   return nil
 
 // 27.10.25
 function check_Weight( weight )
 
   local fl := .t.
-//  local min := LIMITED_NUM_WEIGHT_MIN
-//  local max := LIMITED_NUM_WEIGHT_MAX
 
   if valtype( weight ) == 'C'
     weight := val( weight )

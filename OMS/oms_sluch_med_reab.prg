@@ -4,7 +4,7 @@
 #include 'chip_mo.ch'
 #include 'chip_color.ch'
 
-// 30.11.26 амбулаторная медицинская реабилитация - добавление или редактирование случая (листа учета)
+// 13.12.26 амбулаторная медицинская реабилитация - добавление или редактирование случая (листа учета)
 Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
 
   // Loc_kod - код по БД human.dbf (если =0 - добавление листа учета)
@@ -448,7 +448,7 @@ Function oms_sluch_med_reab( Loc_kod, kod_kartotek )
       err_date_diap( mk_data, 'Дата окончания лечения' )
       RestScreen( buf )
       message_save_LU()
-      mywait( 'Ждите. Производится запись листа учёта ...' )
+//      mywait( 'Ждите. Производится запись листа учёта ...' )
 
       make_diagp( 2 )  // сделать 'пятизначные' диагнозы
       use_base( 'human' )

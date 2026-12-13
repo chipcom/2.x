@@ -4,7 +4,7 @@
 #include 'chip_mo.ch'
 #include 'chip_dispanser.ch'
 
-// 06.10.26 ДДС - добавление или редактирование случая (листа учета)
+// 13.12.26 ДДС - добавление или редактирование случая (листа учета)
 Function oms_sluch_dds( tip_lu, Loc_kod, kod_kartotek, f_print )
 
   // tip_lu - TIP_LU_DDS или TIP_LU_DDSOP
@@ -1644,12 +1644,15 @@ Function oms_sluch_dds( tip_lu, Loc_kod, kod_kartotek, f_print )
       err_date_diap( mk_data, 'Дата окончания лечения' )
       //
       RestScreen( buf )
+/*
       If mem_op_out == 2 .and. yes_parol
         box_shadow( 19, 10, 22, 69, cColorStMsg )
         str_center( 20, 'Оператор "' + AllTrim( currentuser():FIO ) + '".', cColorSt2Msg )
         str_center( 21, 'Ввод данных за ' + date_month( sys_date ), cColorStMsg )
       Endif
-      mywait( 'Ждите. Производится запись листа учёта...' )
+*/
+      message_save_LU()
+//      mywait( 'Ждите. Производится запись листа учёта...' )
       //
       If metap == DDS_I_ETAP
         For i := 1 To Len( dds_arr_osm1( mk_data ) )

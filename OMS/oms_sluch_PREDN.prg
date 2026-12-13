@@ -3,7 +3,7 @@
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
 
-// 17.01.26 ПредН - добавление или редактирование случая (листа учета)
+// 13.12.26 ПредН - добавление или редактирование случая (листа учета)
 Function oms_sluch_predn( Loc_kod, kod_kartotek, f_print )
 
   // Loc_kod - код по БД human.dbf (если = 0 - добавление листа учета)
@@ -880,7 +880,7 @@ Function oms_sluch_predn( Loc_kod, kod_kartotek, f_print )
       err_date_diap( mk_data, 'Дата окончания лечения' )
       //
       message_save_LU()
-      mywait( 'Ждите. Производится запись листа учёта...' )
+//      mywait( 'Ждите. Производится запись листа учёта...' )
       m1lis := 0
       If glob_yes_kdp2()[ TIP_LU_PREDN ]
         For i := 1 To Len( npred_arr_issled() )

@@ -8,7 +8,7 @@
 #define DGZ 'Z00.8 '  //
 #define FIRST_LETTER 'Z'  //
 
-// 28.07.26 диспнсеризация репродуктивного здоровья взрослого населения - добавление или редактирование случая (листа учета)
+// 13.12.26 диспнсеризация репродуктивного здоровья взрослого населения - добавление или редактирование случая (листа учета)
 function oms_sluch_dvn_drz( loc_kod, kod_kartotek, f_print )
   // Loc_kod - код по БД human.dbf (если =0 - добавление листа учета)
   // kod_kartotek - код по БД kartotek.dbf (если =0 - добавление в картотеку)
@@ -1142,7 +1142,7 @@ function oms_sluch_dvn_drz( loc_kod, kod_kartotek, f_print )
       Endif
       //
       message_save_LU()
-      mywait()
+//      mywait()
       is_prazdnik := ! is_work_day( mn_data )
 
       make_diagp( 2 )  // сделать 'пятизначные' диагнозы
