@@ -175,7 +175,6 @@ Function checkrslt_ishod( result, ishod, arr )
   Local str5 := 'результат обращения должен быть'
   Local str := ''
   Local strResult := ''
-  Local i, j
 
   strResult := getrslt_v009( result )
   If strResult == NIL

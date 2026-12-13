@@ -5,18 +5,20 @@
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
 
-// 25.01.23 в GET-е вернуть строку из справочника V018
-Function f_get_vidvmp( k, r, c, diagnoze )
+// 12.12.26 в GET-е вернуть строку из справочника V018
+Function f_get_vidvmp( k, r, c, diagnoze, k_date )
 
-  // Static sy := 0,
+  // diagnoze - диагноз случая
+  // k_date - окончание случая
+
   Local arr, svidvmp := ''
   Local ret, ret_arr
   Local sTmp := ''
-  Local y := Year( mk_data )
-  Local row, arr_vid := {}, kk
+  Local y := Year( k_date )
+  Local row, arr_vid := {}, kk, i
 
-  Local arrV019 := getv019( mk_data )
-  Local arrV018 := getv018( mk_data )
+  Local arrV019 := getv019( k_date )
+  Local arrV018 := getv018( k_date )
 
   diagnoze := AllTrim( diagnoze )
   If y < 2018
@@ -49,12 +51,14 @@ Function f_get_vidvmp( k, r, c, diagnoze )
 
   Return ret
 
-// 25.01.23 в GET-е вернуть строку из справочника V019
-Function f_get_metvmp( k, r, c, lvidvmp, modpac )
+// 12.12.26 в GET-е вернуть строку из справочника V019
+Function f_get_metvmp( k, r, c, lvidvmp, modpac, k_date )
+
+  // k_date - окончание случая
 
   Local arr := {}, i, ret, ret_arr
 
-  Local arrV019 := getv019( mk_data )
+  Local arrV019 := getv019( k_date )
 
   If Empty( lvidvmp ) .or. Empty( modpac )
     Return Nil
@@ -78,15 +82,17 @@ Function f_get_metvmp( k, r, c, lvidvmp, modpac )
 
   Return ret
 
-// 25.01.23 в GET-е вернуть строку из getV022()
-Function f_get_mmodpac( k, r, c, lvidvmp, sDiag )
+// 12.12.26 в GET-е вернуть строку из getV022()
+Function f_get_mmodpac( k, r, c, lvidvmp, sDiag, k_date )
+
+  // k_date - окончание случая
 
   Local arr := {}, i, ret, ret_arr
   Local diag := AllTrim( sDiag )
   Local model := getv022()
   Local row
 
-  Local arrV019 := getv019( mk_data )
+  Local arrV019 := getv019( k_date )
 
   If Empty( lvidvmp ) .or. Empty( diag )
     Return Nil
@@ -118,13 +124,17 @@ Function f_get_mmodpac( k, r, c, lvidvmp, sDiag )
   Return ret
 
 // 17.01.14 действия в ответ на выбор в меню 'Вид ВМП'
-Function f_valid_vidvmp( get, old )
+Function f_valid_vidvmp( get, old, vidvmp, /*@*/mmetvmp, /*@*/m1metvmp )
 
-  If Empty( m1vidvmp )
-    MMETVMP := Space( 67 ) ; M1METVMP := 0
+//  If Empty( m1vidvmp )
+  If Empty( vidvmp )
+    mmetvmp := Space( 67 )
+    m1metvmp := 0
     update_get( 'MMETVMP' )
-  Elseif !( m1vidvmp == old ) .and. old != Nil .and. get != NIL
-    MMETVMP := Space( 67 ) ; M1METVMP := 0
+//  Elseif !( m1vidvmp == old ) .and. old != Nil .and. get != NIL
+  Elseif !( vidvmp == old ) .and. old != Nil .and. get != NIL
+    mmetvmp := Space( 67 )
+    m1metvmp := 0
     update_get( 'MMETVMP' )
   Endif
 

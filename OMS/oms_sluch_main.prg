@@ -4,7 +4,7 @@
 #include 'chip_mo.ch'
 #include 'chip_color.ch'
 
-// 09.12.26 добавление или редактирование случая (листа учета)
+// 12.12.26 добавление или редактирование случая (листа учета)
 Function oms_sluch_main( Loc_kod, kod_kartotek )
   // Loc_kod - код по БД human.dbf (если =0 - добавление листа учета)
   // kod_kartotek - код по БД kartotek.dbf (если =0 - добавление в картотеку)
@@ -945,15 +945,15 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         @ j, Col() + 1 Say 'выдан' Get mTAL_D When m1vmp == 1
         @ j, Col() + 1 Say 'план. госп-ция' Get mTAL_P When m1vmp == 1
         @ ++j, 1 Say ' вид ВМП' Get mvidvmp ;
-          reader {| x| menu_reader( x, { {| k, r, c| f_get_vidvmp( k, r, c, mkod_diag ) } }, A__FUNCTION, , , .f. ) } ;
+          reader {| x| menu_reader( x, { {| k, r, c| f_get_vidvmp( k, r, c, mkod_diag, mk_data ) } }, A__FUNCTION, , , .f. ) } ;
           When m1vmp == 1 ;
-          valid {| g, o| f_valid_vidvmp( g, o ) } ;
+          valid {| g, o| f_valid_vidvmp( g, o, m1vidvmp, @MMETVMP, @M1METVMP ) } ;
           Color COLGET_MENU
         @ ++j, 1 Say ' модель' Get mmodpac ;
-          reader {| x| menu_reader( x, { {| k, r, c| f_get_mmodpac( k, r, c, m1vidvmp, mkod_diag ) } }, A__FUNCTION, , , .f. ) } ;
+          reader {| x| menu_reader( x, { {| k, r, c| f_get_mmodpac( k, r, c, m1vidvmp, mkod_diag, mk_data ) } }, A__FUNCTION, , , .f. ) } ;
           When m1vmp == 1 Color COLGET_MENU
         @ ++j, 1 Say ' метод ВМП' Get mmetvmp ;
-          reader {| x| menu_reader( x, { {| k, r, c| f_get_metvmp( k, r, c, m1vidvmp, m1modpac ) } }, A__FUNCTION, , , .f. ) } ;
+          reader {| x| menu_reader( x, { {| k, r, c| f_get_metvmp( k, r, c, m1vidvmp, m1modpac, mk_data ) } }, A__FUNCTION, , , .f. ) } ;
           When m1vmp == 1 .and. !Empty( m1vidvmp ) Color COLGET_MENU
       Endif
       //

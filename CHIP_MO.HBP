@@ -328,6 +328,7 @@ mo_version.prg
 .\FUNC_LIB\initbase.prg
 .\FUNC_LIB\escenter.prg
 .\FUNC_LIB\saytop.prg
+.\FUNC_LIB\updatget.prg
 
 .\exchange\create_reestr_main.prg
 .\exchange\rak_XML.prg
