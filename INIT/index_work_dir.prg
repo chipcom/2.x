@@ -46,20 +46,9 @@ Function files_nsi_exists( dir_file )
   sbase := dir_file + '_mo_prof' + cDbf
   AAdd( arr_check, sbase )
 
-  // справочник страховых компаний РФ
-  //sbase := dir_file + '_mo_smo' + cDbf
-  //AAdd( arr_check, sbase )
-
   // onkko_vmp
   sbase := dir_file + '_mo_ovmp' + cDbf
   AAdd( arr_check, sbase )
-
-//  // N0__
-//  // for i := 1 to 21
-//  For i := 20 To 21
-//    sbase := dir_file + '_mo_N' + StrZero( i, 3 ) + cDbf
-//    AAdd( arr_check, sbase )
-//  Next
 
   // справочник подразделений из паспорта ЛПУ
   sbase := dir_file + '_mo_podr' + cDbf
@@ -98,7 +87,7 @@ Function files_nsi_exists( dir_file )
   Endif
   Return lRet
 
-// 17.09.26 проверка и переиндексирование справочников ТФОМС
+// 13.12.26 проверка и переиндексирование справочников ТФОМС
 Function index_work_dir( dir_spavoch, working_dir, flag )
 
   Local fl := .t., i, buf := save_maxrow()
@@ -107,7 +96,6 @@ Function index_work_dir( dir_spavoch, working_dir, flag )
   Local countYear
   Local cVar
   Local sbase
-//  local org_mcod, mIDMO := Space( 17 ), mUIDMO := Space( 17 )
 
   Default flag To .f.
 
@@ -127,13 +115,13 @@ Function index_work_dir( dir_spavoch, working_dir, flag )
   sbase := '_mo_spec'
   r_use( dir_spavoch + sbase )
   Index On FIELD->shifr + Str( FIELD->vzros_reb, 1 ) + Str( FIELD->prvs_new, 6 ) to ( working_dir + sbase )
-  Use
+  ( sbase )->( dbCloseArea() )
 
   // услуги <-> профили
   sbase := '_mo_prof'
   r_use( dir_spavoch + sbase )
   Index On FIELD->shifr + Str( FIELD->vzros_reb, 1 ) + Str( FIELD->profil, 3 ) to ( working_dir + sbase )
-  Use
+  ( sbase )->( dbCloseArea() )
 
   If flag
     For countYear = BEGIN_YEAR To WORK_YEAR
@@ -155,38 +143,36 @@ Function index_work_dir( dir_spavoch, working_dir, flag )
 
   load_exists_uslugi()
 
-  For i := 2019 To WORK_YEAR
+  For i := BEGIN_YEAR To WORK_YEAR
     cVar := 'is_' + SubStr( Str( i, 4 ), 3 ) + '_VMP'
-    is_MO_VMP := is_MO_VMP .or. __mvGet( cVar )
+    memvar->is_MO_VMP := memvar->is_MO_VMP .or. __mvGet( cVar )
   Next
 
   // onkko_vmp
   sbase := '_mo_ovmp'
   r_use( dir_spavoch + sbase )
   Index On Str( FIELD->metod, 3 ) to ( working_dir + sbase )
-  Use
+  ( sbase )->( dbCloseArea() )
 
   // справочник подразделений из паспорта ЛПУ
   sbase := '_mo_podr'
   r_use( dir_spavoch + sbase )
   Index On FIELD->codemo + PadR( Upper( FIELD->kodotd ), 25 ) to ( working_dir + sbase )
-  Use
+  ( sbase )->( dbCloseArea() )
 
   // справочник соответствия профиля мед.помощи с профилем койки
   sbase := '_mo_prprk'
   r_use( dir_spavoch + sbase )
   Index On Str( FIELD->profil, 3 ) + Str( FIELD->profil_k, 3 ) to ( working_dir + sbase )
-  Use
+  ( sbase )->( dbCloseArea() )
 
   // справочник ОКАТО
   okato_index( flag )
   //
-//  // справочник страховых компаний РФ
-//  glob_array_srf( dir_spavoch, working_dir )
   rest_box( buf )
   Return Nil
 
-// 09.03.23
+// 13.12.26
 Function dep_index_and_fill( val_year, dir_spavoch, working_dir, flag )
 
   Local sbase
@@ -198,24 +184,24 @@ Function dep_index_and_fill( val_year, dir_spavoch, working_dir, flag )
     Index On Str( FIELD->code, 3 ) to ( working_dir + sbase ) For FIELD->codem == glob_mo()[ _MO_KOD_TFOMS ]
 
     If val_year == WORK_YEAR
-      dbEval( {|| AAdd( mm_otd_dep, { AllTrim( dep->name_short ) + ' (' + AllTrim( dep->name ) + ')', dep->code, dep->place } ) } )
-      If ( is_otd_dep := ( Len( mm_otd_dep ) > 0 ) )
-        ASort( mm_otd_dep, , , {| x, y| x[ 1 ] < y[ 1 ] } )
+      dbEval( {|| AAdd( memvar->mm_otd_dep, { AllTrim( dep->name_short ) + ' (' + AllTrim( dep->name ) + ')', dep->code, dep->place } ) } )
+      If ( memvar->is_otd_dep := ( Len( memvar->mm_otd_dep ) > 0 ) )
+        ASort( memvar->mm_otd_dep, , , {| x, y| x[ 1 ] < y[ 1 ] } )
       Endif
     Endif
     Use
-    If is_otd_dep
+    If memvar->is_otd_dep
       sbase := prefixfilerefname( val_year ) + 'deppr' // справочник отделения + профили  на конкретный год
       If hb_vfExists( dir_spavoch + sbase + sdbf() )
         r_use( dir_spavoch + sbase, , 'DEP' )
         Index On Str( FIELD->code, 3 ) + Str( FIELD->pr_mp, 3 ) to ( working_dir + sbase ) For FIELD->codem == glob_mo()[ _MO_KOD_TFOMS ]
-        Use
+        dep->( dbCloseArea() )
       Endif
     Endif
   Endif
   Return Nil
 
-// 15.09.23
+// 13.12.26
 Function usl_index( val_year, dir_spavoch, working_dir, flag )
 
   Local sbase
@@ -228,20 +214,13 @@ Function usl_index( val_year, dir_spavoch, working_dir, flag )
     Index On FIELD->shifr to ( working_dir + sbase )
     If val_year == WORK_YEAR
       shifrVMP := code_services_vmp( WORK_YEAR )
-      find ( shifrVMP )
-      // find ('1.22.') // ВМП федеральное   // 01.03.23 замена услуг с 1.21 на 1.22 письмо
-      // find ('1.21.') // ВМП федеральное   // 10.02.22 замена услуг с 1.20 на 1.21 письмо 12-20-60 от 01.02.22
-      // find ('1.20.') // ВМП федеральное   // 07.02.21 замена услуг с 1.12 на 1.20 письмо 12-20-60 от 01.02.21
-      // do while left(lusl->shifr,5) == '1.20.' .and. !eof()
-      // do while left(lusl->shifr,5) == '1.21.' .and. !eof()
-      // do while left(lusl->shifr, 5) == '1.22.' .and. !eof()
+      lusl->( dbSeek( shifrVMP ) )    //  find ( shifrVMP )
       Do While Left( lusl->shifr, 5 ) == shifrVMP .and. !Eof()
-//        AAdd( arr_12_VMP, Int( Val( SubStr( lusl->shifr, 6 ) ) ) )
         arr_VMP( Int( Val( SubStr( lusl->shifr, 6 ) ) ) )
-        Skip
+        lusl->( dbSkip() )      //  Skip
       Enddo
     Endif
-    Close databases
+    dbCloseAll()
   Endif
   Return Nil
 
@@ -263,11 +242,11 @@ Function uslc_index( val_year, dir_spavoch, working_dir, flag )
     Index On FIELD->codemo + FIELD->shifr + Str( FIELD->vzros_reb, 1 ) + Str( FIELD->depart, 3 ) + DToS( FIELD->datebeg ) to ( working_dir + index_usl_name ) ;
       For FIELD->codemo == glob_mo()[ _MO_KOD_TFOMS ] // для совместимости со старой версией справочника
 
-    Close databases
+    dbCloseAll()
   Endif
   Return Nil
 
-// 09.03.23
+// 13.12.26
 Function uslf_index( val_year, dir_spavoch, working_dir, flag )
 
   Local sbase
@@ -277,11 +256,11 @@ Function uslf_index( val_year, dir_spavoch, working_dir, flag )
   If hb_vfExists( dir_spavoch + sbase + sdbf() )
     r_use( dir_spavoch + sbase, , 'LUSLF' )
     Index On FIELD->shifr to ( working_dir + sbase )
-    Use
+    luslf->( dbCloseArea() )
   Endif
   Return Nil
 
-// 09.03.23
+// 13.12.26
 Function unit_index( val_year, dir_spavoch, working_dir, flag )
 
   Local sbase
@@ -291,11 +270,11 @@ Function unit_index( val_year, dir_spavoch, working_dir, flag )
   If hb_vfExists( dir_spavoch + sbase + sdbf() )
     r_use( dir_spavoch + sbase )
     Index On Str( FIELD->code, 3 ) to ( working_dir + sbase )
-    Use
+    ( sbase )->( dbCloseArea() )
   Endif
   Return Nil
 
-// 05.11.23
+// 13.12.26
 Function k006_index( val_year, dir_spavoch, working_dir, flag )
 
   Local sbase
@@ -309,6 +288,6 @@ Function k006_index( val_year, dir_spavoch, working_dir, flag )
     Index On SubStr( FIELD->shifr, 1, 2 ) + FIELD->sy + FIELD->ds + FIELD->age + FIELD->sex + FIELD->los to ( working_dir + sbase + '_' ) // по операции/диагнозу
     Index On FIELD->ad_cr to ( working_dir + sbase + 'AD' ) // по дополнительному критерию Байкин
     // index on FIELD->ad_cr1 to (working_dir + sbase + 'AD1') // по диапазону фракций, на будующее
-    Use
+    ( sbase )->( dbCloseArea() )
   Endif
   Return Nil
