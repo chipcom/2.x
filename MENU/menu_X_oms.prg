@@ -7,6 +7,9 @@ function menu_X_oms()
 
   local fl
 
+  memvar cmain_menu, main_menu, main_message, first_menu, first_message, func_menu
+  memvar yes_vypisan, yes_parol
+
   fl := begin_task_oms()
   AAdd( cmain_menu, 1 )
   AAdd( main_menu, ' ~ŽŒ‘ ' )

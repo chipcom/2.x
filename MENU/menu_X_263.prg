@@ -6,6 +6,8 @@ function menu_X_263()
 
   local fl, k
 
+  memvar cmain_menu, main_menu, main_message, first_menu, first_message, func_menu
+
   fl := begin_task_263()
   If is_napr_pol()
     AAdd( cmain_menu, 1 )

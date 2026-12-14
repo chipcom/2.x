@@ -6,6 +6,8 @@ function menu_X_sprav()
 
   local fl
 
+  memvar cmain_menu, main_menu, main_message, first_menu, first_message, func_menu
+
   fl := begin_task_sprav()
   //
   AAdd( cmain_menu, 1 )

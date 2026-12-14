@@ -6,6 +6,8 @@ function menu_X_prokoj()
 
   local fl
 
+  memvar cmain_menu, main_menu, main_message, first_menu, first_message, func_menu
+
   fl := begin_task_ppokoj()
   AAdd( cmain_menu, 1 )
   AAdd( main_menu, ' ~Приёмный покой ' )

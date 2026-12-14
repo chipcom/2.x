@@ -6,6 +6,8 @@ function menu_X_registr()
 
   local fl
 
+  memvar cmain_menu, main_menu, main_message, first_menu, first_message, func_menu
+
   fl := begin_task_regist()
   AAdd( cmain_menu, 1 )
   AAdd( main_menu, ' ~Регистратура ' )

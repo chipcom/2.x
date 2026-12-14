@@ -8,6 +8,8 @@ function menu_X_copy()
   local lExistInternet := .f.
   local aTemp := {}
 
+  memvar cmain_menu, main_menu, main_message, first_menu, first_message, func_menu
+
   lExistInternet := hb_ping()
 
   AAdd( cmain_menu, 1 )

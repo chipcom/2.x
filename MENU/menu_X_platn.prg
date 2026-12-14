@@ -6,6 +6,9 @@ function menu_X_platn()
 
   local fl
 
+  memvar cmain_menu, main_menu, main_message, first_menu, first_message, func_menu
+  memvar glob_kassa, yes_parol, is_oplata, glob_pl_reg
+  
   fl := begin_task_plat()
   AAdd( cmain_menu, 1 )
   AAdd( main_menu, ' ~Платные услуги ' )

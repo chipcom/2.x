@@ -4,6 +4,9 @@
 
 function menu_X_common()
 
+  memvar cmain_menu, main_menu, main_message, first_menu, first_message, func_menu
+  memvar glob_task
+
   // последнее меню для всех одно и то же
   AAdd( cmain_menu, MaxCol() -9 )
   AAdd( main_menu, ' Помо~щь ' )

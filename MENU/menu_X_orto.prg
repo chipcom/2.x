@@ -6,6 +6,9 @@ function menu_X_orto()
 
   local fl
 
+  memvar cmain_menu, main_menu, main_message, first_menu, first_message, func_menu
+  memvar glob_kassa, yes_parol
+
   fl := begin_task_orto()
   AAdd( cmain_menu, 1 )
   AAdd( main_menu, ' ~Ортопедия ' )

@@ -7,6 +7,9 @@ function menu_X_vounc()
 
   Local old, fl := .t.
 
+  memvar cmain_menu, main_menu, main_message, first_menu, first_message, func_menu
+  memvar is_uchastok
+
   old := is_uchastok
   If glob_mo()[ _MO_KOD_TFOMS ] == TF_KOD_MO_VOUNC
     fl := vounc_begin_task()

@@ -4,6 +4,8 @@
 
 function menu_X_index()
 
+  memvar cmain_menu, main_menu, main_message, first_menu, first_message, func_menu
+
   AAdd( cmain_menu, 1 )
   AAdd( main_menu, ' ~Переиндексирование ' )
   AAdd( main_message, 'Переиндексирование базы данных' )
