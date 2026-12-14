@@ -1850,7 +1850,7 @@ Function f1ret_oms_human( oBrow )
 
   Return Nil
 
-// 24.10.26 
+// 14.12.26 
 Function f2ret_oms_human( nkey )
 
   Static tmp := ' '
@@ -2814,6 +2814,43 @@ Function f2ret_oms_human( nkey )
     Endif
   else
     if eq_any( nkey, K_F10, K_CTRL_F10 ) .and. currentuser():isadmin() 
+      if glob_mo()[ _MO_KOD_TFOMS ] == '805965' .and. f_esc_enter( 'смены 60.16.2 услуги', .t. ) // РДЛ 
+        tmp_1 := Select()
+        g_use( dir_server() + 'human_u', dir_server() + 'human_u', 'HU' )
+        rd_flag := .F.
+        Select ( tmp_1 )
+        Go Top
+        Do While !Eof() //цикл по HUMAN
+          human_->( g_rlock( 'forever' ) )
+          //
+          Select ( 'HU' )
+          find ( Str( human->kod, 7 ) )
+          do while hu->kod == human->kod .and. !eof()
+            if( hu->u_kod == 233) // 60,16,2
+              hu->( g_rlock( 'forever' ) )
+              hu->u_kod := 17  // 4,17,705 
+              rd_flag := .T.
+            Endif
+            Skip
+          enddo  
+          //
+          if rd_flag
+          // human_->OPLATA    := 0 // уберём '2', если отредактировали запись из реестра СП и ТК
+          // human_->ST_VERIFY := 0 // снова ещё не проверен
+          endif   
+          Select ( tmp_1 )
+          Skip
+        Enddo          
+        Goto rec1
+        stat_msg( 'Смена услуги 60.16.2 завершина. Войдите в режим "Реестры/Проверка"' )
+        mybell( 4, OK )
+        RestScreen( buf )
+        Return 0
+      endif 
+    endif 
+
+/*
+    if eq_any( nkey, K_F10, K_CTRL_F10 ) .and. currentuser():isadmin() 
       if glob_mo()[ _MO_KOD_TFOMS ] == '805965' .and. f_esc_enter( 'раздвоение случаев', .t. ) // РДЛ 
         tmp_1 := Select()
         g_use( dir_server() + 'human_u', dir_server() + 'human_u', 'HU' )
@@ -2851,9 +2888,7 @@ Function f2ret_oms_human( nkey )
             g_rlock( 'forever' )
             hu->kod := rd_NEW_HUMAN  
             Unlock
-			//
-			//quit
-          endif   
+			    endif   
           Select ( tmp_1 )
           Skip
         Enddo   
@@ -2866,7 +2901,8 @@ Function f2ret_oms_human( nkey )
         RestScreen( buf )
         Return 0
       endif 
-    endif  
+    endif
+*/
   Endif
   If nkey != K_F2
     Return -1
