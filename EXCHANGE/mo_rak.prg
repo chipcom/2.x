@@ -4,7 +4,7 @@
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
 
-Static lcount_uch := 1
+Static lcount_uch := 1 
 Static lcount_otd := 1
 
 // 25.11.26 прочитать и 'разнести' по базам данных РАК
@@ -202,7 +202,6 @@ Function read_xml_file_rak( arr_XML_info, aerr, cFileProtokol, cReadFile )
     Return Nil
   Endif
   // запишем принимаемый файл (РАК)
-  // chip_copy_zipXML(hb_OemToAnsi(full_zip), dir_server()+dir_XML_TF())
   chip_copy_zipxml( full_zip, dir_server() + dir_xml_tf() )
   g_use( dir_server() + 'mo_xml', , 'MO_XML' )
   addrecn()
@@ -729,7 +728,7 @@ Function f2_view_rak( nKey, oBrow )
 // 13.10.26
 Function delete_rak( lrec, lname, not_end ) 
 
-  Local ret := 0, arr_next := {}, fl, ia, is, ih, buf := save_maxrow()
+  Local ret := 0, arr_next := {}, fl, i, ia, is, ih, buf := save_maxrow()
   Local date_rak :=  mo_xml->dfile 
 
   mywait()
@@ -1331,10 +1330,10 @@ Function f2_view_rak_akt_schet_human()
 
   Return Nil
 
-// 05.08.26 правка по СМО 15.02.19 
+// 14.12.26
 Function rak_akt_schet_human_add_next( s, s1, lrec, tREFREASON ,TIP_NEXT )
 
-  Local i, arr1, arr2, mkod, buf := save_maxrow(), name_fio := ''
+  Local i, arr1, arr2, mkod, buf := save_maxrow(), name_fio := '', mNAPR_NUM, mNAPR_NUM_ONK
   default TIP_NEXT to .F. 
 
   glob_perso := raksh->kod_h
@@ -1371,8 +1370,8 @@ Function rak_akt_schet_human_add_next( s, s1, lrec, tREFREASON ,TIP_NEXT )
         find ( Str( glob_perso, 7 ) )
         mnameismo := sn->smo_name
       Endif
-      mNAPR_NUM   := get_NAPR_MO( human->kod, _NPR_LECH ) // получить номер направления на лечение, если есть
-        del_NAPR_MO( human->kod, _NPR_LECH )
+      mNAPR_NUM     := get_NAPR_MO( human->kod, _NPR_LECH ) // получить номер направления на лечение, если есть
+      mNAPR_NUM_ONK := get_NAPR_MO( human->kod, _NPR_DISP_ZNO ) // получить номер направления на лечение, ОНКО
       arr_hu := {}
       use_base( 'human_u' )
       Set Relation To // 'отвязываем'
@@ -1610,7 +1609,8 @@ Function rak_akt_schet_human_add_next( s, s1, lrec, tREFREASON ,TIP_NEXT )
       Endif
       //
       set_NAPR_MO( mkod, _NPR_LECH, mNAPR_NUM )
-      //
+      set_NAPR_MO( mkod, _NPR_DISP_ZNO, mNAPR_NUM_ONK ) // получить номер направления на лечение, ОНКО
+     //
       For i := 1 To Len( arr_hu )
         Select HU
         add1rec( 7 )
@@ -3710,6 +3710,9 @@ Function akt_list_of_refusal_defect()
 Function f1akt_list_of_refusal_defect( asmo, ssmo )
 
   Local adbf, s, otch_period, n_file := cur_dir() + 'sp_sn.txt', HH := 60, buf := save_maxrow()
+  Local arr_title
+  local old_rak, old_akt, old_schet, old_op
+  local lrak, lakt, lschet, lop, fl
 
   mywait()
   adbf := { ;
