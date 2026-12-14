@@ -1,8 +1,8 @@
-* Roles.prg - работа с ролями пользователей системы
-*******************************************************************************
-* 02.11.18 editRoles() - отображение списка ролей пользователей
-* 19.10.18 editRole( oBrowse, listObjects, object, nElem, nKey ) - редактирование роли
-*******************************************************************************
+// Roles.prg - работа с ролями пользователей системы
+//
+// 02.11.18 editRoles() - отображение списка ролей пользователей
+// 19.10.18 editRole( oBrowse, listObjects, object, nElem, nKey ) - редактирование роли
+//
 #include 'hbthread.ch'
 #include 'set.ch'
 #include 'inkey.ch'
@@ -10,14 +10,17 @@
 #include 'function.ch'
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
+#include 'chip_color.ch'
 
-***** 02.11.18 редактирование списка ролей пользователей
+// 02.11.18 редактирование списка ролей пользователей
 function editRoles()
 	local blkEditObject
 	local colBeg, colEnd
 	local oBox, aEdit := {}
 	local lWork
 	local aProperties
+
+	memvar T_COL, T_ROW
 
 	colBeg := T_COL + 5
 	colEnd := colBeg + 40
@@ -36,7 +39,7 @@ function editRoles()
 		// просмотр и редактирование списка ролей пользователей
 		oBox := TBox():New( T_ROW, colBeg, maxrow() - 2, colEnd, .t. )
 		oBox:Caption := 'Список групп пользователей'
-		oBox:Color := color5
+		oBox:Color := COLOR5
 		ListObjectsBrowse( 'TRoleUser', oBox, TRoleUserDB():GetList(), 1, aProperties, ;
 										blkEditObject, aEdit, , , )
 	else
@@ -47,16 +50,32 @@ function editRoles()
 	endif
 	return nil
 
-***** 19.10.18 редактирование объекта роли
+// 19.10.18 редактирование объекта роли
 function editRole( oBrowse, aObjects, oRole, nKey )
 	local fl := .f.
 	local old_m1otd, old_m1task, k
 	local rowBeg, colBeg
 	local strCaption := ''
-	local oBox
+	local oBox, mname
+	local oBrws, aObj
 
-	private	motdel := space( 10 ), m1otdel := ''
-	private	mtask := space( 10 ), m1task := ''
+	memvar GetList
+	memvar T_COL, T_ROW
+	memvar motdel, mtask
+	memvar m1otdel, m1task
+
+//	private	motdel := space( 10 ), m1otdel := ''
+//	private	motdel, m1otdel
+//	private	mtask := space( 10 ), m1task := ''
+//	private	mtask, m1task
+
+	motdel := space( 10 )
+	m1otdel := ''
+	mtask := space( 10 )
+	m1task := ''
+
+	oBrws := oBrowse
+	aObj := aObjects
 
 	if ( nKey == K_INS .or. nKey == K_ENTER .or. nKey == K_F4 )
 		if ( oRole != nil )
@@ -85,7 +104,6 @@ function editRole( oBrowse, aObjects, oRole, nKey )
 		rowBeg++
 		@ ++rowBeg, colBeg + 3 say 'Название роли' get oRole:Name valid func_empty( oRole:Name )
 		if glob_mo()[_MO_KOD_TFOMS] == '102604'	// Для ВОККВД
-//			aadd(array_tasks, {'ВОУНЦ - трансплантированные',X_MO,'TABLET_ICON', .t.})
 			@ ++rowBeg, colBeg + 3 say 'Разрешенные отделения для работы' ;
 					get motdel reader { | x | menu_reader( x, ;
 					{ { | k, r, c | inp_bit_dep_bay( k, r, c ) } }, A__FUNCTION, , , .f. ) }
