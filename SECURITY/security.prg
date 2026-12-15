@@ -100,25 +100,26 @@ Function edit_password()
   // aadd(mas12, {4,'ƒàã¯¯  ŠŠ'})
   // endif
   r_use( dir_server() + 'base1' )
-  Do While !Eof()
-    AAdd( mas11, { Crypt( FIELD->p1, passkod ), ;                       // 1
-      inieditspr( A__MENUVERT, menu_tip, FIELD->p2 ), ;      // 2
-      iif( Empty( FIELD->p5 ), FIELD->p5, Crypt( FIELD->p5, passkod ) ), ;   // 3
-      FIELD->p6, ;                        // 4
-      Crypt( FIELD->p3, passkod ), ;        // 5
-      FIELD->p2, ;                        // 6
-      RecNo(), ;                   // 7
-      iif( Empty( FIELD->p7 ), FIELD->p7, Crypt( FIELD->p7, passkod ) ), ;     // 8
-      iif( Empty( FIELD->p8 ), FIELD->p8, Crypt( FIELD->p8, passkod ) ), ;     // 9
-      iif( Empty( FIELD->inn ), FIELD->inn, Crypt( FIELD->inn, passkod ) ), ;  // 10
-      FIELD->IDROLE, ;                                     // 11
-      iif( Empty( FIELD->dov_data ), FIELD->dov_data, Crypt( FIELD->dov_data, passkod ) ), ;  // 12
-      iif( Empty( FIELD->dov_nom ), FIELD->dov_nom, Crypt( FIELD->dov_nom, passkod ) );   // 13
+  Do While !base1->( Eof() )
+    AAdd( mas11, { ;
+      Crypt( base1->p1, passkod ), ;                       // 1
+      inieditspr( A__MENUVERT, menu_tip, base1->p2 ), ;      // 2
+      iif( Empty( base1->p5 ), base1->p5, Crypt( base1->p5, passkod ) ), ;   // 3
+      base1->p6, ;                        // 4
+      Crypt( base1->p3, passkod ), ;        // 5
+      base1->p2, ;                        // 6
+      base1->( RecNo() ), ;                   // 7
+      iif( Empty( base1->p7 ), base1->p7, Crypt( base1->p7, passkod ) ), ;     // 8
+      iif( Empty( base1->p8 ), base1->p8, Crypt( base1->p8, passkod ) ), ;     // 9
+      iif( Empty( base1->inn ), base1->inn, Crypt( base1->inn, passkod ) ), ;  // 10
+      base1->IDROLE, ;                                     // 11
+      iif( Empty( base1->dov_data ), base1->dov_data, Crypt( base1->dov_data, passkod ) ), ;  // 12
+      iif( Empty( base1->dov_nom ), base1->dov_nom, Crypt( base1->dov_nom, passkod ) );   // 13
       };
     )
-    Skip
+    base1->( dbSkip() )   //  Skip
   Enddo
-  Close databases
+  dbCloseAll()
   If Len( mas11 ) == 0
     AAdd( mas11, { Space( 20 ), Space( 25 ), Space( 20 ), 0, Space( 10 ), 1, 0, Space( 10 ), Space( 10 ), Space( 12 ), 0, Space( 8 ), Space( 20 ) } )
   Endif
@@ -128,7 +129,7 @@ Function edit_password()
   Endif
   //
   arrn_browse( T_ROW, beginColumn, MaxRow() -2, endColumn, mas11, mas12, 1,, COLOR5,,,,, mpic, blk, mas13 )
-  Close databases
+  dbCloseAll()
   SetColor( COLOR0 )
   rest_box( buf )
   g_sunlock( 'edit_pass' )
