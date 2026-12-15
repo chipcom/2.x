@@ -54,7 +54,7 @@ Function pz_statist( k )
 
   Return Nil
 
-// 14.05.24
+// 14.12.26
 Function pz1statist( par, par2 )
 
   Static _su := 2
@@ -81,6 +81,9 @@ Function pz1statist( par, par2 )
   Local wsCommon_format, wsCommon_format_header, wsCommon_String_Left_Wrap, wsCommon_String_Right, fmtWSCellNumberZero
   Local wsCommon_format_wrap, fmt_text_center
   local tmp_sel
+  local kol_sl_kontr
+
+  kol_sl_kontr := 0
 
 
   Private as[ 10, 3 ], s_stac, sdstac, s_amb, skt, ssmp, suet, sstoim, ;
@@ -389,6 +392,7 @@ Function pz1statist( par, par2 )
         Endif
         If fl
           f1pz1statist( a_otd, 2 )
+          kol_sl_kontr ++
         Endif
       Endif
       Select HUMAN
@@ -663,6 +667,15 @@ Function pz1statist( par, par2 )
         k )
       worksheet_write_number( wsCommon, row++, 8, ;
         sstoim, fmtCellNumberRub )
+      If glob_mo()[ _MO_KOD_TFOMS ] == '805965' // „‹
+        row++
+        worksheet_merge_range( wsCommon, row, 0, row, 5, '', wsCommon_String_Right )
+        worksheet_write_string( wsCommon, row, 0, ;
+          hb_StrToUTF8( '‚α¥£® «¨αβ®Ά γη¥β  - ―® «¨αβ ¬' ), wsCommon_String_Right )
+        worksheet_write_number( wsCommon, row, 7, ;
+          kol_sl_kontr )
+        row++
+      endif
 
       worksheet_merge_range( wsCommon, ++row, 0, row, 5, '', wsCommon_format_wrap )
       worksheet_write_string( wsCommon, row, 6, ;

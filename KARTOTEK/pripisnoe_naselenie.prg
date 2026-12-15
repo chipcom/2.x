@@ -601,6 +601,7 @@ Function f31_view_r_pr_nas( reg, s, s1 )
       ++k
       s := lstr( krtp->REES_ZAP ) + '. ' + AllTrim( kart->fio ) + ;
         ' (д.р.' + full_date( kart->date_r ) + ') '
+  
       If reg == 1
         If fl_csv
           s += 'заказ на прикрепление с ' + date_8( md_prik )
@@ -1721,10 +1722,11 @@ Function pripisnoe_naselenie_create_sverka()
   Return Nil
 
 
- // 11.05.26 создать файл(ы) сверки
+ // 14.12.26 создать файл(ы) сверки
 Function pripisnoe_naselenie_create_sverka_NEW_QA2()
 
   Local ii := 0, s, buf := SaveScreen(), fl, af := {}, arr_fio, ta, fl_polis, fl_pasport, flag_povtor 
+  local kol_err := 0, t_err := 0
 
   If !f_esc_enter( 'создания файла запроса прик-я', .t. )
     Return Nil
@@ -1734,11 +1736,13 @@ Function pripisnoe_naselenie_create_sverka_NEW_QA2()
                                  { 'k_data',  'D', 8, 0 },;
                                  { 'kod_hum', 'N', 7, 0 } } )
   Use ( cur_dir() + 'tmp' ) new
-  hGauge := gaugenew(,,, 'Составление списка для включения в файл запроса прик-я', .t. )
+  hGauge := gaugenew(,,, 'Составление списка для включения в файл запроса прик-я', .t. ) 
   gaugedisplay( hGauge )
   curr := 0
   r_use( dir_server() + 'human_', , 'HUMAN_' )
-  r_use( dir_server() + 'human',dir_server() + 'humankk', 'HUMAN' )
+//  r_use( dir_server() + 'human',dir_server() + 'humankk', 'HUMAN' )
+  r_use( dir_server() + 'human',, 'HUMAN' )
+  Index On Str(  FIELD->kod_k, 7 ) to ( cur_dir() + 'tmp_HUM' ) for year( FIELD->k_data) > 2025 .and. FIELD->schet < 1 .and. FIELD->komu == 0 
   r_use( dir_server() + 'mo_kfio',, 'KFIO' )
   Index On Str( FIELD->kod, 7 ) to ( cur_dir() + 'tmp_kfio' )
   r_use_base( 'kartotek' )
@@ -1749,13 +1753,19 @@ Function pripisnoe_naselenie_create_sverka_NEW_QA2()
     fl := .t.
     If Empty( kart->date_r )
       fl := .f. // не заполнено поле 'Дата рождения'
+      t_err := 1
     Elseif kart->date_r >= sys_date
       fl := .f. // дата рождения больше сегодняшней даты
+      t_err := 2
     Elseif Year( kart->date_r ) < 1900
       fl := .f. // дата рождения < 1900г.
+      t_err := 3
     Endif
     If fl
       fl := Between( kart_->vpolis, 1, 3 ) .and. !Empty( kart_->NPOLIS )
+      if !fl
+        t_err := 4
+      endif  
     Endif
     If fl
       arr_fio := retfamimot( 1, .f., .t. )
@@ -1763,56 +1773,59 @@ Function pripisnoe_naselenie_create_sverka_NEW_QA2()
         //
       Else
         fl := .f.
+        t_err := 5
       Endif
     Endif
     If !fl .and. kart2->mo_pr == glob_mo()[ _MO_KOD_TFOMS ]
       fl := .t.
     Endif
-    // 
+    //
+
     if fl 
-     fl := .f.
-     flag_povtor := .F.
-     select HUMAN 
-     find ( str(kart->kod,7))
-     select human_
-     goto (human->kod)
-     select HUMAN 
-     do while kart->kod == human->kod_k .and. !eof()
-      if year(human->k_data) > 2025 .and. human->tip_h < 4 // пока только данный контроль
-        if human_->reestr < 1 // не в реестрах
-          if human->komu == 0 // только ОМС 
-            flag_povtor := .T.
-            Select TMP
-            Append Blank
-            tmp->kod     := kart->kod
-            tmp->k_data  := human->k_data
-            tmp->kod_hum := human->kod
-            If tmp->( RecNo() ) % 100 == 0
-              @ MaxRow(), 1 Say lstr( tmp->( RecNo() ) ) Color color0
-              If tmp->( RecNo() ) % 2000 == 0
-                Commit
-              Endif
-            Endif 
-          endif 
-        endif  
-      endif  
-      select HUMAN
-      skip 
-     enddo 
-     if flag_povtor .and. glob_mo()[ _MO_KOD_TFOMS ] != '805965' // добавка запроса на текущее число и не РДЛ
-       Select TMP
-       Append Blank
-       tmp->kod     := kart->kod 
-       tmp->k_data  := date() // на текущее число
-       tmp->kod_hum := 0
-       If tmp->( RecNo() ) % 100 == 0
-         @ MaxRow(), 1 Say lstr( tmp->( RecNo() ) ) Color color0
-         If tmp->( RecNo() ) % 2000 == 0
-           Commit
-         Endif
-       Endif 
-     endif 
-    endif
+      fl := .f.
+      flag_povtor := .F.
+      select HUMAN 
+      find ( str(kart->kod,7))
+      if found()
+        select human_
+        goto (human->kod)
+        select HUMAN 
+        do while kart->kod == human->kod_k .and. !eof()
+          if human->tip_h < 4 // пока только данный контроль year(human->k_data) > 2025 .and.
+            if human_->reestr < 1 // не в реестрах
+              //if human->komu == 0 // только ОМС 
+                flag_povtor := .T.
+                Select TMP
+                Append Blank
+                tmp->kod     := kart->kod
+                tmp->k_data  := human->k_data
+                tmp->kod_hum := human->kod
+                If tmp->( RecNo() ) % 100 == 0
+                  @ MaxRow(), 1 Say lstr( tmp->( RecNo() ) ) Color color0
+                  If tmp->( RecNo() ) % 2000 == 0
+                   tmp->(dbCommit())
+                  Endif
+                Endif 
+              //endif 
+            endif  
+          endif  
+          select HUMAN
+         skip 
+        enddo 
+        if flag_povtor .and. glob_mo()[ _MO_KOD_TFOMS ] != '805965' // добавка запроса на текущее число и не РДЛ
+          Select TMP
+          Append Blank
+          tmp->kod     := kart->kod 
+          tmp->k_data  := date() // на текущее число
+          tmp->kod_hum := 0
+        endif 
+      endif
+    //else  
+    //  kol_err++
+    //  @ MaxRow(), 50 Say kol_err Color color0
+    //  mydebug(, kart->kod)
+    //  mydebug(, t_err)
+    endif  
     //
     Select KART
     Skip

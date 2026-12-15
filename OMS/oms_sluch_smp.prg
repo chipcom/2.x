@@ -4,7 +4,7 @@
 #include 'chip_mo.ch'
 #include 'chip_color.ch'
 
-// 13.12.26 СМП - добавление или редактирование случая (листа учета)
+// 15.12.26 СМП - добавление или редактирование случая (листа учета)
 Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
 
   // Loc_kod - код по БД human.dbf (если =0 - добавление листа учета)
@@ -19,7 +19,7 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
     i, pos_read := 0, k_read := 0, count_edit := 0, ;
     tmp_help := chm_help_code, fl_write_sluch := .f.
   local mVZ := 5  // не работает
-  local j, s, k, mkod, mkod_k
+  local j, s, k
 //  local colget_menu := 'R/W', colgetImenu := 'R/BG'
   //
   Default st_N_DATA To Date()
@@ -211,9 +211,10 @@ Function oms_sluch_smp( Loc_kod, kod_kartotek, tip_lu )
       mokato, m1okato := '', mismo, m1ismo := '', mnameismo := Space( 100 ), ;
       mvidpolis, m1vidpolis := 1, mspolis := Space( 10 ), mnpolis := Space( 20 )
   Endif
-//  Private mkod := Loc_kod, mtip_h, is_talon := .f., ;
-//    mkod_k := kod_kartotek, fl_kartotek := ( kod_kartotek == 0 ), ;
-  Private mtip_h, is_talon := .f., ;
+//  Private mtip_h, is_talon := .f., ;
+//    fl_kartotek := ( kod_kartotek == 0 ), ;
+  Private mkod := Loc_kod, mkod_k := kod_kartotek, ;
+    mtip_h, is_talon := .f., ;
     fl_kartotek := ( kod_kartotek == 0 ), ;
     M1LPU := glob_uch[ 1 ], MLPU, ;
     M1OTD := glob_otd[ 1 ], MOTD, ;
