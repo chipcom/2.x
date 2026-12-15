@@ -66,20 +66,25 @@ Function edit_password()
       { 2, PadR( ' Тип доступа', 13 ) }, ;
       { 3, PadR( ' Должность', 20 ) };
     }
-  Local c_1, c_2
-  Local blk := {| b, ar, nDim, nElem, nKey| f1editpass( b, ar, nDim, nElem, nKey, c_1, c_2 ) }
-  Local passkod
-
-  memvar T_COL, T_ROW
-
-  Private menu_tip := { ;
+  Local menu_tip := { ;
     { 'АДМИНИСТРАТОР', 0 }, ;
     { 'ОПЕРАТОР     ', 1 }, ;
     { 'КОНТРОЛЕР    ', 3 } ;
   }
-//  Private c_1, c_2
+  Local beginColumn, endColumn
+  Local blk := {| b, ar, nDim, nElem, nKey| f1editpass( b, ar, nDim, nElem, nKey, menu_tip, beginColumn, endColumn ) }
+  Local passkod
 
-  c_1 := T_COL + 5
+  memvar T_COL, T_ROW
+
+//  Private menu_tip := { ;
+//    { 'АДМИНИСТРАТОР', 0 }, ;
+//    { 'ОПЕРАТОР     ', 1 }, ;
+//    { 'КОНТРОЛЕР    ', 3 } ;
+//  }
+//  Private beginColumn, endColumn
+
+  beginColumn := T_COL + 5
 
   If ! currentuser():isadmin()
     Return func_error( 4, err_admin() )
@@ -89,9 +94,9 @@ Function edit_password()
   Endif
   passkod := ret_gpasskod()
   mywait()
-  c_2 := c_1 + 64
+  endColumn := beginColumn + 64
   // if is_task(X_KEK)
-  // c_1 := 2 ; c_2 := 77
+  // beginColumn := 2 ; endColumn := 77
   // aadd(mas12, {4,'Группа КЭК'})
   // endif
   r_use( dir_server() + 'base1' )
@@ -106,7 +111,7 @@ Function edit_password()
       iif( Empty( FIELD->p7 ), FIELD->p7, Crypt( FIELD->p7, passkod ) ), ;     // 8
       iif( Empty( FIELD->p8 ), FIELD->p8, Crypt( FIELD->p8, passkod ) ), ;     // 9
       iif( Empty( FIELD->inn ), FIELD->inn, Crypt( FIELD->inn, passkod ) ), ;  // 10
-      IDROLE, ;                                     // 11
+      FIELD->IDROLE, ;                                     // 11
       iif( Empty( FIELD->dov_data ), FIELD->dov_data, Crypt( FIELD->dov_data, passkod ) ), ;  // 12
       iif( Empty( FIELD->dov_nom ), FIELD->dov_nom, Crypt( FIELD->dov_nom, passkod ) );   // 13
       };
@@ -122,28 +127,31 @@ Function edit_password()
     mas13[ 3 ] := .f.
   Endif
   //
-  arrn_browse( T_ROW, c_1, MaxRow() -2, c_2, mas11, mas12, 1,, COLOR5,,,,, mpic, blk, mas13 )
+  arrn_browse( T_ROW, beginColumn, MaxRow() -2, endColumn, mas11, mas12, 1,, COLOR5,,,,, mpic, blk, mas13 )
   Close databases
   SetColor( COLOR0 )
   rest_box( buf )
   g_sunlock( 'edit_pass' )
   Return Nil
 
-// 11.07.24
-Function f1editpass( b, ar, nDim, nElem, nKey, curCol, curCol1 )
+// 15.12.26
+Function f1editpass( b, ar, nDim, nElem, nKey, menu_tip, bColumn, eColumn )
 
-  Local nRow := Row(), nCol := Col(), tmp_color, buf := save_maxrow(), buf1, fl := .f., r1, r2, i, ;
-    mm_gruppa := { ;
-      { '0 - не работает в задаче КЭК', 0 }, ;
-      { '1 - уровень зав.отделением', 1 }, ;
-      { '2 - уровень зам.гл.врача', 2 }, ;
-      { '3 - уровень комиссии КЭК', 3 } ;
-    }
+  Local nRow := Row(), nCol := Col(), tmp_color, buf := save_maxrow(), buf1, fl := .f., r1, r2, i
+//  Local mm_gruppa := { ;
+//      { '0 - не работает в задаче КЭК', 0 }, ;
+//      { '1 - уровень зав.отделением', 1 }, ;
+//      { '2 - уровень зам.гл.врача', 2 }, ;
+//      { '3 - уровень комиссии КЭК', 3 } ;
+//    }
   Local obj, menu_idrole := {}
   Local passkod
+  Local mfio, mdolj, mpass, moper, ;
+      mfroper, minn,  mdov_date, mdov_nomer, m1gruppa := 0
 
   memvar getlist
   
+  Private midrole, m1idrole
   passkod := ret_gpasskod()
   // собирем доступные группы пользователей
   AAdd( menu_idrole, { 'Группа пользователей не выбрана', 0 } )
@@ -153,8 +161,9 @@ Function f1editpass( b, ar, nDim, nElem, nKey, curCol, curCol1 )
 
   Keyboard ''
   If nKey == K_ENTER
-    Private mfio, mdolj, mgruppa, m1gruppa := 0, mtip, m1tip, mpass, moper, ;
-      mfroper, minn,  mdov_date, mdov_nomer
+//    Private mfio, mdolj, mgruppa, m1gruppa := 0, mtip, m1tip, mpass, moper, ;
+//      mfroper, minn,  mdov_date, mdov_nomer
+    Private mtip, m1tip
     private gl_area := { 1, 0, MaxRow() -1, 79, 0 }
 
     If ar[ nElem, 7 ] == 0 .and. Len( ar ) > 1
@@ -187,35 +196,35 @@ Function f1editpass( b, ar, nDim, nElem, nKey, curCol, curCol1 )
     mdov_date  := SToD( ar[ nElem, 12 ] )
     mdov_nomer :=  ar[ nElem, 13 ]
 
-    buf1 := box_shadow( r1, curCol + 1, r2, curCol1 -1, , iif( ar[ nElem, 7 ] == 0, 'Добавление', 'Редактирование' ), cDataPgDn )
+    buf1 := box_shadow( r1, bColumn + 1, r2, eColumn -1, , iif( ar[ nElem, 7 ] == 0, 'Добавление', 'Редактирование' ), CDATAPGDN )
     If is_task( X_PLATN ) .or. is_task( X_ORTO ) .or. is_task( X_KASSA )
-      // @ r1 + 2, curCol + 3 say 'Ф.И.О. пользователя' get mfio valid func_empty(mfio)
-      // @ r1 + 2, curCol + 46 say 'ИНН' get minn
-      @ r1 + 1, curCol + 3 Say 'Ф.И.О.' Get mfio Valid func_empty( mfio ) Picture '@!@S50'
-      @ r1 + 2, curCol + 3 Say 'ИНН' Get minn
+      // @ r1 + 2, bColumn + 3 say 'Ф.И.О. пользователя' get mfio valid func_empty(mfio)
+      // @ r1 + 2, bColumn + 46 say 'ИНН' get minn
+      @ r1 + 1, bColumn + 3 Say 'Ф.И.О.' Get mfio Valid func_empty( mfio ) Picture '@!@S50'
+      @ r1 + 2, bColumn + 3 Say 'ИНН' Get minn
     Else
-      // @ r1 + 2, curCol + 3 say 'Ф.И.О. пользователя' get mfio valid func_empty(mfio)
-      @ r1 + 2, curCol + 3 Say 'Ф.И.О.' Get mfio Valid func_empty( mfio )
+      // @ r1 + 2, bColumn + 3 say 'Ф.И.О. пользователя' get mfio valid func_empty(mfio)
+      @ r1 + 2, bColumn + 3 Say 'Ф.И.О.' Get mfio Valid func_empty( mfio )
     Endif
-    @ r1 + 3, curCol + 3 Say 'Должность' Get mdolj
+    @ r1 + 3, bColumn + 3 Say 'Должность' Get mdolj
 
-    @ r1 + 4, curCol + 3 Say 'Группа пользователей' Get midrole READER {| x| menu_reader( x, menu_idrole, A__MENUVERT, , , .f. ) }
+    @ r1 + 4, bColumn + 3 Say 'Группа пользователей' Get midrole READER {| x| menu_reader( x, menu_idrole, A__MENUVERT, , , .f. ) }
 
-    @ r1 + 5, curCol + 3 Say 'Тип доступа' Get mtip READER {| x| menu_reader( x, menu_tip, A__MENUVERT, , , .f. ) }
-    @ r1 + 6, curCol + 3 Say 'Пароль' Get mpass Picture '@!' Valid func_empty( mpass )
+    @ r1 + 5, bColumn + 3 Say 'Тип доступа' Get mtip READER {| x| menu_reader( x, menu_tip, A__MENUVERT, , , .f. ) }
+    @ r1 + 6, bColumn + 3 Say 'Пароль' Get mpass Picture '@!' Valid func_empty( mpass )
     i := 6
     // if is_task(X_KEK)
     // ++i
-    // @ r1 + i, curCol + 3 say 'Группа КЭК' get mgruppa READER {|x|menu_reader(x, mm_gruppa, A__MENUVERT, , , .f.)}
+    // @ r1 + i, bColumn + 3 say 'Группа КЭК' get mgruppa READER {|x|menu_reader(x, mm_gruppa, A__MENUVERT, , , .f.)}
     // endif
     If is_task( X_PLATN ) .or. is_task( X_ORTO ) .or. is_task( X_KASSA )
       ++i
-      @ r1 + i, curCol + 3 Say 'Пароль для фискального регистратора' Get moper Picture '@!'
+      @ r1 + i, bColumn + 3 Say 'Пароль для фискального регистратора' Get moper Picture '@!'
       ++i
-      @ r1 + i, curCol + 3 Say 'Пароль для снятия отчета фискального регистратора' Get mfroper Picture '@!'
+      @ r1 + i, bColumn + 3 Say 'Пароль для снятия отчета фискального регистратора' Get mfroper Picture '@!'
       ++i
-      @ r1 + i, curCol + 3 Say 'N доверен-ти' Get mdov_nomer
-      @ r1 + i, curCol + 36 Say 'Дата доверен-ти' Get mdov_date
+      @ r1 + i, bColumn + 3 Say 'N доверен-ти' Get mdov_nomer
+      @ r1 + i, bColumn + 36 Say 'Дата доверен-ти' Get mdov_date
     Endif
     status_key( '^<Esc>^ - выход без записи;  ^<Enter>^ - подтверждение ввода' )
     myread()
