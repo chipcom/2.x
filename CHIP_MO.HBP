@@ -330,6 +330,7 @@ mo_version.prg
 .\FUNC_LIB\saytop.prg
 .\FUNC_LIB\updatget.prg
 .\FUNC_LIB\statwait.prg
+.\FUNC_LIB\ret_gpas.prg
 
 .\exchange\create_reestr_main.prg
 .\exchange\rak_XML.prg

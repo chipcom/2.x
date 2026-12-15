@@ -3,6 +3,7 @@
 #include 'function.ch'
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
+#include 'chip_color.ch'
 
 // 22.02.19 запрос 'хитрого' пароля для доступа к операции аннулирования
 Function involved_password( par, _n_reestr, smsg )
@@ -21,7 +22,7 @@ Function involved_password( par, _n_reestr, smsg )
   Do While i_p < 3  // до 3х попыток
     ++i_p
     n_reestr := _n_reestr
-    If ( n := input_value( MaxRow() -6, c1, MaxRow() -4, MaxCol() -c1, color1, smsg, n, '9999999999' ) ) != NIL
+    If ( n := input_value( MaxRow() -6, c1, MaxRow() -4, MaxCol() -c1, COLOR1, smsg, n, '9999999999' ) ) != NIL
       If par == 1 // реестр
         s := lstr( n_reestr )
       Elseif par == 2 // РАК или РПД
@@ -55,7 +56,7 @@ Function involved_password( par, _n_reestr, smsg )
   Enddo
   Return fl
 
-// 11.02.25
+// 15.12.26
 Function edit_password()
 
   Local buf := save_maxrow()
@@ -65,21 +66,28 @@ Function edit_password()
       { 2, PadR( ' Тип доступа', 13 ) }, ;
       { 3, PadR( ' Должность', 20 ) };
     }
-  Local blk := {| b, ar, nDim, nElem, nKey| f1editpass( b, ar, nDim, nElem, nKey ) }
+  Local c_1, c_2
+  Local blk := {| b, ar, nDim, nElem, nKey| f1editpass( b, ar, nDim, nElem, nKey, c_1, c_2 ) }
+  Local passkod
+
+  memvar T_COL, T_ROW
+
   Private menu_tip := { ;
     { 'АДМИНИСТРАТОР', 0 }, ;
     { 'ОПЕРАТОР     ', 1 }, ;
     { 'КОНТРОЛЕР    ', 3 } ;
   }
-  Private c_1 := T_COL + 5, c_2
+//  Private c_1, c_2
 
-//  If ! currentuser():isadmin()
+  c_1 := T_COL + 5
+
   If ! currentuser():isadmin()
     Return func_error( 4, err_admin() )
   Endif
   If !g_slock( 'edit_pass' )
     Return func_error( 4, 'В данный момент пароли редактирует другой администратор. Ждите.' )
   Endif
+  passkod := ret_gpasskod()
   mywait()
   c_2 := c_1 + 64
   // if is_task(X_KEK)
@@ -88,21 +96,21 @@ Function edit_password()
   // endif
   r_use( dir_server() + 'base1' )
   Do While !Eof()
-    AAdd( mas11, { Crypt( p1, gpasskod ), ;                       // 1
-      inieditspr( A__MENUVERT, menu_tip, p2 ), ;      // 2
-    iif( Empty( p5 ), p5, Crypt( p5, gpasskod ) ), ;   // 3
-    p6, ;                        // 4
-      Crypt( p3, gpasskod ), ;        // 5
-    p2, ;                        // 6
+    AAdd( mas11, { Crypt( FIELD->p1, passkod ), ;                       // 1
+      inieditspr( A__MENUVERT, menu_tip, FIELD->p2 ), ;      // 2
+      iif( Empty( FIELD->p5 ), FIELD->p5, Crypt( FIELD->p5, passkod ) ), ;   // 3
+      FIELD->p6, ;                        // 4
+      Crypt( FIELD->p3, passkod ), ;        // 5
+      FIELD->p2, ;                        // 6
       RecNo(), ;                   // 7
-      iif( Empty( p7 ), p7, Crypt( p7, gpasskod ) ), ;     // 8
-    iif( Empty( p8 ), p8, Crypt( p8, gpasskod ) ), ;     // 9
-    iif( Empty( inn ), inn, Crypt( inn, gpasskod ) ), ;  // 10
-    IDROLE, ;                                     // 11
-      iif( Empty( dov_data ), dov_data, Crypt( dov_data, gpasskod ) ), ;  // 12
-    iif( Empty( dov_nom ), dov_nom, Crypt( dov_nom, gpasskod ) );   // 13
-    };
-      )
+      iif( Empty( FIELD->p7 ), FIELD->p7, Crypt( FIELD->p7, passkod ) ), ;     // 8
+      iif( Empty( FIELD->p8 ), FIELD->p8, Crypt( FIELD->p8, passkod ) ), ;     // 9
+      iif( Empty( FIELD->inn ), FIELD->inn, Crypt( FIELD->inn, passkod ) ), ;  // 10
+      IDROLE, ;                                     // 11
+      iif( Empty( FIELD->dov_data ), FIELD->dov_data, Crypt( FIELD->dov_data, passkod ) ), ;  // 12
+      iif( Empty( FIELD->dov_nom ), FIELD->dov_nom, Crypt( FIELD->dov_nom, passkod ) );   // 13
+      };
+    )
     Skip
   Enddo
   Close databases
@@ -114,15 +122,15 @@ Function edit_password()
     mas13[ 3 ] := .f.
   Endif
   //
-  arrn_browse( T_ROW, c_1, MaxRow() -2, c_2, mas11, mas12, 1,, color5,,,,, mpic, blk, mas13 )
+  arrn_browse( T_ROW, c_1, MaxRow() -2, c_2, mas11, mas12, 1,, COLOR5,,,,, mpic, blk, mas13 )
   Close databases
-  SetColor( color0 )
+  SetColor( COLOR0 )
   rest_box( buf )
   g_sunlock( 'edit_pass' )
   Return Nil
 
 // 11.07.24
-Function f1editpass( b, ar, nDim, nElem, nKey )
+Function f1editpass( b, ar, nDim, nElem, nKey, curCol, curCol1 )
 
   Local nRow := Row(), nCol := Col(), tmp_color, buf := save_maxrow(), buf1, fl := .f., r1, r2, i, ;
     mm_gruppa := { ;
@@ -132,7 +140,11 @@ Function f1editpass( b, ar, nDim, nElem, nKey )
       { '3 - уровень комиссии КЭК', 3 } ;
     }
   Local obj, menu_idrole := {}
+  Local passkod
 
+  memvar getlist
+  
+  passkod := ret_gpasskod()
   // собирем доступные группы пользователей
   AAdd( menu_idrole, { 'Группа пользователей не выбрана', 0 } )
   For Each obj in troleuserdb():getlist()
@@ -153,7 +165,7 @@ Function f1editpass( b, ar, nDim, nElem, nKey )
     m1tip := ar[ nElem, 6 ]
     mtip := inieditspr( A__MENUVERT, menu_tip, m1tip )
     mpass := ar[ nElem, 5 ]
-    tmp_color := SetColor( cDataCGet )
+    tmp_color := SetColor( CDATACGET )
     r1 := MaxRow() -10
     r2 := MaxRow() -3
     // if is_task(X_KEK)
@@ -175,35 +187,35 @@ Function f1editpass( b, ar, nDim, nElem, nKey )
     mdov_date  := SToD( ar[ nElem, 12 ] )
     mdov_nomer :=  ar[ nElem, 13 ]
 
-    buf1 := box_shadow( r1, c_1 + 1, r2, c_2 -1, , iif( ar[ nElem, 7 ] == 0, 'Добавление', 'Редактирование' ), cDataPgDn )
+    buf1 := box_shadow( r1, curCol + 1, r2, curCol1 -1, , iif( ar[ nElem, 7 ] == 0, 'Добавление', 'Редактирование' ), cDataPgDn )
     If is_task( X_PLATN ) .or. is_task( X_ORTO ) .or. is_task( X_KASSA )
-      // @ r1 + 2, c_1 + 3 say 'Ф.И.О. пользователя' get mfio valid func_empty(mfio)
-      // @ r1 + 2, c_1 + 46 say 'ИНН' get minn
-      @ r1 + 1, c_1 + 3 Say 'Ф.И.О.' Get mfio Valid func_empty( mfio ) Picture '@!@S50'
-      @ r1 + 2, c_1 + 3 Say 'ИНН' Get minn
+      // @ r1 + 2, curCol + 3 say 'Ф.И.О. пользователя' get mfio valid func_empty(mfio)
+      // @ r1 + 2, curCol + 46 say 'ИНН' get minn
+      @ r1 + 1, curCol + 3 Say 'Ф.И.О.' Get mfio Valid func_empty( mfio ) Picture '@!@S50'
+      @ r1 + 2, curCol + 3 Say 'ИНН' Get minn
     Else
-      // @ r1 + 2, c_1 + 3 say 'Ф.И.О. пользователя' get mfio valid func_empty(mfio)
-      @ r1 + 2, c_1 + 3 Say 'Ф.И.О.' Get mfio Valid func_empty( mfio )
+      // @ r1 + 2, curCol + 3 say 'Ф.И.О. пользователя' get mfio valid func_empty(mfio)
+      @ r1 + 2, curCol + 3 Say 'Ф.И.О.' Get mfio Valid func_empty( mfio )
     Endif
-    @ r1 + 3, c_1 + 3 Say 'Должность' Get mdolj
+    @ r1 + 3, curCol + 3 Say 'Должность' Get mdolj
 
-    @ r1 + 4, c_1 + 3 Say 'Группа пользователей' Get midrole READER {| x| menu_reader( x, menu_idrole, A__MENUVERT, , , .f. ) }
+    @ r1 + 4, curCol + 3 Say 'Группа пользователей' Get midrole READER {| x| menu_reader( x, menu_idrole, A__MENUVERT, , , .f. ) }
 
-    @ r1 + 5, c_1 + 3 Say 'Тип доступа' Get mtip READER {| x| menu_reader( x, menu_tip, A__MENUVERT, , , .f. ) }
-    @ r1 + 6, c_1 + 3 Say 'Пароль' Get mpass Picture '@!' Valid func_empty( mpass )
+    @ r1 + 5, curCol + 3 Say 'Тип доступа' Get mtip READER {| x| menu_reader( x, menu_tip, A__MENUVERT, , , .f. ) }
+    @ r1 + 6, curCol + 3 Say 'Пароль' Get mpass Picture '@!' Valid func_empty( mpass )
     i := 6
     // if is_task(X_KEK)
     // ++i
-    // @ r1 + i, c_1 + 3 say 'Группа КЭК' get mgruppa READER {|x|menu_reader(x, mm_gruppa, A__MENUVERT, , , .f.)}
+    // @ r1 + i, curCol + 3 say 'Группа КЭК' get mgruppa READER {|x|menu_reader(x, mm_gruppa, A__MENUVERT, , , .f.)}
     // endif
     If is_task( X_PLATN ) .or. is_task( X_ORTO ) .or. is_task( X_KASSA )
       ++i
-      @ r1 + i, c_1 + 3 Say 'Пароль для фискального регистратора' Get moper Picture '@!'
+      @ r1 + i, curCol + 3 Say 'Пароль для фискального регистратора' Get moper Picture '@!'
       ++i
-      @ r1 + i, c_1 + 3 Say 'Пароль для снятия отчета фискального регистратора' Get mfroper Picture '@!'
+      @ r1 + i, curCol + 3 Say 'Пароль для снятия отчета фискального регистратора' Get mfroper Picture '@!'
       ++i
-      @ r1 + i, c_1 + 3 Say 'N доверен-ти' Get mdov_nomer
-      @ r1 + i, c_1 + 36 Say 'Дата доверен-ти' Get mdov_date
+      @ r1 + i, curCol + 3 Say 'N доверен-ти' Get mdov_nomer
+      @ r1 + i, curCol + 36 Say 'Дата доверен-ти' Get mdov_date
     Endif
     status_key( '^<Esc>^ - выход без записи;  ^<Enter>^ - подтверждение ввода' )
     myread()
@@ -224,29 +236,29 @@ Function f1editpass( b, ar, nDim, nElem, nKey )
       ar[ nElem, 13 ] := mdov_nomer
       If g_use( dir_server() + 'base1', , , .t. )
         If ar[ nElem, 7 ] == 0
-          g_rlock( .t., FOREVER )
+          g_rlock( .t., 'forever' )
           ar[ nElem, 7 ] := RecNo()
         Else
           Goto ( ar[ nElem, 7 ] )
-          g_rlock( FOREVER )
+          g_rlock( 'forever' )
         Endif
-        Replace p1  With Crypt( mfio, gpasskod ), ;
+        Replace p1  With Crypt( mfio, passkod ), ;
           p2  With m1tip, ;
-          p3  With Crypt( mpass, gpasskod ), ;
-          p5  With Crypt( mdolj, gpasskod ), ;
+          p3  With Crypt( mpass, passkod ), ;
+          p5  With Crypt( mdolj, passkod ), ;
           p6  With m1gruppa, ;
-          p7  With Crypt( moper, gpasskod ), ;
-          p8  With Crypt( mfroper, gpasskod ), ;
-          inn With Crypt( minn, gpasskod ), ;
+          p7  With Crypt( moper, passkod ), ;
+          p8  With Crypt( mfroper, passkod ), ;
+          inn With Crypt( minn, passkod ), ;
           IDROLE  With m1idrole, ;
-          DOV_DATA  With Crypt( DToS( mdov_date ), gpasskod ), ;
-          DOV_NOM   With Crypt ( mdov_nomer, gpasskod )
+          DOV_DATA  With Crypt( DToS( mdov_date ), passkod ), ;
+          DOV_NOM   With Crypt ( mdov_nomer, passkod )
 
         b:refreshall()
         fl := .t.
       Endif
     Endif
-    Close databases
+    dbCloseAll()
     rest_box( buf1 )
     @ nRow, nCol Say ''
   Endif
