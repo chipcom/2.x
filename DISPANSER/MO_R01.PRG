@@ -62,13 +62,13 @@ Function f_zap_all_mo_dr()
 
   Return Nil
 
-// 14.12.23
+// 16.12.26
 Function fff_init_r01()
 
   Local buf := save_maxrow()
 
   r_use( dir_server() + 'mo_dr05p',, 'R05p' )
-  If FieldNum( 'KOL11' ) == 0
+  If FieldNum( 'REMONT' ) == 0
     Close databases
     mywait()
     f_init_r01() // инициализация всех файлов инф.сопровождения по диспансеризации
