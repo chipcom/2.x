@@ -6,14 +6,14 @@
 #include 'chip_dispanser.ch'
 
 // 10.03.25 инициализация всех файлов инф.сопровождения по диспансеризации
-Function f_init_r01()
+Function f_init_r01() 
 
   Local fl
 
   reconstruct_dr()
 
   g_use( dir_server() + 'mo_dr05p',, 'R05p' )
-  Locate For n_y < YEAR_UPLOAD_DISPANSER  // ЮЮ 05.12.24
+  Locate For n_y < YEAR_UPLOAD_DISPANSER  // ЮЮ 
   fl := Found()
   Use
   If fl
@@ -79,7 +79,7 @@ Function fff_init_r01()
 
   Return Nil
 
-// 18.02.26 Создание файла обмена R05...
+// 15.12.26 Создание файла обмена R05...
 Function f_create_r05()
 
   Local buf := save_maxrow()
@@ -90,13 +90,13 @@ Function f_create_r05()
 
   //
   g_use( dir_server() + 'mo_dr05p',, 'R05p' )
-  If LastRec() == 1  // правка 02.26
-    g_rlock( .t., 'forever' ) // добавить 2-ую запись
+  If LastRec() == 0  // !!!!
+    g_rlock( .t., 'forever' ) // добавить 1-ую запись
   Endif
-  mrec := 2 // пока так
+  mrec := 1 // пока так
   Goto ( mrec )
   If Empty( r05p->n_y )
-    mdate := r05p->D_KZ := 0d20260211                           // ------------------------ЮЮ
+    mdate := r05p->D_KZ := 0d20261209                           // ------------------------ЮЮ
     r05p->N_Y := YEAR_UPLOAD_DISPANSER // год для диспансеризации
     r05p->TYPEOFREC := 1 // 0-первично представленная запись, 1-актуализированная запись
     r05p->KOL1 := 0 // количество пациентов для диспансеризации на год
@@ -145,7 +145,7 @@ Function f1_create_r05()
   buf := box_shadow( r1, 2, MaxRow() -2, 77,, 'План-график на ' + lstr( YEAR_UPLOAD_DISPANSER ) + ' год', color8 )
   Do While .t.
     @ r1 + 1, 54 Say '| прикреплённое' Color color14
-    @ r1 + 2, 4 Say 'Приказ КЗ ВО № 380 от' Get mdate When .f.
+    @ r1 + 2, 4 Say 'Приказ КЗ ВО № 3483 от' Get mdate When .f.
     @ Row(), Col() + 12 Say '_план_|_количество___' Color color14
     @ r1 + 3, 4 Say 'Численность лиц для диспансеризации (всего)' Get mkol1  Pict '99999'
     @ Row(), Col() + 1 Say '|' Color color14 Get skol1 Color color8 Pict '99999' When .f.
@@ -214,11 +214,11 @@ Function f1_create_r05()
 
   Return Nil
 
-// 23.12.25 Ввод/редактирование плана-графика с разбивкой по месяцам
+// 15.12.26 Ввод/редактирование плана-графика с разбивкой по месяцам
 Function f_pereschet_R05
 
   Local buf := save_maxrow(), nrow := Row(), ncol := Col(), icurs := SetCursor( 0 ), s, ;
-    _arr_vozrast_DVN := ret_arr_vozrast_dvn( 0d20251201 )    //--------------------------------------ЮЮ
+    _arr_vozrast_DVN := ret_arr_vozrast_dvn( 0d20261201 )    //--------------------------------------ЮЮ
 
   mywait( 'Ждите! Производится подсчёт прикреплённого взрослого населения.' )
   skol1 := skol2 := skol11 := skol12 := skol13 := 0
@@ -1574,7 +1574,7 @@ Function verify_packet_r05( par, arr, /*@*/ret_nn )
 
   Return fl
 
-// 22.12.25 Создание файла обмена R01...
+// 15.12.26 Создание файла обмена R01...
 Function f_create_r01()
 
   Local buf := save_maxrow(), i, j, ir, s := '', arr := {}, fl := .t., fl1 := .f., a_reestr := {}, ;
@@ -1585,13 +1585,13 @@ Function f_create_r01()
   Private c_view := 0, c_found := 0, fl_exit := .f., pj, arr_rees := {}, ;
     pkol := 0, CODE_LPU := glob_mo()[ _MO_KOD_TFOMS ], CODE_MO := glob_mo()[ _MO_KOD_FFOMS ], ;
     mkol := { 0, 0, 0, 0, 0 }, skol[ 5 ], ames[ 12, 5 ], ame[ 12 ], ;
-  _arr_vozrast_DVN := ret_arr_vozrast_dvn( 0d20251201 ) //---------------------------------------------ЮЮ
+  _arr_vozrast_DVN := ret_arr_vozrast_dvn( 0d20261201 ) //---------------------------------------------ЮЮ
 
   Private sgod := YEAR_UPLOAD_DISPANSER
 //  Private SMONTH := 1
   private bm := 1   // SMONTH // начальный месяц минус один  //
 
-  //f00_create_r01()  -заплатку временно убрал 22.12.25
+  // f00_create_r01() // -заплатку временно убрал 22.12.25
   //
   mywait()
   If ( fl := verify_packet_r05( 1, arr ) )

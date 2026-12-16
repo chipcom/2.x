@@ -79,7 +79,7 @@ Function fill_array_diagnoze( al )
 
   Return ad
 
-// 09.12.25 вернуть диагнозы в массиве
+// 15.12.25 вернуть диагнозы в массиве
 Function diag_to_array( al, fl_trim, fl_dop, fl_del, fl_6, adiag_talon )
 
   Local ad, _arr := {}, j, k, s, lshifr, dp, dp1, _ta, tmp_select := Select()
@@ -138,8 +138,8 @@ Function diag_to_array( al, fl_trim, fl_dop, fl_del, fl_6, adiag_talon )
       If !Empty( al )
         k := SubStr( &al.->diag_plus, j, 1 )
         If fl_6 .and. !Empty( k )
-          &al.->( dbSeek( ad[ j ] + k ) )      //  find ( ad[ j ] + k )
-          If &al.->( Found() ) // если нашли шестизначный шифр
+          MKB_10->( dbSeek( ad[ j ] + k ) )      //  find ( ad[ j ] + k )
+          If MKB_10->( Found() ) // если нашли шестизначный шифр
             lshifr := ad[ j ] + k
           Endif
         Endif

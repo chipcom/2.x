@@ -403,7 +403,7 @@ Function pz1statist( par, par2 )
     sh := 86
   Endif
   For i := 1 To Len( apz2016 )
-    AAdd( adbf, { 'kol' + StrZero( apz2016[ i, 2 ], 2 ), 'N', 9, 2 } )
+    AAdd( adbf, { 'kol' + StrZero( apz2016[ i, 2 ], 3 ), 'N', 9, 2 } )
   Next
   //
   if lExcel
@@ -1377,7 +1377,7 @@ Function pz1statist( par, par2 )
 
   Return Nil
 
-// 11.09.25
+// 15.12.26
 Function f1pz1statist( arr_otd, par )
 
   Local lreg_lech := { 0, 0, 0, 0, 0 }, s, lkod, lshifr, ta, i, j, k, mkol1, ;
@@ -1401,8 +1401,8 @@ Function f1pz1statist( arr_otd, par )
   ar := Array( Len( luapz2016 ) )
   AFill( ar, 0 )
   Select HU
-  find ( Str( human->kod, 7 ) )
-  Do While hu->kod == human->kod .and. !Eof()
+  hu->( dbSeek( Str( human->kod, 7 ) ) )    //  find ( Str( human->kod, 7 ) )
+  Do While hu->kod == human->kod .and. !hu->( Eof() )
     If AScan( arr_otd, hu->otd ) > 0
       If Empty( lshifr := opr_shifr_tfoms( usl->shifr1, usl->kod, human->k_data ) )
         lshifr := usl->shifr
@@ -1415,7 +1415,7 @@ Function f1pz1statist( arr_otd, par )
       Next
     Endif
     Select HU
-    Skip
+    hu->( dbSkip() )    //  Skip
   Enddo
   For j := 1 To Len( ar )
     If ar[ j ] > 0
@@ -1430,8 +1430,8 @@ Function f1pz1statist( arr_otd, par )
     Endif
   Next
   Select HU
-  find ( Str( human->kod, 7 ) )
-  Do While hu->kod == human->kod .and. !Eof()
+  hu->( dbSeek( Str( human->kod, 7 ) ) )    //  find ( Str( human->kod, 7 ) )
+  Do While hu->kod == human->kod .and. !hu->( Eof() )
     If AScan( arr_otd, hu->otd ) > 0
       lshifr1 := opr_shifr_tfoms( usl->shifr1, usl->kod, human->k_data )
       muet := hu->kol_1 * ret_tfoms_uet( usl->shifr, lshifr1, human->vzros_reb )
@@ -1440,11 +1440,11 @@ Function f1pz1statist( arr_otd, par )
         suet += muet
         lkod := iif( su == 3, hu->u_kod, hu->kod_vr )
         Select TMP
-        find ( Str( lkod, 4 ) )
-        If !Found()
-          Append Blank
+        tmp->( dbSeek( Str( lkod, 4 ) ) )     //  find ( Str( lkod, 4 ) )
+        If !tmp->( Found() )
+          tmp->( dbAppend() )     //  Append Blank
           tmp->kod := lkod
-          If RecNo() % 5000 == 0
+          If tmp->( RecNo() ) % 5000 == 0
             dbCommit()
           Endif
         Endif
@@ -1453,13 +1453,13 @@ Function f1pz1statist( arr_otd, par )
         tmp->sum += iif(hu->usl_repl == 1,0,hu->stoim_1) * koef
         If su == 4  // Наработка по врачам (список услуг)
           Select TMP1
-          find ( Str( hu->kod_vr, 4 ) + Str( hu->u_kod, 4 ) )
-          If !Found()
-            Append Blank
+          tmp1->( dbSeek( Str( hu->kod_vr, 4 ) + Str( hu->u_kod, 4 ) ) )      //  find ( Str( hu->kod_vr, 4 ) + Str( hu->u_kod, 4 ) )
+          If !tmp1->( Found() )
+            tmp1->( dbAppend() )    //  Append Blank
             tmp1->kod := hu->kod_vr
             tmp1->kod1 := hu->u_kod
             tmp1->shifr := usl->shifr
-            If RecNo() % 5000 == 0
+            If tmp1->( RecNo() ) % 5000 == 0
               dbCommit()
             Endif
           Endif
@@ -1584,9 +1584,9 @@ Function f1pz1statist( arr_otd, par )
               Set Order To 1
             Endif
             Select TMP
-            find ( PadR( lshifr, 10 ) )
-            If !Found()
-              Append Blank
+            tmp->( dbSeek( PadR( lshifr, 10 ) ) )     //  find ( PadR( lshifr, 10 ) )
+            If !tmp->( Found() )
+              tmp->( dbAppend() )   //  Append Blank
               tmp->shifr := lshifr
               tmp->u_name := lname
               tmp->unit := get_unit_uslugi( lshifr, human->k_data )
@@ -1609,24 +1609,25 @@ Function f1pz1statist( arr_otd, par )
       Endif
     Endif
     Select HU
-    Skip
+    hu->( dbSkip() )    //  Skip
   Enddo
   If !Empty( sdializ )
     If ( i := AScan( arr_lp, {| x| x[ 1 ] == sdializ } ) ) == 0
       AAdd( arr_lp, { sdializ, {} } ) ; i := Len( arr_lp )
     Endif
     Select MOHU
-    find ( Str( human->kod, 7 ) )
-    Do While mohu->kod == human->kod .and. !Eof()
+    mohu->( dbSeek( Str( human->kod, 7 ) ) )      //  find ( Str( human->kod, 7 ) )
+    Do While mohu->kod == human->kod .and. !mohu->( Eof() )
       lshifr := AllTrim( mosu->shifr1 )
       If mohu->kol_1 > 0 .and. AScan( glob_MU_dializ(), lshifr ) > 0
         If ( i1 := AScan( arr_lp[ i, 2 ], {| x| x[ 1 ] == lshifr } ) ) == 0
-          AAdd( arr_lp[ i, 2 ], { lshifr, 0, 0 } ) ; i1 := Len( arr_lp[ i, 2 ] )
+          AAdd( arr_lp[ i, 2 ], { lshifr, 0, 0 } )
+          i1 := Len( arr_lp[ i, 2 ] )
         Endif
         arr_lp[ i, 2, i1, 2 ] += mohu->kol_1
       Endif
       Select MOHU
-      Skip
+      mohu->( dbSkip() )    //  Skip
     Enddo
   Elseif !emptyany( arr_dn_st[ 1 ], arr_dn_st[ 2 ], arr_dn_st[ 3 ] ) // дневной стационар с 1 апреля 2013 года или КСГ с 2014 года
     If ( i := AScan( arr_lp, {| x| x[ 1 ] == arr_dn_st[ 1 ] } ) ) == 0
@@ -1641,9 +1642,9 @@ Function f1pz1statist( arr_otd, par )
   If su == 1  // Список отделений (план-заказ)
     For i := 1 To Len( au_su1 )
       Select TMPO
-      find ( Str( au_su1[ i, 1 ], 3 ) )
-      If !Found()
-        Append Blank
+      tmpo->( dbSeek( Str( au_su1[ i, 1 ], 3 ) ) )      //  find ( Str( au_su1[ i, 1 ], 3 ) )
+      If !tmpo->( Found() )
+        tmpo->( dbAppend() )      //  Append Blank
         tmpo->otd := au_su1[ i, 1 ]
       Endif
       If au_su1[ i, 4 ] == 2
@@ -1662,16 +1663,16 @@ Function f1pz1statist( arr_otd, par )
       tmpo->kol5 += au_su1[ i, 6 ]
       If i == Len( au_su1 )
         Select TMPOK
-        find ( Str( au_su1[ i, 1 ], 3 ) + Str( au_su1[ i, 2 ], 7 ) )
-        If !Found()
-          Append Blank
+        tmpok->( dbSeek( Str( au_su1[ i, 1 ], 3 ) + Str( au_su1[ i, 2 ], 7 ) ) )   //  find ( Str( au_su1[ i, 1 ], 3 ) + Str( au_su1[ i, 2 ], 7 ) )
+        If !tmpok->( Found() )
+          tmpok->( dbAppend() )     //  Append Blank
           tmpok->otd := au_su1[ i, 1 ]
           tmpok->kod_k := au_su1[ i, 2 ]
         Endif
         Select TMPOS
-        find ( Str( au_su1[ i, 1 ], 3 ) + Str( au_su1[ i, 3 ], 7 ) )
-        If !Found()
-          Append Blank
+        tmpos->( dbSeek( Str( au_su1[ i, 1 ], 3 ) + Str( au_su1[ i, 3 ], 7 ) ) )     //  find ( Str( au_su1[ i, 1 ], 3 ) + Str( au_su1[ i, 3 ], 7 ) )
+        If !tmpos->( Found() )
+          tmpos->( dbAppend() )   //  Append Blank
           tmpos->otd := au_su1[ i, 1 ]
           tmpos->kod := au_su1[ i, 3 ]
         Endif
@@ -1872,7 +1873,7 @@ Function pz22statist( nKey, oBrow )
 
   Return ret
 
-// 09.03.24 Расчёт потребности в финансовом обеспечении выполнения объёмов мед.помощи
+// 15.12.26 Расчёт потребности в финансовом обеспечении выполнения объёмов мед.помощи
 Function pz_raschet_potr()
 
   Local buf := SaveScreen(), fl_exit := .f., i, j, k, lreg_lech[ 9 ], ;
@@ -1888,7 +1889,7 @@ Function pz_raschet_potr()
   Local row, column
   local fmt_zagolovok, fmt_zagolovok_podz, fmt_text_right, fmt_rub_kop, fmt_header_table
   local fmt_number_cel, fmt_text_left_wrap, fmt_text_center
-  local arrOutput
+  local s
 
   If ( arr_m := input_year() ) == NIL
     Return Nil
@@ -1900,7 +1901,6 @@ Function pz_raschet_potr()
     lExcel := iif( iOutput == 2, .t., .f. )
   Endif
 
-//  Private s_stac, sdstac, s_amb, skt, ssmp, suet, sstoim
   s_stac := sdstac := s_amb := skt := ssmp := suet := sstoim := 0
   waitstatus( '<Esc> - прервать поиск' )
   mark_keys( { '<Esc>' } )
@@ -1932,8 +1932,8 @@ Function pz_raschet_potr()
     For emptyall( schet_->NREGISTR, schet_->IS_DOPLATA ) .and. ;
     Int( Val( schet_->smo ) ) > 34000 .and. schet_->nyear == arr_m[ 1 ] .and. ;
     Between( date_reg_schet(), arr_m[ 5 ], arr_m[ 6 ] )
-  Go Top
-  Do While !Eof()
+  schet->( dbGoTop() )    //  Go Top
+  Do While !schet->( Eof() )
     @ MaxRow(), 0 Say PadR( AllTrim( schet_->NSCHET ) + ' ' + ;
       date_8( schet_->DSCHET ), 24 ) Color 'W/R'
     updatestatus()
@@ -1942,8 +1942,8 @@ Function pz_raschet_potr()
       Exit
     Endif
     Select HUMAN
-    find ( Str( schet->kod, 6 ) )
-    Do While human->schet == schet->kod .and. !Eof()
+    human->( dbSeek( Str( schet->kod, 6 ) ) )   //  find ( Str( schet->kod, 6 ) )
+    Do While human->schet == schet->kod .and. !human->( Eof() )
       updatestatus()
       If Inkey() == K_ESC
         fl_exit := .t.
@@ -1957,8 +1957,8 @@ Function pz_raschet_potr()
         is_z_sl := .f.
         au := {}
         Select HU
-        find ( Str( human->kod, 7 ) )
-        Do While hu->kod == human->kod .and. !Eof()
+        hu->( dbSeek( Str( human->kod, 7 ) ) )    //  find ( Str( human->kod, 7 ) )
+        Do While hu->kod == human->kod .and. !hu->( Eof() )
           lshifr := opr_shifr_tfoms( usl->shifr1, usl->kod, human->k_data )
           muet := hu->kol_1 * ret_tfoms_uet( usl->shifr, lshifr, human->vzros_reb )
           If Empty( lshifr )
@@ -1992,7 +1992,7 @@ Function pz_raschet_potr()
             Endif
           Next
           Select HU
-          Skip
+          hu->( dbSkip() )    //  Skip
         Enddo
         If lreg_lech[ 1 ] > 0
           ++s_stac
@@ -2025,9 +2025,9 @@ Function pz_raschet_potr()
             au[ i, 5 ] := au[ i, 6 ]
           Endif
           Select TMP
-          find ( PadR( au[ i, 3 ], 10 ) + Str( lvr, 1 ) + Str( au[ i, 5 ], 10, 2 ) )
-          If !Found()
-            Append Blank
+          tmp->( dbSeek( PadR( au[ i, 3 ], 10 ) + Str( lvr, 1 ) + Str( au[ i, 5 ], 10, 2 ) ) )   //  find ( PadR( au[ i, 3 ], 10 ) + Str( lvr, 1 ) + Str( au[ i, 5 ], 10, 2 ) )
+          If !tmp->( Found() )
+            tmp->( dbAppend() )   //  Append Blank
             tmp->shifr := au[ i, 3 ]
             tmp->tip1 := iif( is_disp, 7, au[ i, 1 ] )
             tmp->tip2 := au[ i, 2 ]
@@ -2049,16 +2049,16 @@ Function pz_raschet_potr()
         Next
       Endif
       Select HUMAN
-      Skip
+      human->( dbSkip() )     //  Skip
     Enddo
     If fl_exit
       exit
     Endif
     Select SCHET
-    Skip
+    schet->( dbSkip() )     //  Skip
   Enddo
   If fl_exit
-    Close databases
+    dbCloseAll()
     Return Nil
   Endif
 
@@ -2243,8 +2243,8 @@ Function pz_raschet_potr()
   Index On Str( tip1, 1 ) + Str( tip2, 1 ) + fsort_usl( shifr ) + Str( mm, 2 ) + Str( vr, 1 ) to ( cur_dir() + 'tmp' )
   For i := 1 To 7
     For j := 1 To 2
-      find ( Str( i, 1 ) + Str( j, 1 ) )
-      If !Found()
+      tmp->( dbSeek( Str( i, 1 ) + Str( j, 1 ) ) )   //  find ( Str( i, 1 ) + Str( j, 1 ) )
+      If !tmp->( Found() )
         loop
       Endif
       if ! lExcel
@@ -2315,11 +2315,11 @@ Function pz_raschet_potr()
           add_string( s )
         endif
         Select TMP
-        Skip
+        tmp->( dbSkip() )   //  Skip
       Enddo
     Next
   Next
-  Close databases
+  dbCloseAll()
   RestScreen( buf )
   If lExcel
     workbook_close( workbook )
