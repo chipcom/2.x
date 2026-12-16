@@ -1768,13 +1768,15 @@ Function pripisnoe_naselenie_create_sverka_NEW_QA2()
       endif  
     Endif
     If fl
-      arr_fio := retfamimot( 1, .f., .t. )
-      If val_fio( arr_fio ) .and. !( Len( arr_fio[ 2 ] ) < 2 .and. Len( arr_fio[ 3 ] ) < 2 )
-        //
-      Else
-        fl := .f.
-        t_err := 5
-      Endif
+      if glob_mo()[ _MO_KOD_TFOMS ] != '805965' // „‹
+        arr_fio := retfamimot( 1, .f., .t. )
+        If val_fio( arr_fio ) .and. !( Len( arr_fio[ 2 ] ) < 2 .and. Len( arr_fio[ 3 ] ) < 2 )
+          //
+        Else
+          fl := .f.
+          t_err := 5
+        Endif
+      endif  
     Endif
     If !fl .and. kart2->mo_pr == glob_mo()[ _MO_KOD_TFOMS ]
       fl := .t.
@@ -1820,11 +1822,12 @@ Function pripisnoe_naselenie_create_sverka_NEW_QA2()
           tmp->kod_hum := 0
         endif 
       endif
-    //else  
-    //  kol_err++
-    //  @ MaxRow(), 50 Say kol_err Color color0
-    //  mydebug(, kart->kod)
-    //  mydebug(, t_err)
+    /*else  
+      kol_err++
+      @ MaxRow(), 50 Say kol_err Color color0
+      mydebug(, kart->kod)
+      mydebug(, t_err)
+      mydebug(, kart->fio)*/
     endif  
     //
     Select KART
