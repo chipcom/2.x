@@ -8,10 +8,9 @@
 // 10.03.25 инициализация всех файлов инф.сопровождения по диспансеризации
 Function f_init_r01() 
 
-  Local fl
+  Local fl 
 
   reconstruct_dr()
-
   g_use( dir_server() + 'mo_dr05p',, 'R05p' )
   Locate For n_y < YEAR_UPLOAD_DISPANSER  // ЮЮ 
   fl := Found()
@@ -62,15 +61,36 @@ Function f_zap_all_mo_dr()
 
   Return Nil
 
-// 14.12.23
+// 17.12.26
 Function fff_init_r01()
 
-  Local buf := save_maxrow()
+  Local buf := save_maxrow(), tt
 
   r_use( dir_server() + 'mo_dr05p',, 'R05p' )
-  If FieldNum( 'KOL11' ) == 0
+  If FieldNum( 'REMONT1' ) == 0
     Close databases
     mywait()
+    g_use( dir_server() + 'mo_xml',, 'MO_XML' )
+    r_use( dir_server() + 'mo_dr05',, 'R05' )
+    go top
+    do while !eof()
+      tt := R05->KOD_XML
+      select mo_xml
+      goto ( tt )
+      deleterec()
+      select R05 
+      skip
+    enddo  
+    // удалили R05 из XML 
+    select mo_xml
+    Index On mo_xml->FNAME to ( cur_dir() + "tmp_" ) For mo_xml->tip_in == 14 .and. year(mo_xml->dfile) == 2026 
+    go top
+    do while !eof()
+      deleterec()
+      go top
+    enddo  
+    Close databases
+    f_zap_all_mo_dr() // принудительная очистка
     f_init_r01() // инициализация всех файлов инф.сопровождения по диспансеризации
     Close databases
     rest_box( buf )
@@ -79,7 +99,7 @@ Function fff_init_r01()
 
   Return Nil
 
-// 15.12.26 Создание файла обмена R05...
+// 17.12.26 Создание файла обмена R05...
 Function f_create_r05()
 
   Local buf := save_maxrow()
@@ -98,15 +118,11 @@ Function f_create_r05()
   If Empty( r05p->n_y )
     mdate := r05p->D_KZ := 0d20261209                           // ------------------------ЮЮ
     r05p->N_Y := YEAR_UPLOAD_DISPANSER // год для диспансеризации
-    r05p->TYPEOFREC := 1 // 0-первично представленная запись, 1-актуализированная запись
+    r05p->TYPEOFREC := 0 // 0-первично представленная запись, 1-актуализированная запись
     r05p->KOL1 := 0 // количество пациентов для диспансеризации на год
     r05p->KOL2 := 0 // количество пациентов для профосмотров на год
   Else
-    // sgod := r05p->N_Y
     mkol1 := r05p->KOL1
-    mkol11 := r05p->KOL11
-    mkol12 := r05p->KOL12
-    mkol13 := r05p->KOL13
     mkol2 := r05p->KOL2
     mdate := r05p->D_KZ
   Endif
@@ -135,10 +151,10 @@ Function f_create_r05()
 
   Return Nil
 
-// 12.12.19 Ввод/редактирование плана-графика диспансеризации на год
+// 17.12.26 Ввод/редактирование плана-графика диспансеризации на год
 Function f1_create_r05()
 
-  Local r1 := 13, buf, buf24 := save_maxrow(), tmp_color := SetColor( cDataCGet )
+  Local r1 := 13+3, buf, buf24 := save_maxrow(), tmp_color := SetColor( cDataCGet )
 
   Private skol1 := 0, skol2 := 0, skol11 := 0, skol12 := 0, skol13 := 0
 
@@ -149,13 +165,13 @@ Function f1_create_r05()
     @ Row(), Col() + 12 Say '_план_|_количество___' Color color14
     @ r1 + 3, 4 Say 'Численность лиц для диспансеризации (всего)' Get mkol1  Pict '99999'
     @ Row(), Col() + 1 Say '|' Color color14 Get skol1 Color color8 Pict '99999' When .f.
-    @ r1 + 4, 4 Say '            в т.ч. лиц старше труд.возраста' Get mkol11 Pict '99999'
-    @ Row(), Col() + 1 Say '|' Color color14 Get skol11 Color color8 Pict '99999' When .f.
-    @ r1 + 5, 4 Say '                      лиц в возрасте 65 лет' Get mkol12 Pict '99999'
-    @ Row(), Col() + 1 Say '|' Color color14 Get skol12 Color color8 Pict '99999' When .f.
-    @ r1 + 6, 4 Say '             лиц в возрасте 66 лет и старше' Get mkol13 Pict '99999'
-    @ Row(), Col() + 1 Say '|' Color color14 Get skol13 Color color8 Pict '99999' When .f.
-    @ r1 + 7, 4 Say 'Численность лиц, подлежащих профосмотрам   ' Get mkol2  Pict '99999'
+   // @ r1 + 4, 4 Say '            в т.ч. лиц старше труд.возраста' Get mkol11 Pict '99999'
+   // @ Row(), Col() + 1 Say '|' Color color14 Get skol11 Color color8 Pict '99999' When .f.
+   // @ r1 + 5, 4 Say '                      лиц в возрасте 65 лет' Get mkol12 Pict '99999'
+   // @ Row(), Col() + 1 Say '|' Color color14 Get skol12 Color color8 Pict '99999' When .f.
+   // @ r1 + 6, 4 Say '             лиц в возрасте 66 лет и старше' Get mkol13 Pict '99999'
+   // @ Row(), Col() + 1 Say '|' Color color14 Get skol13 Color color8 Pict '99999' When .f.
+    @ r1 + 4, 4 Say 'Численность лиц, подлежащих профосмотрам   ' Get mkol2  Pict '99999'
     @ Row(), Col() + 1 Say '|' Color color14 Get skol2 Color color8 Pict '99999' When .f.
     If is_reestr
       status_key( '^<Esc>^ - выход из режима (файл обмена R05 уже составлен)' )
@@ -168,13 +184,13 @@ Function f1_create_r05()
       myread()
       Set Key K_F8 To
       If LastKey() != K_ESC .and. f_esc_enter( 1 )
-        If mkol1 > mkol11
+        /*If mkol1 > mkol11
           If mkol11 > mkol12
             If mkol11 > mkol13
-              If mkol12 > mkol13
-                func_error( 4, 'План лиц 65 лет должен быть меньше плана лиц 66 лет и старше' )
-                Loop
-              Endif
+             // If mkol12 > mkol13
+             //   func_error( 4, 'План лиц 65 лет должен быть меньше плана лиц 66 лет и старше' )
+             //   Loop
+             // Endif
             Else
               func_error( 4, 'План лиц старше труд.возраста должен быть больше плана лиц 66 лет и старше' )
               Loop
@@ -191,7 +207,7 @@ Function f1_create_r05()
         Else
           func_error( 4, 'План лиц старше труд.возраста должен быть меньше плана итого' )
           Loop
-        Endif
+        Endif*/
         g_use( dir_server() + 'mo_dr05p',, 'R05p' )
         Goto ( mrec )
         g_rlock( 'forever' )
@@ -199,9 +215,9 @@ Function f1_create_r05()
           r05p->N_Y := YEAR_UPLOAD_DISPANSER // год для диспансеризации
         Endif
         r05p->KOL1 := mkol1
-        r05p->KOL11 := mkol11
-        r05p->KOL12 := mkol12
-        r05p->KOL13 := mkol13
+       // r05p->KOL11 := mkol11
+       // r05p->KOL12 := mkol12
+       // r05p->KOL13 := mkol13
         r05p->KOL2 := mkol2 // количество пациентов для профосмотров на год
         Use
       Endif
@@ -214,7 +230,7 @@ Function f1_create_r05()
 
   Return Nil
 
-// 15.12.26 Ввод/редактирование плана-графика с разбивкой по месяцам
+// 17.12.26 Ввод/редактирование плана-графика с разбивкой по месяцам
 Function f_pereschet_R05
 
   Local buf := save_maxrow(), nrow := Row(), ncol := Col(), icurs := SetCursor( 0 ), s, ;
@@ -239,14 +255,14 @@ Function f_pereschet_R05
         skol2++
       Else
         skol1++
-        If v >= iif( kart->POL == 'М', 60, 55 )
+        /*If v >= iif( kart->POL == 'М', 60, 55 )
           skol11++
           If v == 65
             skol12++
           Elseif v > 65
             skol13++
           Endif
-        Endif
+        Endif*/
       Endif
     Endif
     Select KART
@@ -262,7 +278,7 @@ Function f_pereschet_R05
 
   Return Nil
 
-// 23.12.19 Ввод/редактирование плана-графика с разбивкой по месяцам
+// 17.12.26 Ввод/редактирование плана-графика с разбивкой по месяцам
 Function f2_create_r05()
 
   Local buf := SaveScreen(), tmp_color, t_arr[ BR_LEN ], blk, blk1, i, d, tekol[ 5 ]
@@ -275,36 +291,31 @@ Function f2_create_r05()
   Goto ( mrec )
   skol[ 1 ] := r05p->KOL1
   skol[ 2 ] := r05p->KOL2
-  skol[ 3 ] := r05p->KOL11
-  skol[ 4 ] := r05p->KOL12
-  skol[ 5 ] := r05p->KOL13
+  //skol[ 3 ] := r05p->KOL11
+  //skol[ 4 ] := r05p->KOL12
+  //skol[ 5 ] := r05p->KOL13
   dbCreate( 'tmp1', { ;
     { 'MES',   'N', 2, 0 }, ;  // месяц
     { 'kol1',  'N', 6, 0 }, ;
-    { 'kol11',  'N', 6, 0 }, ;
-    { 'kol12',  'N', 6, 0 }, ;
-    { 'kol13',  'N', 6, 0 }, ;
     { 'kol2',  'N', 6, 0 } } )
+    //{ 'kol11',  'N', 6, 0 }, ;
+    //{ 'kol12',  'N', 6, 0 }, ;
+    //{ 'kol13',  'N', 6, 0 }, ;
   Use tmp1 New
   For i := 1 To 12
     Append Blank
     tmp1->mes := i
     tmp1->kol1 := &( 'r05p->kol1_' + StrZero( i, 2 ) )
     tmp1->kol2 := &( 'r05p->kol2_' + StrZero( i, 2 ) )
-    tmp1->kol11 := &( 'r05p->kol11_' + StrZero( i, 2 ) )
-    tmp1->kol12 := &( 'r05p->kol12_' + StrZero( i, 2 ) )
-    tmp1->kol13 := &( 'r05p->kol13_' + StrZero( i, 2 ) )
+//    tmp1->kol11 := &( 'r05p->kol11_' + StrZero( i, 2 ) )
+//    tmp1->kol12 := &( 'r05p->kol12_' + StrZero( i, 2 ) )
+//    tmp1->kol13 := &( 'r05p->kol13_' + StrZero( i, 2 ) )
     ekol[ 1 ] += tmp1->kol1
     ekol[ 2 ] += tmp1->kol2
-    ekol[ 3 ] += tmp1->kol11
-    ekol[ 4 ] += tmp1->kol12
-    ekol[ 5 ] += tmp1->kol13
-    // tekol[1] += tmp1->kol1
-    // tekol[2] += tmp1->kol2
-    // tekol[3] += tmp1->kol11
-    // tekol[4] += tmp1->kol12
-    // tekol[5] += tmp1->kol13
-  Next
+  //  ekol[ 3 ] += tmp1->kol11
+  //  ekol[ 4 ] += tmp1->kol12
+  //  ekol[ 5 ] += tmp1->kol13
+    Next
   //
   if emptyall(ekol[1],ekol[2])
     // записываем в запись 2 из записи 1 два месяца
@@ -317,84 +328,17 @@ Function f2_create_r05()
       if i < 3
         tmp1->kol1 := &('r05p->kol1_'+strzero(i,2))
         tmp1->kol2 := &('r05p->kol2_'+strzero(i,2))
-        tmp1->kol11 := &('r05p->kol11_'+strzero(i,2))
-        tmp1->kol12 := &('r05p->kol12_'+strzero(i,2))
-        tmp1->kol13 := &('r05p->kol13_'+strzero(i,2))
         ekol[1] += tmp1->kol1
         ekol[2] += tmp1->kol2
-        ekol[3] += tmp1->kol11
-        ekol[4] += tmp1->kol12
-        ekol[5] += tmp1->kol13
       else
         tmp1->kol2 := &('r05p->kol2_'+strzero(i,2))
         ekol[2] += tmp1->kol2
       endif  
-      //tekol[1] += tmp1->kol1
-      //tekol[2] += tmp1->kol2
-      //tekol[3] += tmp1->kol11
-      //tekol[4] += tmp1->kol12
-      //tekol[5] += tmp1->kol13
     next
     select R05P
-    goto (2) // вторая запись - 2026 год 
+    goto (1) // вторая запись - 2026 год 
     select TMP1
   endif 
-    /*
-    //
-    for i := 3 to 12
-      goto (i)
-      tmp1->kol1 := round((skol[1]-tekol[1])/10,0)
-      ekol[1] += tmp1->kol1
-      tmp1->kol2 := round((skol[2]-tekol[1])/10,0)
-      ekol[2] += tmp1->kol2
-      tmp1->kol11 := round((skol[3]-tekol[3])/10,0)
-      ekol[3] += tmp1->kol11
-      tmp1->kol12 := round((skol[4]-tekol[4])/10,0)
-      ekol[4] += tmp1->kol12
-      tmp1->kol13 := round((skol[5]-tekol[5])/10,0)
-      ekol[5] += tmp1->kol13
-    next
-  /*  for i := 1 to 12
-      goto (i)
-      tmp1->kol1 := round(skol[1]/12,0)
-      ekol[1] += tmp1->kol1
-      tmp1->kol2 := round(skol[2]/12,0)
-      ekol[2] += tmp1->kol2
-      tmp1->kol11 := round(skol[3]/12,0)
-      ekol[3] += tmp1->kol11
-      tmp1->kol12 := round(skol[4]/12,0)
-      ekol[4] += tmp1->kol12
-      tmp1->kol13 := round(skol[5]/12,0)
-      ekol[5] += tmp1->kol13
-    next
-  */
-   /* d := skol[1] - ekol[1]
-    if d != 0
-      tmp1->kol1 += d
-      ekol[1] += d
-    endif
-    d := skol[2] - ekol[2]
-    if d != 0
-      tmp1->kol2 += d
-      ekol[2] += d
-    endif
-    d := skol[3] - ekol[3]
-    if d != 0
-      tmp1->kol11 += d
-      ekol[3] += d
-    endif
-    d := skol[4] - ekol[4]
-    if d != 0
-      tmp1->kol12 += d
-      ekol[4] += d
-    endif
-    d := skol[5] - ekol[5]
-    if d != 0
-      tmp1->kol13 += d
-      ekol[5] += d
-    endif
-  endif
-  */
   If emptyall( ekol[ 1 ], ekol[ 2 ] )
     For i := 1 To 12
       Goto ( i )
@@ -402,12 +346,6 @@ Function f2_create_r05()
       ekol[ 1 ] += tmp1->kol1
       tmp1->kol2 := Round( skol[ 2 ] / 12, 0 )
       ekol[ 2 ] += tmp1->kol2
-      tmp1->kol11 := Round( skol[ 3 ] / 12, 0 )
-      ekol[ 3 ] += tmp1->kol11
-      tmp1->kol12 := Round( skol[ 4 ] / 12, 0 )
-      ekol[ 4 ] += tmp1->kol12
-      tmp1->kol13 := Round( skol[ 5 ] / 12, 0 )
-      ekol[ 5 ] += tmp1->kol13
     Next
     d := skol[ 1 ] - ekol[ 1 ]
     If d != 0
@@ -418,21 +356,6 @@ Function f2_create_r05()
     If d != 0
       tmp1->kol2 += d
       ekol[ 2 ] += d
-    Endif
-    d := skol[ 3 ] - ekol[ 3 ]
-    If d != 0
-      tmp1->kol11 += d
-      ekol[ 3 ] += d
-    Endif
-    d := skol[ 4 ] - ekol[ 4 ]
-    If d != 0
-      tmp1->kol12 += d
-      ekol[ 4 ] += d
-    Endif
-    d := skol[ 5 ] - ekol[ 5 ]
-    If d != 0
-      tmp1->kol13 += d
-      ekol[ 5 ] += d
     Endif
   Endif
   r05p->( dbCloseArea() )
@@ -451,12 +374,13 @@ Function f2_create_r05()
   t_arr[ BR_COLUMN ] := { ;
     { '  Месяц;проведения',           {|| PadR( mm_month()[ tmp1->mes ], 10 ) }, blk }, ;
     { '  Количество;диспансеризаций', {|| Str( tmp1->kol1, 10 ) }, blk }, ;
-    { 'старше труд.;возраста',        {|| Str( tmp1->kol11, 10 ) }, blk }, ;
-    { '65 лет',                       {|| Str( tmp1->kol12, 6 ) }, blk }, ;
-    { '66 лет;и старше',              {|| Str( tmp1->kol13, 8 ) }, blk }, ;
-    { 'Про;вер',                      {|| iif( ver_f2_create_r05( tmp1->mes ), 'OK ', 'ERR' ) }, blk1 }, ;
     { ' Количество;профосмотров',     {|| Str( tmp1->kol2, 8 ) }, blk };
     }
+  //{ 'старше труд.;возраста',        {|| Str( tmp1->kol11, 10 ) }, blk }, ;
+  //  { '65 лет',                       {|| Str( tmp1->kol12, 6 ) }, blk }, ;
+  //  { '66 лет;и старше',              {|| Str( tmp1->kol13, 8 ) }, blk }, ;
+  //  { 'Про;вер',                      {|| iif( ver_f2_create_r05( tmp1->mes ), 'OK ', 'ERR' ) }, blk1 }, ;
+  
   t_arr[ BR_EDIT ] := {| nk, ob| f1_f2_create_r05( nk, ob, 'edit' ) }
   t_arr[ BR_FL_INDEX ] := .f.
   If is_reestr
@@ -472,10 +396,6 @@ Function f2_create_r05()
   Keyboard Chr( K_RIGHT )
   edit_browse( t_arr )
   RestScreen( buf )
-  // проверка
-  // if !(ver_f3_create_R05())
-  // return NIL
-  // endif
   //
   If !is_reestr .and. f_esc_enter( 1 )
     g_use( dir_server() + 'mo_dr05p',, 'R05p' )
@@ -486,9 +406,6 @@ Function f2_create_r05()
       Goto ( i )
       &( 'r05p->kol1_' + StrZero( i, 2 ) ) := tmp1->kol1
       &( 'r05p->kol2_' + StrZero( i, 2 ) ) := tmp1->kol2
-      &( 'r05p->kol11_' + StrZero( i, 2 ) ) := tmp1->kol11
-      &( 'r05p->kol12_' + StrZero( i, 2 ) ) := tmp1->kol12
-      &( 'r05p->kol13_' + StrZero( i, 2 ) ) := tmp1->kol13
     Next
   Endif
   Close databases
@@ -498,30 +415,10 @@ Function f2_create_r05()
 
 
 
-// 23.12.19
+// 17.12.26
 Function ver_f2_create_r05( lmes )
 
   Local fl := .t.
-
-  If tmp1->kol1 >= tmp1->kol11
-    If tmp1->kol11 >= tmp1->kol12
-      If tmp1->kol11 >= tmp1->kol13
-        If tmp1->kol12 >= tmp1->kol13
-          fl := .f. // func_error(4,'План лиц 65 лет должен быть меньше плана лиц 66 лет и старше')
-        Endif
-      Else
-        fl := .f. // func_error(4,'План лиц старше труд.возраста должен быть больше плана лиц 66 лет и старше')
-      Endif
-    Else
-      fl := .f. // func_error(4,'План лиц старше труд.возраста должен быть больше плана лиц 65 лет')
-    Endif
-    If tmp1->kol11 >= tmp1->kol12 + tmp1->kol13
-    Else
-      fl := .f. // func_error(4,'План старше труд.возраста должен быть больше общего плана 65 + 66 лет и старше')
-    Endif
-  Else
-    fl := .f. // func_error(4,'План лиц старше труд.возраста должен быть меньше плана итого')
-  Endif
 
   Return fl
 
@@ -534,37 +431,24 @@ Function f1_f2_create_r05( nKey, oBrow, regim )
   If regim == 'edit' .and. nKey == K_ENTER .and. eq_any( oBrow:colPos, 2, 3, 4, 5, 7 ) .and. !is_reestr
     Private mkol
     If oBrow:colPos == 2
-      ncol := 16
+      ncol := 16+17
       mkol := tmp1->kol1
-    Elseif oBrow:colPos == 3
-      ncol := 32
-      mkol := tmp1->kol11
-    Elseif oBrow:colPos == 4
-      ncol := 41
-      mkol := tmp1->kol12
-    Elseif oBrow:colPos == 5
-      ncol := 50
-      mkol := tmp1->kol13
-    Elseif oBrow:colPos == 7
-      ncol := 63
+    Elseif oBrow:colPos == 3 //7
+      ncol := 63-16
       mkol := tmp1->kol2
     Endif
-    // if rr == 5 .or. rr == 6
-    // @ rr,ncol get mkol color 'GR+/R' pict '999999' WHEN .F.
-    // else
     @ rr, ncol Get mkol Color 'GR+/R' Pict '999999'
-    // endif
     myread()
     If LastKey() != K_ESC
       If oBrow:colPos == 2
         tmp1->kol1 := mkol
-      Elseif oBrow:colPos == 3
-        tmp1->kol11 := mkol
-      Elseif oBrow:colPos == 4
-        tmp1->kol12 := mkol
-      Elseif oBrow:colPos == 5
-        tmp1->kol13 := mkol
-      Elseif oBrow:colPos == 7
+//      Elseif oBrow:colPos == 3
+//       tmp1->kol11 := mkol
+//      Elseif oBrow:colPos == 4
+//        tmp1->kol12 := mkol
+//      Elseif oBrow:colPos == 5
+//        tmp1->kol13 := mkol
+      Elseif oBrow:colPos == 3 //7
         tmp1->kol2 := mkol
       Endif
       f2_f2_create_r05()
@@ -574,7 +458,7 @@ Function f1_f2_create_r05( nKey, oBrow, regim )
 
   Return ret
 
-// 12.12.19
+// 17.12.26
 Function f2_f2_create_r05()
 
   Local i, rec := tmp1->( RecNo() ), rr := Row(), cc := Col(), lcolor[ 5 ]
@@ -585,9 +469,6 @@ Function f2_f2_create_r05()
     Goto ( i )
     ekol[ 1 ] += tmp1->kol1
     ekol[ 2 ] += tmp1->kol2
-    ekol[ 3 ] += tmp1->kol11
-    ekol[ 4 ] += tmp1->kol12
-    ekol[ 5 ] += tmp1->kol13
   Next
   Goto ( rec )
   For i := 1 To 5
@@ -595,12 +476,9 @@ Function f2_f2_create_r05()
       lcolor[ i ] := 'R/W'
     Endif
   Next
-  @ 20, 15 Say Str( ekol[ 1 ], 7 ) Color lcolor[ 1 ]
-  @ 20, 31 Say Str( ekol[ 3 ], 7 ) Color lcolor[ 3 ]
-  @ 20, 40 Say Str( ekol[ 4 ], 7 ) Color lcolor[ 4 ]
-  @ 20, 49 Say Str( ekol[ 5 ], 7 ) Color lcolor[ 5 ]
-  @ 20, 62 Say Str( ekol[ 2 ], 7 ) Color lcolor[ 2 ]
-  @ 21, 15 Say Str( skol[ 1 ], 7 ) + Str( skol[ 3 ], 16 ) + Str( skol[ 4 ], 9 ) + Str( skol[ 5 ], 9 ) + Str( skol[ 2 ], 13 ) Color color5
+  @ 20, 32 Say Str( ekol[ 1 ], 7 ) Color lcolor[ 1 ]
+  @ 20, 46 Say Str( ekol[ 2 ], 7 ) Color lcolor[ 2 ]
+  @ 21, 32 Say Str( skol[ 1 ], 7 ) +  Str( skol[ 2 ], 14 ) Color color5
   SetPos( rr, cc )
 
   Return Nil
@@ -687,32 +565,32 @@ Function f3_create_r05()
   If fl
     // !!! ВНИМАНИЕ
 
-    For i := 1 To 12 // 3
-      If ames[ i, 1 ] >= ames[ i, 3 ]
-        If ames[ i, 3 ] >= ames[ i, 4 ]
-          If ames[ i, 3 ] >= ames[ i, 5 ]
-            If ames[ i, 4 ] >= ames[ i, 5 ]
-              fl := func_error( 4, 'План лиц 65 лет должен быть меньше плана лиц 66 лет и старше' )
-            Endif
-          Else
-            fl := func_error( 4, 'План лиц старше труд.возраста должен быть больше плана лиц 66 лет и старше' )
-          Endif
-        Else
-          fl := func_error( 4, 'План лиц старше труд.возраста должен быть больше плана лиц 65 лет' )
-        Endif
-        If ames[ i, 3 ] >= ames[ i, 4 ] + ames[ i, 5 ]
+   /* For i := 1 To 12 // 3
+      //If ames[ i, 1 ] >= ames[ i, 3 ]
+        //If ames[ i, 3 ] >= ames[ i, 4 ]
+          //If ames[ i, 3 ] >= ames[ i, 5 ]
+           // If ames[ i, 4 ] >= ames[ i, 5 ]
+           //   fl := func_error( 4, 'План лиц 65 лет должен быть меньше плана лиц 66 лет и старше' )
+           // Endif
+          //Else
+          //  fl := func_error( 4, 'План лиц старше труд.возраста должен быть больше плана лиц 66 лет и старше' )
+          //Endif
+        //Else
+        //  fl := func_error( 4, 'План лиц старше труд.возраста должен быть больше плана лиц 65 лет' )
+        //Endif
+        //If ames[ i, 3 ] >= ames[ i, 4 ] + ames[ i, 5 ]
           //
-        Else
-          fl := func_error( 4, 'План старше труд.возраста должен быть больше общего плана 65 + 66 лет и старше' )
-        Endif
-      Else
-        fl := func_error( 4, 'План лиц старше труд.возраста должен быть меньше плана итого' )
-      Endif
+        //Else
+        //  fl := func_error( 4, 'План старше труд.возраста должен быть больше общего плана 65 + 66 лет и старше' )
+        //Endif
+     // Else
+     //   fl := func_error( 4, 'План лиц старше труд.возраста должен быть меньше плана итого' )
+     // Endif
       If !fl
         func_error( 4, 'Исправьте в плане-графике по месяцам информацию за "' + mm_month()[ i ] + '"' )
         Exit
       Endif
-    Next
+    Next*/
   Endif
   If fl
     waitstatus( 'Работа с участками...' )
@@ -748,8 +626,8 @@ Function f3_create_r05()
       Endif
     Next
     // !!! ВНИМАНИЕ
-    For i := 1 To 12  // 3
-      For j := 1 To 5
+    For i := 1 To 12  
+      For j := 1 To 2 // исправление на 27 год
         aumes[ i, j ] := f1_f3_create_r05( ames[ i, j ], k )
       Next
     Next
@@ -757,7 +635,7 @@ Function f3_create_r05()
 
     If f_esc_enter( 'создания файла R05' )
       // !!! ВНИМАНИЕ
-      mmes := 1  // менял 3
+      mmes := 1  
       nsh := 3
       r_use( dir_server() + 'mo_dr05p',, 'R05p' )
       Goto ( mrec )
@@ -806,22 +684,22 @@ Function f3_create_r05()
       oVOLUME := oVOLUMES:add( hxmlnode():new( 'VOLUME' ) )
       mo_add_xml_stroke( oVOLUME, 'PREVENTIVE_ACTION', 'O' )
       mo_add_xml_stroke( oVOLUME, 'QUANTITY', lstr( r05p->kol1 ) )
-      oVOLUME := oVOLUMES:add( hxmlnode():new( 'VOLUME' ) )
-      mo_add_xml_stroke( oVOLUME, 'PREVENTIVE_ACTION', 'D' )
-      mo_add_xml_stroke( oVOLUME, 'QUANTITY', lstr( r05p->kol11 ) )
-      oVOLUME := oVOLUMES:add( hxmlnode():new( 'VOLUME' ) )
-      mo_add_xml_stroke( oVOLUME, 'PREVENTIVE_ACTION', 'P' )
-      mo_add_xml_stroke( oVOLUME, 'QUANTITY', lstr( r05p->kol12 ) )
-      oVOLUME := oVOLUMES:add( hxmlnode():new( 'VOLUME' ) )
-      mo_add_xml_stroke( oVOLUME, 'PREVENTIVE_ACTION', 'Y' )
-      mo_add_xml_stroke( oVOLUME, 'QUANTITY', lstr( r05p->kol13 ) )
+      //oVOLUME := oVOLUMES:add( hxmlnode():new( 'VOLUME' ) )
+      //mo_add_xml_stroke( oVOLUME, 'PREVENTIVE_ACTION', 'D' )
+      //mo_add_xml_stroke( oVOLUME, 'QUANTITY', lstr( r05p->kol11 ) )
+      //oVOLUME := oVOLUMES:add( hxmlnode():new( 'VOLUME' ) )
+      //mo_add_xml_stroke( oVOLUME, 'PREVENTIVE_ACTION', 'P' )
+      //mo_add_xml_stroke( oVOLUME, 'QUANTITY', lstr( r05p->kol12 ) )
+      //oVOLUME := oVOLUMES:add( hxmlnode():new( 'VOLUME' ) )
+      //mo_add_xml_stroke( oVOLUME, 'PREVENTIVE_ACTION', 'Y' )
+      //mo_add_xml_stroke( oVOLUME, 'QUANTITY', lstr( r05p->kol13 ) )
       oZAPS := oXmlDoc:aItems[ 1 ]:add( hxmlnode():new( 'ZAPS' ) )
       icode := 0
       // !!! ВНИМАНИЕ
       For i := mmes To 12 // месяцы
         oZAP := oZAPS:add( hxmlnode():new( 'ZAP' ) )
         mo_add_xml_stroke( oZAP, 'MONTH', lstr( i ) )
-        For l := 1 To 5 // 1-диспансеризация 1 этап, 2-профосмотр
+        For l := 1 To 2 // 1-диспансеризация 1 этап, 2-профосмотр  // 5 было
           j := { 2, 1, 3, 4, 5 }[ l ]
           If Len( aumes[ i, j ] ) == 0// участки
             Loop
@@ -845,10 +723,10 @@ Function f3_create_r05()
             v := 4
             If j == 3
               v := 3
-            Elseif j == 4
-              v := 1
-            Elseif j == 5
-              v := 2
+            //Elseif j == 4
+            //  v := 1
+            //Elseif j == 5
+            //  v := 2
             Endif
             rhum->voz := v // 1-65 лет, 2-66 лет и старше, 3-пенсионер, 4-прочие
             rhum->N_Y := YEAR_UPLOAD_DISPANSER // год для диспансеризации
@@ -1241,11 +1119,6 @@ Function read_xml_file_r06( arr_XML_info, aerr, /*@*/current_i2,lrec_xml)
         refr->reestr := mkod_reestr
         refr->R05_ZAP := tmp2->_N_ZAP
         refr->KOD_ERR := tmp2->_ERROR
-        // if (j := ascan(getT012(), {|x| x[2] == tmp2->_ERROR })) > 0
-        // strfile(space(8) + 'ошибка ' + lstr(tmp2->_ERROR) + ' - ' + getT012()[j,1] + hb_eol(), cFileProtokol, .t.)
-        // else
-        // strfile(space(8)+'ошибка '+lstr(tmp2->_ERROR)+' (неизвестная ошибка)'+hb_eol(),cFileProtokol,.t.)
-        // endif
         StrFile( Space( 8 ) + geterror_t012( tmp2->_ERROR ) + hb_eol(), cFileProtokol, .t. )
       Endif
       Unlock All
@@ -1354,9 +1227,7 @@ Function f2_view_r05( nKey, oBrow )
           func_error( 4, 'Вы выбрали каталог, в котором уже записан данный файл! Это недопустимо.' )
         Elseif hb_FileExists( goal_dir + zip_file )
           mywait( 'Копирование "' + zip_file + '" в каталог "' + s + '"' )
-          // copy file (goal_dir+zip_file) to (hb_OemToAnsi(s)+zip_file)
           Copy File ( goal_dir + zip_file ) to ( s + zip_file )
-          // if hb_fileExists(hb_OemToAnsi(s)+zip_file)
           If hb_FileExists( s + zip_file )
             rees->( g_rlock( 'forever' ) )
             rees->DATE_OUT := sys_date
@@ -1574,7 +1445,7 @@ Function verify_packet_r05( par, arr, /*@*/ret_nn )
 
   Return fl
 
-// 15.12.26 Создание файла обмена R01...
+// 17.12.26 Создание файла обмена R01...
 Function f_create_r01()
 
   Local buf := save_maxrow(), i, j, ir, s := '', arr := {}, fl := .t., fl1 := .f., a_reestr := {}, ;
@@ -1590,7 +1461,6 @@ Function f_create_r01()
   Private sgod := YEAR_UPLOAD_DISPANSER
 //  Private SMONTH := 1
   private bm := 1   // SMONTH // начальный месяц минус один  //
-
   // f00_create_r01() // -заплатку временно убрал 22.12.25
   //
   mywait()
@@ -1599,29 +1469,29 @@ Function f_create_r01()
     Goto ( mrec )
     skol[ 1 ] := r05p->KOL1
     skol[ 2 ] := r05p->KOL2
-    skol[ 3 ] := r05p->KOL11
-    skol[ 4 ] := r05p->KOL12
-    skol[ 5 ] := r05p->KOL13
-    skol[ 1 ] -= skol[ 3 ]
-    skol[ 3 ] -= skol[ 4 ]
-    skol[ 3 ] -= skol[ 5 ]
+//    skol[ 3 ] := r05p->KOL11
+//    skol[ 4 ] := r05p->KOL12
+//    skol[ 5 ] := r05p->KOL13
+//    skol[ 1 ] -= skol[ 3 ]
+//    skol[ 3 ] -= skol[ 4 ]
+//    skol[ 3 ] -= skol[ 5 ]
     For i := 1 To 12
       For j := 1 To 2
         ames[ i, j ] := { &( 'r05p->kol' + lstr( j ) + '_' + StrZero( i, 2 ) ), 0 }
       Next
-      For j := 1 To 3
-        ames[ i, j + 2 ] := { &( 'r05p->kol1' + lstr( j ) + '_' + StrZero( i, 2 ) ), 0 }
-      Next
-      ames[ i, 1, 1 ] -= ames[ i, 3, 1 ]
-      ames[ i, 3, 1 ] -= ames[ i, 4, 1 ]
-      ames[ i, 3, 1 ] -= ames[ i, 5, 1 ]
+      //For j := 1 To 3
+      //  ames[ i, j + 2 ] := { &( 'r05p->kol1' + lstr( j ) + '_' + StrZero( i, 2 ) ), 0 }
+      //Next
+      //ames[ i, 1, 1 ] -= ames[ i, 3, 1 ]
+      //ames[ i, 3, 1 ] -= ames[ i, 4, 1 ]
+      //ames[ i, 3, 1 ] -= ames[ i, 5, 1 ]
     Next
     AFill( ame, 0 )
     //
     Select MO_XML
     Index On Str( FIELD->reestr, 6 ) to ( cur_dir() + 'tmp_xml' ) For FIELD->tip_in == _XML_FILE_R02 .and. Empty( FIELD->TIP_OUT )
     r_use( dir_server() + 'mo_dr01',, 'REES' )
-    Index On Str( FIELD->nn, 3 ) + Str( FIELD->NMONTH, 2 ) to ( cur_dir() + 'tmp_dr01' ) For FIELD->NYEAR == YEAR_UPLOAD_DISPANSER .and. FIELD->tip == 0
+    Index On Str( FIELD->nn, 3 ) + Str( FIELD->NMONTH, 2 ) to ( cur_dir() + 'tmp_dr01' ) For FIELD->tip == 0 // .and. FIELD->NYEAR == YEAR_UPLOAD_DISPANSER
     Go Top
     Do While !Eof()
       fl1 := .t.
@@ -1705,10 +1575,10 @@ Function f_create_r01()
           Enddo
           If !fl ; exit ; Endif
         Next ir
-        If emptyall( skol[ 1 ], skol[ 2 ], skol[ 3 ], skol[ 4 ], skol[ 5 ] )
+        If emptyall( skol[ 1 ], skol[ 2 ]) //, skol[ 3 ], skol[ 4 ], skol[ 5 ] )
           fl := func_error( 4, 'Более не требуется создания файлов обмена!' )
         Else
-          For j := 1 To 5
+          For j := 1 To 2  // 5 
             If mkol[ j ] < skol[ j ]
               s := { 'диспансеризаций', 'профосмотров', 'дисп.пенсионеров', 'дисп.65 лет', 'дисп.66 лет и старше' }[ j ]
               fl := func_error( 4, 'Не хватает ' + lstr( skol[ j ] -mkol[ j ] ) + ' чел. в картотеке для ' + s )
@@ -1754,10 +1624,8 @@ Function f_create_r01()
     //
     If fl
       mywait()
-      // ставим принудительную заплатку на 3-й месяц
-      // конец
-      For v := 1 To 5
-        j := { 2, 4, 5, 3, 1 }[ v ]
+      For v := 1 To 2  //5
+        j := { 2, 1 }[ v ]     //j := { 2, 4, 5, 3, 1 }[ v ]
         // порядок: 2-профосмотр, 4-65 лет, 5-66 и старше, 3-пенсионеры, 1-остальная дисп-ия
         If Empty( skol[ j ] )
           Loop
@@ -1772,13 +1640,9 @@ Function f_create_r01()
           Select TMP
           If j == 2 // профосмотр
             Index On FIELD->kod to ( cur_dir() + 'tmp_dr00' ) For tmp->tip == 2 .and. tmp->n_q == 0 DESCENDING
-          Elseif j == 1 // работоспособного возраста
-            Index On FIELD->kod to ( cur_dir() + 'tmp_dr00' ) For tmp->tip == 1 .and. tmp->tip1 == 0 .and. tmp->n_q == 0 DESCENDING
-          Else  // 4-65 лет, 5-66 и старше, 3-пенсионеры
-            // выборка 66 и старше
-            // затем 65 лет
-            // затем остатки песионеров
-            Index On FIELD->kod to ( cur_dir() + 'tmp_dr00' ) For eq_any( tmp->tip, 1, 2 ) .and. tmp->tip1 == pj - 2 .and. tmp->n_q == 0 DESCENDING
+          Elseif j == 1 // Вся диспансеризация работоспособного возраста
+            //Index On FIELD->kod to ( cur_dir() + 'tmp_dr00' ) For tmp->tip == 1 .and. tmp->tip1 == 0 .and. tmp->n_q == 0 DESCENDING
+            Index On FIELD->kod to ( cur_dir() + 'tmp_dr00' ) For tmp->tip == 1 .and. tmp->n_q == 0 DESCENDING
           Endif
           Go Top
           Do While !Eof()
@@ -1788,33 +1652,11 @@ Function f_create_r01()
               Endif
               Do While i < 12  // на человека встали - поиск СВОБОДНОГО окошка в месяце
                 ++i
-    /*            @ 10,2 say i 
-                @ 10,20 say tmp->kod
-                  if tmp->january == 1 // этого человека желательно в январь
-                  // проверим набранный ПЕРВЫЙ месяц
-                  if ames[ 1, j, 1 ] > ames[ 1, j, 2 ]
-                     i := 1
-                  endif   
-                 @ 11,2 say i  
-                endif  
-               
-                If ames[ i, j, 1 ] > ames[ i, j, 2 ] // если ещё не набрали месяц
-                  tmp->n_m := i
-                  ames[ i, j, 2 ] ++
-                  skol[ j ] --
-                  Exit
-                Endif
-*/
-  //              @ 10,2 say i 
-  //              @ 10,20 say tmp->kod
                 if tmp->january == 1 // этого человека желательно в январь
                   // проверим набранный ПЕРВЫЙ месяц
                   if ames[ 1, j, 1 ] > ames[ 1, j, 2 ]
                      i := 1
                   endif   
-  //                @ 13,2 say i  
-  //                @ 13,20 say tmp->kod
-  //                @ 14,2 say ames[ 1, j, 2 ]
                 else
                   if  ames[ 1, j, 1 ] > ames[ 1, j, 2 ]
                     // это не январь, а январь не набран  
@@ -1826,27 +1668,12 @@ Function f_create_r01()
                     endif  
                   endif   
                 endif  
-               
                 If ames[ i, j, 1 ] > ames[ i, j, 2 ] // если ещё не набрали месяц
                   tmp->n_m := i
                   ames[ i, j, 2 ] ++
                   skol[ j ] --
                   Exit
                 Endif
-
-
-
-
-
-
-                // оригинал
-                /*If ames[ i, j, 1 ] > ames[ i, j, 2 ] // если ещё не набрали месяц
-                  tmp->n_m := i
-                  ames[ i, j, 2 ] ++
-                  skol[ j ] --
-                  Exit
-                Endif*/
-
               Enddo
               d := 0
             Endif
@@ -1861,9 +1688,7 @@ Function f_create_r01()
           If j == 2
             Index On FIELD->kod to ( cur_dir() + 'tmp_dr00' ) For tmp->tip == 2 .and. tmp->n_m > 0
           Elseif j == 1
-            Index On FIELD->kod to ( cur_dir() + 'tmp_dr00' ) For tmp->tip == 1 .and. tmp->tip1 == 0 .and. tmp->n_m > 0
-          Else
-            Index On FIELD->kod to ( cur_dir() + 'tmp_dr00' ) For eq_any( tmp->tip, 1, 2 ) .and. tmp->tip1 == pj - 2 .and. tmp->n_m > 0
+            Index On FIELD->kod to ( cur_dir() + 'tmp_dr00' ) For tmp->tip == 1 .and. tmp->n_m > 0
           Endif
           Go Top
           Do While !Eof()
@@ -1922,17 +1747,17 @@ Static Function f0_create_r01( s_god, cv, cf )
         If AScan( _arr_vozrast_DVN, v ) > 0
           ltip := 1 // диспансеризация
           // 1-65 лет, 2-66 лет и старше, 3-пенсионер, 4-прочие
-          If v >= iif( kart->POL == 'М', 60, 55 )
-            lvoz := 3
-            ltip1 := 1
-            If v == 65
-              lvoz := 1
-              ltip1 := 2
-            Elseif v > 65
-              lvoz := 2
-              ltip1 := 3
-            Endif
-          Endif
+          //If v >= iif( kart->POL == 'М', 60, 55 )
+          //  lvoz := 3
+          //  ltip1 := 1
+          //  If v == 65
+          //    lvoz := 1
+          //    ltip1 := 2
+          //  Elseif v > 65
+          //    lvoz := 2
+          //    ltip1 := 3
+          //  Endif
+          //Endif
         Else
           ltip := 2 // профосмотры
         Endif
@@ -1979,7 +1804,7 @@ Static Function f0_create_r01( s_god, cv, cf )
   Return Nil
 
 // 14.12.23
-Function f00_create_r01()  // какая-то заплатка
+/*Function f00_create_r01()  // какая-то заплатка
 
   Local fl := .f., v, t1, t2, lgod_r, ltip1, ltip, lvoz
   Local sgod := YEAR_UPLOAD_DISPANSER
@@ -2014,7 +1839,7 @@ Function f00_create_r01()  // какая-то заплатка
   Close databases
 
   Return Nil
-
+*/
 // 23.11.25
 Function f1_create_r01()
 
@@ -2065,7 +1890,6 @@ Function f1_create_r01()
     rees->NYEAR  := YEAR_UPLOAD_DISPANSER
     rees->NMONTH := imonth
     rees->NN     := arr_nn[ imonth ] + 1
-//    s := 'R01' + 'T34M' + CODE_LPU + '_' + Right( StrZero( rees->NYEAR, 4 ), 2 ) + StrZero( rees->NMONTH, 2 ) + StrZero( rees->NN, nsh )
     s := 'R01' + 'T34M' + glob_mo()[ _MO_KOD_TFOMS ] + '_' + Right( StrZero( rees->NYEAR, 4 ), 2 ) + StrZero( rees->NMONTH, 2 ) + StrZero( rees->NN, nsh )
     rees->NAME_XML := s
     mkod_reestr := rees->KOD
@@ -2156,7 +1980,6 @@ Function f1_create_r01()
       mo_add_xml_stroke( oXmlNode, 'BIRTHDAY', date2xml( kart->date_r ) )
       mo_add_xml_stroke( oXmlNode, 'SEX', iif( kart->pol == 'М', '1', '2' ) )
       If !Empty( kart->snils )
-        // mo_add_xml_stroke( oXmlNode, 'SS', Transform( kart->SNILS, picture_pf ) )
         mo_add_xml_stroke( oXmlNode, 'SS', transform_snils( kart->SNILS ) )
       Endif
       // проверим наличие ЕНП - иначе старый вариант
@@ -2220,8 +2043,7 @@ Function f1_create_r01()
   rm->TWORK2 := hour_min( Seconds() )
   Close databases
   Keyboard Chr( K_TAB ) + Chr( K_ENTER )
-  // rest_box(buf)
-
+ 
   Return Nil
 
 // 29.01.20 Просмотр файлов обмена R01... и результатов работы с ними
@@ -2368,9 +2190,7 @@ Function f2_view_r01( nKey, oBrow )
                 zip_file := AllTrim( arr[ i, 2 ] ) + szip()
                 If hb_FileExists( goal_dir + zip_file )
                   mywait( 'Копирование "' + zip_file + '" в каталог "' + s + '"' )
-                  // copy file (goal_dir+zip_file) to (hb_OemToAnsi(s)+zip_file)
                   Copy File ( goal_dir + zip_file ) to ( s + zip_file )
-                  // if hb_fileExists(hb_OemToAnsi(s)+zip_file)
                   If hb_FileExists( s + zip_file )
                     ++k
                     rees->( dbGoto( arr[ i, 4 ] ) )
@@ -2494,12 +2314,9 @@ Function f31_view_r01( reg, s )
   Local fl := .t., buf := save_maxrow(), k := 0, n_file := pname_f + '_SPIS.txt', tt := ' '
 
   mywait()
-  // arr_title := {'────┬───┬───────┬───────────────────────────────────────────┬──────────┬─────────────────────────────────────────┬──────────────────',;
-  // ' NN │У/к│  Код  │               Ф.И.О.                      │  Дата р. │                   Адрес                 │                  ',;
-  // '────┴───┴───────┴───────────────────────────────────────────┴──────────┴─────────────────────────────────────────┴──────────────────'}
   arr_title := { '─────┬───────────────────────────────────────────┬──────────┬─────────────────────────────────────────┬──────────────────', ;
-    '  NN │               Ф.И.О.                      │  Дата р. │                   Адрес                 │                  ', ;
-    '─────┴───────────────────────────────────────────┴──────────┴─────────────────────────────────────────┴──────────────────' }
+                 '  NN │               Ф.И.О.                      │  Дата р. │                   Адрес                 │                  ', ;
+                 '─────┴───────────────────────────────────────────┴──────────┴─────────────────────────────────────────┴──────────────────' }
   sh := Len( arr_title[ 1 ] )
   fp := FCreate( n_file ) ; tek_stroke := 0 ; n_list := 1
   add_string( '' )
@@ -2705,7 +2522,7 @@ Function f32_view_r01()
     Endif
     n := 26
     add_string( PadR( mm_month()[ i ], n ) )
-    For j := 1 To 5
+    For j := 1 To 2 //5
       add_string( PadL( mmt[ j ], n ) + put_val( ames[ i, j, 1 ], 11 ) + ;
         put_val( ames[ i, j, 2 ], 14 ) + ;
         put_val( ames[ i, j, 3 ], 13 ) + ;
@@ -2921,7 +2738,6 @@ Function read_xml_file_r02( arr_XML_info, aerr, /*@*/current_i2,tip_f)
   Close databases
   If Empty( aerr ) // если проверка прошла успешно
     // запишем принимаемый файл (реестр СП)
-    // chip_copy_zipXML(hb_OemToAnsi(full_zip),dir_server()+dir_XML_TF())
     chip_copy_zipxml( full_zip, dir_server() + dir_xml_tf() )
     g_use( dir_server() + 'mo_xml',, 'MO_XML' )
     addrecn()
@@ -3043,7 +2859,7 @@ Function read_xml_file_r02( arr_XML_info, aerr, /*@*/current_i2,tip_f)
         If tmp2->_OPLATA == 3
           StrFile( Space( 8 ) + 'не установлена страховая принадлежность' + hb_eol(), cFileProtokol, .t. )
         Elseif tmp2->_OPLATA == 4
-          StrFile( Space( 8 ) + 'не установлена страховая принадлежность, не подтверждено прикрепление к МО' + hb_eol(), cFileProtokol, .t. )
+          StrFile( Space( 8 ) + 'установлена страховая принадлежность, не подтверждено прикрепление к МО' + hb_eol(), cFileProtokol, .t. )
         Endif
       Endif
       Unlock All
@@ -3449,7 +3265,7 @@ Function find_new_r00()
 
   Return Nil
 
-// 18.11.25
+// 17.12.26
 Static Function f0_create_new_r01( s_god, cv, cf )
 
   Local fl, v, ltip, ltip1, lvoz, ag, lgod_r, s
@@ -3464,18 +3280,6 @@ Static Function f0_create_new_r01( s_god, cv, cf )
         ltip1 := 0
         If AScan( _arr_vozrast_DVN, v ) > 0
           ltip := 1 // диспансеризация
-          // 1-65 лет, 2-66 лет и старше, 3-пенсионер, 4-прочие
-          If v >= iif( kart->POL == 'М', 60, 55 )
-            lvoz := 3
-            ltip1 := 1
-            If v == 65
-              lvoz := 1
-              ltip1 := 2
-            Elseif v > 65
-              lvoz := 2
-              ltip1 := 3
-            Endif
-          Endif
         Else
           ltip := 2 // профосмотры
         Endif
@@ -3492,11 +3296,6 @@ Static Function f0_create_new_r01( s_god, cv, cf )
     tmp->tip := ltip
     tmp->tip1 := ltip1
     tmp->voz := lvoz
-    If Between( ltip1, 1, 3 )
-      // ++mkol[ltip1+2]
-    Else
-      // ++mkol[ltip]
-    Endif
     If++cf % 500 == 0
       tmp->( dbCommit() )
     Endif
@@ -3507,145 +3306,3 @@ Static Function f0_create_new_r01( s_god, cv, cf )
 
   Return Nil
 
-// 18.11.25
-Function find_new_r000()
-
-  Local mo_dr000 := { '65 лет', '66 лет и старше', 'пенсионер', 'работающ' }
-  Local mo_dr00 := { ; // пул пациентов, подлежащих диспансеризации/профосмотрам взрослого населения
-    { 'kod',        'N', 7, 0 }, ; // код по картотеке
-    { 'tip',        'N', 1, 0 }, ; // 1-диспансеризация, 2-профосмотр
-    { 'tip1',       'N', 1, 0 }, ; // 1-пенсионер,2-65 лет,3-66 лет и старше
-    { 'voz',        'N', 1, 0 }, ; // 1-65 лет, 2-66 лет и старше, 3-пенсионер, 4-остальные
-    { 'n_m',        'N', 2, 0 }, ; // месяц для диспансеризации (1-12)
-    { 'n_q',        'N', 1, 0 }, ;
-    { 'enp',        'C', 16, 0 }, ; // ЕНП
-    { 'smo',        'N', 1, 0 }, ; // оповещён ли СМО
-    { 'MO_PR',      'C', 6, 0 }, ; // прикрепление
-    { 'REESTR',     'N', 6, 0 };  // код реестра по файлу 'mo_dr01'
-  }
-  Local n_file := cur_dir() + 'r01_itog.txt', sh := 120
-
-  Private c_view := 0, c_found := 0, CODE_LPU := glob_mo()[ _MO_KOD_TFOMS ]
-  Private _arr_vozrast_DVN := ret_arr_vozrast_dvn( 0d20251201 ), mkol := { 0, 0, 0, 0, 0 }
-  private sgod := YEAR_UPLOAD_DISPANSER
-
-  status_key( '^<Esc>^ - прервать поиск' )
-  hGauge := gaugenew(,,, 'Поиск пациентов, подлежащих дисп-ии/профосмотрам', .t. )
-  gaugedisplay( hGauge )
-  //
-  // g_use ( dir_server() + 'mo_dr00',, 'TMP' )
-  dbCreate( cur_dir() + 'tmp', mo_dr00, , .t., 'TMP' )
-  Index On Str( FIELD->kod, 7 ) To tmp2
-  r_use( dir_server() + 'kartote2',, 'KART2' )
-  r_use( dir_server() + 'kartote_',, 'KART_' )
-  r_use( dir_server() + 'kartotek',, 'KART' )
-  Set Relation To RecNo() into KART_, RecNo() into KART2
-  Go Top
-  Do While !Eof()
-    gaugeupdate( hGauge, RecNo() / LastRec() )
-    If Inkey() == K_ESC
-      fl_exit := .t. ; Exit
-    Endif
-    If kart->kod > 0
-      Select tmp
-      find( Str( kart->kod, 7 ) )
-      If !Found()
-        f0_create_new_r01_0( YEAR_UPLOAD_DISPANSER, @c_view, @c_found )
-      Endif
-    Endif
-    Select KART
-    Skip
-  Enddo
-  Close databases
-  closegauge( hGauge )
-  // func_error( 4, 'Поиск закончен!' )
-  arr_title := { '───┬───────────────────────────────────────────┬──────────┬─────────────────────────────────────────┬──────┬──────────────────', ;
-    'У/к│               Ф.И.О.                      │  Дата р. │                   Адрес                 │  МО  │                  ', ;
-    '───┴───────────────────────────────────────────┴──────────┴─────────────────────────────────────────┴──────┴──────────────────' }
-  r_use( dir_server() + 'kartotek',, 'KART' )
-  Use ( cur_dir() + 'tmp' ) new
-  sh := Len( arr_title[ 1 ] )
-  fp := FCreate( n_file ) ; tek_stroke := 0 ; n_list := 1
-  add_string( '' )
-  add_string( Center( 'Список "НЕ НАШИХ" пациентов ', 120 ) )
-  add_string( '' )
-  AEval( arr_title, {| x| add_string( x ) } )
-  Select tmp
-  Set Relation To FIELD->kod into KART
-  Index On Str( FIELD->tip, 1 ) + Str( FIELD->voz, 1 ) + kart->fio To tmp2
-  Go Top
-  Do While !Eof()
-    s := ''
-    s += PadR( iif( kart->uchast == 0, '  ', lstr( kart->uchast ) ), 2 ) + '  ' + PadR( Upper( kart->fio ), 43 ) + ' ' + full_date( kart->date_r ) + ' '
-    s += PadR( kart->adres, 42 ) + tmp->mo_pr +  ' (' + iif( tmp->tip == 1, 'ДИСП', 'проф.' ) + ') ' + iif ( tmp->tip == 1, mo_dr000[ tmp->voz ],' ' )
-    If verify_ff( 80, .t., 120 )
-      AEval( arr_title, {| x| add_string( x ) } )
-    Endif
-    add_string( s )
-    Skip
-  Enddo
-  Close databases
-  FClose( fp )
-  // rest_box( buf )
-  viewtext( n_file,,,, .t.,,, 6 )
-
-  Return Nil
-
-// 18.11.25
-Static Function f0_create_new_r01_0( s_god, cv, cf )
-
-  Local fl, v, ltip, ltip1, lvoz, ag, lgod_r, s
-
-  ++cv
-  If ( fl := ( kart2->MO_PR != glob_mo()[ _MO_KOD_TFOMS ] ) ) //  CODE_LPU ) ) // прикреплён к нашей МО
-    lgod_r := Year( kart->date_r )
-    v := s_god - lgod_r
-    If ( fl := ( v > 17 ) ) // только взрослое население
-      If fl
-        lvoz := 4
-        ltip1 := 0
-        If AScan( _arr_vozrast_DVN, v ) > 0
-          ltip := 1 // диспансеризация
-          // 1-65 лет, 2-66 лет и старше, 3-пенсионер, 4-прочие
-          If v >= iif( kart->POL == 'М', 60, 55 )
-            lvoz := 3
-            ltip1 := 1
-            If v == 65
-              lvoz := 1
-              ltip1 := 2
-            Elseif v > 65
-              lvoz := 2
-              ltip1 := 3
-            Endif
-          Endif
-        Else
-          ltip := 2 // профосмотры
-        Endif
-      Endif
-    Endif
-  Endif
-  If fl // За исключением умерших (по сведению ТФОМС) и моложе 100 лет
-    fl := !( Left( kart2->PC2, 1 ) == '1' ) .and. v < 100
-  Endif
-  If fl
-    Select TMP
-    Append Blank
-    tmp->kod := kart->kod
-    tmp->tip := ltip
-    tmp->tip1 := ltip1
-    tmp->voz := lvoz
-    tmp->MO_PR := kart2->mo_pr
-    If Between( ltip1, 1, 3 )
-      // ++mkol[ltip1+2]
-    Else
-      // ++mkol[ltip]
-    Endif
-    If++cf % 500 == 0
-      tmp->( dbCommit() )
-    Endif
-  Endif
-  @ MaxRow(), 1 Say lstr( cv ) Color cColorSt2Msg
-  @ Row(), Col() Say '/' Color 'W/R'
-  @ Row(), Col() Say lstr( cf ) Color cColorStMsg
-
-  Return Nil
