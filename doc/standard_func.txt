@@ -1,0 +1,22 @@
+Получите информацию о параметрах функции или процедуры. 
+  Задайте переменные со значениями по умолчанию.
+
+HB_AParams( <nLevel> ) -> <aParamList>
+  Получить массив со всеми параметрами.
+
+HB_PValue( <nParam> ) -> <uValue>
+  Возвращает значение параметра <nParam>, переданного в функцию или
+  процедуру.
+
+HB_PIsByRef( <nParam> ) -> <lIsByRef>
+  Возвращает TRUE, если параметр <nParam> передан по ссылке.
+  Внимание: Указатели на функции не распознаются как ссылки.
+
+HB_DEFAULT( @<xVar>, <xDefault> ) -> NIL
+  Устанавливает значение <xVar> равным <xDefaultValue>, если
+  значение <xVar> равно NIL или не совпадает с типом <xDefaultValue>.
+
+HB_DefaultValue( <xValue>, <xDefaultValue> ) -> <xReturn>
+  Возвращает <xDefaultValue>, если <xValue> равно NIL или имеет
+  другой тип, чем <xDefaultValue> (как в HB_Default(), но без
+  изменения переменной)

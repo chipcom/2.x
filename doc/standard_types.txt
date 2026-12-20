@@ -1,0 +1,25 @@
+  uVar -> "Неопределенный ( Indeterminado )"/NIL
+  xVar -> "Неопределенный ( Indeterminado )"
+
+  nVar -> Числовой ( Numeric )
+  cVar -> Символьный ( Character )
+  dVar -> Дата ( Date )
+  lVar -> Логический ( Logical )
+  aVar -> Массив ( Array )
+  bVar -> Кодовый блок ( Codeblock )
+  oVar -> Объект ( Object )
+
+  hVar -> Хэш массив ( Hash array )
+  pVar -> Указатель ( Pointer )
+  sVar -> Символ ( Symbol )
+  tVar -> Дата-тайм или таймстамп ( Date-time or timestamp )
+
+  rVar -> Необработанные двоичные данные (символьный элемент)/Raw binary data (character item)
+        Такая переменная содержит (в виде символьной строки) буфер двоичных
+        данных. Она предназначена не для использования в качестве строки,
+        а для записи в файл или передачи в другую функцию в качестве буфера
+        памяти. ( This kind of variable holds (into a character string) 
+        a buffer of binary data. It is not meant to be used as a string
+        but as a buffer to be written to a file or passed to another
+        function as a memory buffer. )
+
