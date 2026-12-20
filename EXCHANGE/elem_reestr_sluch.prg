@@ -5,7 +5,7 @@
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
 
-// 08.12.26
+// 20.12.26
 Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
 
   Local oZAP
@@ -38,21 +38,8 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
   local kod_lshifr
   local tarif_usl, sumvv_usl
   local mNPR_MO, napr_number := ''
-  local is_vmp
+  local is_vmp := .f.
   Local oMR_USL_N
-
-//  Local oPAC
-//  Local cSMOname
-//  Local mnovor
-//  local vozrast, next_d
-//  local arr_nazn
-
-//  Local iAKSLP, tKSLP, cKSLP // счетчик для цикла по КСЛП
-//  Local oKSG, oSLk, oMR_USL_N, oDISAB, fl_DISABILITY := .f.
-//  Local oLEK, oDOSE, oMED_DEV, oINJ
-//  Local arrLP, row
-//  Local old_lek, old_sh
-//  Local aRegnum, iLekPr
 
   Private is_zak_sl, is_zak_sl_vr
   Private lshifr_zak_sl //  , lvidpoms
@@ -60,7 +47,6 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
   private lshifr_KSG
   Private a_usl
   Private a_usl_name
-//  Private lvidpom
   Private lfor_pom
   Private akslp
   Private akiro
@@ -77,9 +63,6 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
   Private arr_ne_vozm
   Private mtab_v_dopo_na, mtab_v_mo, mtab_v_stac, mtab_v_reab, mtab_v_sanat
   Private arr_usl_otkaz
-//  Private arr_nazn
-//  Private atmpusl
-//  Private ar_dn
 
   lshifr_KSG := ''
 
@@ -100,7 +83,6 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
     is_zak_sl := is_zak_sl_vr := .f.
     lshifr_zak_sl := '' //  lvidpoms := ''
     a_usl_name := {}
-//    lvidpom := 1
     lfor_pom := 3
     akslp := {}
     akiro := {}
@@ -116,21 +98,19 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
     a_otkaz := {}
     arr_ne_vozm := {}
     mtab_v_dopo_na := mtab_v_mo := mtab_v_stac := mtab_v_reab := mtab_v_sanat := 0
-//    arr_nazn := {}
-//    atmpusl := {}
 
     If isl == 1 .and. kol_sl == 2
       Select HUMAN_3
       ksl_date := human_3->K_DATA
-      human_3->( dbSeek( Str( rhum->kod_hum, 7 ) ) )     //  find ( Str( rhum->kod_hum, 7 ) )
+      human_3->( dbSeek( Str( rhum->kod_hum, 7 ) ) )
       reserveKSG_ID_C := human_3->ID_C
       Select HUMAN
-      human->( dbGoto( human_3->kod ) )   //  Goto ( human_3->kod )  // встали на 1-й лист учёта
+      human->( dbGoto( human_3->kod ) )  // встали на 1-й лист учёта
     Endif
     If isl == 2
       ksl_date := human_3->K_DATA
       Select HUMAN
-      human->( dbGoto( human_3->kod2 ) )     //  Goto ( human_3->kod2 )  // встали на 2-ой лист учёта
+      human->( dbGoto( human_3->kod2 ) )  // встали на 2-ой лист учёта
     Endif
     is_oncology := schet_is_oncology( p_tip_reestr, @is_oncology_smp )
     If is_oncology > 0
@@ -231,7 +211,6 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
       If lTypeLUOnkoDisp
         mo_add_xml_stroke( oSLUCH, 'VIDPOM', '13' )
       Else
-//        mo_add_xml_stroke( oSLUCH, 'VIDPOM', lstr( lvidpom ) )
         mo_add_xml_stroke( oSLUCH, 'VIDPOM', lstr( human_->VIDPOM ) )
       Endif
       If p_tip_reestr == TYPE_REESTR_GENERAL
@@ -319,25 +298,35 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
     // заполним сведения о случае оказания медицинской помощи для XML-документа
     oSL := oSLUCH:add( hxmlnode():new( 'SL' ) )
     mo_add_xml_stroke( oSL, 'SL_ID', human_->ID_C )
-    If ( is_vmp := human_->USL_OK == USL_OK_HOSPITAL .and. human_2->VMP == 1 ;// ВМП
-      .and. !emptyany( human_2->VIDVMP, human_2->METVMP ) )
-      mo_add_xml_stroke( oSL, 'VID_HMP', human_2->VIDVMP )
-      mo_add_xml_stroke( oSL, 'METOD_HMP', lstr( human_2->METVMP ) )
-    Endif
+
+    if _nyear >= 2027
+      mo_add_xml_stroke( oSL, 'VIDPOM', lstr( human_->VIDPOM ) )
+      mo_add_xml_stroke( oSL, 'TMK', '0' )  // временно
+    endif
+
+    If p_tip_reestr == TYPE_REESTR_GENERAL
+      if _nyear >= 2027
+//        mo_add_xml_stroke( oSL, 'MEDEVAC', '1' )
+      endif
+// добавить обработку ВМП
+      is_vmp := human_->USL_OK == USL_OK_HOSPITAL .and. human_2->VMP == 1 ; // ВМП
+          .and. !emptyany( human_2->VIDVMP, human_2->METVMP )
+//      If ( is_vmp := human_->USL_OK == USL_OK_HOSPITAL .and. human_2->VMP == 1 ;// ВМП
+      If is_vmp
+//        mo_add_xml_stroke( oSL, 'VID_HMP', human_2->VIDVMP )
+//        mo_add_xml_stroke( oSL, 'METOD_HMP', lstr( human_2->METVMP ) )
+        tag_block_vmp( oSl, _nyear )  // запишем ин-цию о виде и методе ВМП
+      Endif
+    endif
     otd->( dbGoto( human->OTD ) )
 
-//    if glob_mo()[_MO_KOD_TFOMS] == '804501'
-//      mo_add_xml_stroke( oSL, 'LPU_1', '34202616601016' )
-//    else
-      mo_add_xml_stroke( oSL, 'LPU_1', otd->LPU_1 )
-//    endif
+    mo_add_xml_stroke( oSL, 'LPU_1', otd->LPU_1 )
 
     If p_tip_reestr == TYPE_REESTR_DISPASER
       mo_add_xml_stroke( oSL, 'MOP', lstr( human->MOP ) )
     endif
     mo_add_xml_stroke( oSL, 'PROFIL', lstr( human_->PROFIL ) )
     If p_tip_reestr == TYPE_REESTR_GENERAL
-//      mo_add_xml_stroke( oSL, 'PROFIL_M', lstr( human->PROFIL_M ) )   // согласно ПУМП вер. 4.6
       If human_->USL_OK < 3 // стационар или дневной стационар
         mo_add_xml_stroke( oSL, 'PROFIL_K', lstr( human_2->PROFIL_K ) )
       Endif
@@ -350,31 +339,18 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
         If lTypeLUOnkoDisp
           s := '1.3'
         Endif
-/*
-        If ( AScan( a_usl_name, '2.80.67' ) > 0 ) .or. ( AScan( a_usl_name, '2.88.14' ) > 0 )
-          s := '1.0'
-          If human->K_DATA >= 0d20250401 .and. ( AScan( a_usl_name, '2.80.67' ) > 0 ) // письмо Мызгин А.В. от 14.04.25
-            s := '1.1'
-          Endif
-        Endif
-          if ( ascan( a_usl_name, '2.76.100' ) > 0 ) .or. ( ascan( a_usl_name, '2.76.101' ) > 0 ) .or. ( ascan( a_usl_name, '2.76.102' ) > 0 ) .or. ;
-              ( ascan( a_usl_name, '2.76.103' ) > 0 ) .or. ( ascan( a_usl_name, '2.76.104' ) > 0 )
-          s := '2.7'
-        Endif
-*/
-//        mo_add_xml_stroke( oSL, 'P_CEL', s )
         mo_add_xml_stroke( oSL, 'P_CEL', human_->P_CEL )
         mo_add_xml_stroke( oSL, 'MOP', lstr( human->MOP ) )
       Endif
-    Endif
-    If is_vmp
-      mo_add_xml_stroke( oSL, 'TAL_D', date2xml( human_2->TAL_D ) ) // Дата выдачи талона на ВМП
-      mo_add_xml_stroke( oSL, 'TAL_P', date2xml( human_2->TAL_P ) ) // Дата планируемой госпитализации в соответствии с талоном на ВМП
-      mo_add_xml_stroke( oSL, 'TAL_NUM', human_2->TAL_NUM ) // номер талона на ВМП
+      If is_vmp // направление для ВМП
+        mo_add_xml_stroke( oSL, 'TAL_D', date2xml( human_2->TAL_D ) ) // Дата выдачи талона на ВМП
+        mo_add_xml_stroke( oSL, 'TAL_P', date2xml( human_2->TAL_P ) ) // Дата планируемой госпитализации в соответствии с талоном на ВМП
+        mo_add_xml_stroke( oSL, 'TAL_NUM', human_2->TAL_NUM ) // номер талона на ВМП
+      Endif
     Endif
     mo_add_xml_stroke( oSL, 'NHISTORY', iif( Empty( human->UCH_DOC ), lstr( human->kod ), human->UCH_DOC ) )
 
-    If !is_vmp .and. eq_any( human_->USL_OK, USL_OK_HOSPITAL, USL_OK_DAY_HOSPITAL )
+    If ! is_vmp .and. eq_any( human_->USL_OK, USL_OK_HOSPITAL, USL_OK_DAY_HOSPITAL )
       mo_add_xml_stroke( oSL, 'P_PER', lstr( human_2->P_PER ) ) // Признак поступления/перевода
     Endif
     mo_add_xml_stroke( oSL, 'DATE_1', date2xml( human->N_DATA ) )
@@ -436,12 +412,10 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
       Next
       If need_reestr_c_zab_2025( is_oncology, human_->USL_OK, mdiagnoz[ 1 ] ) .or. is_oncology_smp > 0
         If lTypeLUOnkoDisp
-          // mo_add_xml_stroke( oSL, 'C_ZAB', '2' ) //
           mo_add_xml_stroke( oSL, 'C_ZAB', '3' ) // согласно разговора с Антоновой 23.10.24
         Else
 //          If human_->USL_OK == USL_OK_POLYCLINIC .and. human_->povod == 4 // если P_CEL=1.3
           If human_->USL_OK == USL_OK_POLYCLINIC .and. AllTrim( human_->p_cel ) == '1.3' // если P_CEL=1.3
-            // mo_add_xml_stroke( oSL, 'C_ZAB', '2' ) // При диспансерном наблюдении характер заболевания не может быть <Острое>
             mo_add_xml_stroke( oSL, 'C_ZAB', '3' ) // согласно разговора с Антоновой 23.10.24
           Else
             mo_add_xml_stroke( oSL, 'C_ZAB', '1' ) // Характер основного заболевания
@@ -457,7 +431,6 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
       Else
         mo_add_xml_stroke( oSL, 'DS_ONK', '0' )
       Endif
-//      If human_->USL_OK == USL_OK_POLYCLINIC .and. human_->povod == 4 // Обязательно, если P_CEL=1.3
       If human_->USL_OK == USL_OK_POLYCLINIC .and. AllTrim( human_->p_cel ) == '1.3' // Обязательно, если P_CEL=1.3
         s := 1 // состоит
         If adiag_talon[ 1 ] == 2 // ранее
@@ -512,7 +485,6 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
     Endif
     If is_KSG
       // заполним сведения о КСГ для XML-документа
-//      tag_ksg( oSl, lshifr_zak_sl, endDateZK, is_oncology )
       tag_ksg( oSl, lshifr_KSG, endDateZK, is_oncology )
     Elseif is_zak_sl .or. is_zak_sl_vr
       mo_add_xml_stroke( oSL, 'CODE_MES1', lshifr_zak_sl )
@@ -623,7 +595,7 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
             Endif
           Endif
           Select ONKUS
-          onkus->( dbSkip() )     //  Skip
+          onkus->( dbSkip() )
         Enddo
       Endif
     Endif
@@ -683,7 +655,6 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
       If j > 0
         sCOMENTSL += lstr( j )
       Endif
-//      If human_->USL_OK == USL_OK_POLYCLINIC .and. eq_any( lvidpom, 1, 11, 12, 13 )
       If human_->USL_OK == USL_OK_POLYCLINIC .and. eq_any( human_->VIDPOM, 1, 11, 12, 13 )
         sCOMENTSL += ':;' // пока так (потом добавим дисп.наблюдение)
       Endif
@@ -722,9 +693,6 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
         If hu->kod_vr == 0
           Loop
         Endif
-//        hu_->( g_rlock( 'forever' ) )
-//        hu_->REES_ZAP := ++idServ
-//        hu_->SCHET_ZAP := ++idServ
         lshifr1 := opr_shifr_tfoms( usl->shifr1, usl->kod, human->k_data )
         lshifr := AllTrim( iif( Empty( lshifr1 ), usl->shifr, lshifr1 ) )
 
@@ -764,24 +732,12 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
         Endif
         If p_tip_reestr == TYPE_REESTR_GENERAL
           otd->( dbGoto( hu->OTD ) )
-
-//          if glob_mo()[_MO_KOD_TFOMS] == '804501'
-//            mo_add_xml_stroke( oUSL, 'LPU_1', '34202616601016' )
-//          else
-            mo_add_xml_stroke( oUSL, 'LPU_1', otd->LPU_1 )
-//          endif
-
+          mo_add_xml_stroke( oUSL, 'LPU_1', otd->LPU_1 )
           if hu->KOL_RCP < 0 .and. domuslugatfoms( lshifr )
             mo_add_xml_stroke( oUSL, 'PODR', '0' )
           Endif
         else
-
-//          if glob_mo()[_MO_KOD_TFOMS] == '804501'
-//            mo_add_xml_stroke( oUSL, 'LPU_1', '34202616601016' )
-//          else
-            mo_add_xml_stroke( oUSL, 'LPU_1', otd->LPU_1 )
-//          endif
-
+          mo_add_xml_stroke( oUSL, 'LPU_1', otd->LPU_1 )
         Endif
         mo_add_xml_stroke( oUSL, 'PROFIL', lstr( hu_->PROFIL ) )
         If p_tip_reestr == TYPE_REESTR_GENERAL
@@ -828,7 +784,6 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
         sumvv_usl := hu->STOIM_1
         if p_tip_reestr == TYPE_REESTR_DISPASER
           if human->K_DATA >= 0d20260101 .and. c4tod( hu->DATE_U ) < human->N_DATA // .and. is_disp_DVN
-//            usl_zamena := get_zamenauslugi_dvn( human->K_DATA, lshifr )
             usl_zamena := get_zamenauslugi_on_date( otd->TIPLU, human->K_DATA, lshifr )
             tarif_usl := 0
             sumvv_usl := 0
@@ -863,7 +818,6 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
         hu_->SCHET_ZAP := idServ  //    ++idServ
 
         if human->K_DATA >= 0d20260101 // .and. is_disp_DVN
-//          usl_zamena := get_zamenauslugi_dvn( human->K_DATA, a_otkaz[ j, 1 ] )
           usl_zamena := get_zamenauslugi_on_date( otd->TIPLU, human->K_DATA, a_otkaz[ j, 1 ] )
         endif
 
@@ -871,12 +825,7 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
         mo_add_xml_stroke( oUSL, 'IDSERV', lstr( idServ ) )   // lstr( ++iusl ) )
         mo_add_xml_stroke( oUSL, 'ID_U', mo_guid( 3, idServ ) )   //  iusl ) )
         mo_add_xml_stroke( oUSL, 'LPU', CODE_LPU )
-
-//        if glob_mo()[_MO_KOD_TFOMS] == '804501'
-//          mo_add_xml_stroke( oUSL, 'LPU_1', '34202616601016' )
-//        else
-          mo_add_xml_stroke( oUSL, 'LPU_1', otd->LPU_1 )
-//        endif
+        mo_add_xml_stroke( oUSL, 'LPU_1', otd->LPU_1 )
 
         mo_add_xml_stroke( oUSL, 'PROFIL', lstr( a_otkaz[ j, 4 ] ) )
         Select T21
@@ -917,11 +866,10 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
       Next
     Endif
 
-    // if p_tip_reestr == TYPE_REESTR_GENERAL .and. len(a_fusl) > 0 // добавляем операции
     If Len( a_fusl ) > 0 // добавляем операции // исправил чтобы брала углубленную диспансеризацию COVID
       For j := 1 To Len( a_fusl )
         Select MOHU
-        Goto ( a_fusl[ j ] )
+        mohu->( dbGoto( a_fusl[ j ] ) )      //  Goto ( a_fusl[ j ] )
         If mohu->kod_vr == 0
           Loop
         Endif
@@ -933,18 +881,10 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
         mo_add_xml_stroke( oUSL, 'IDSERV', lstr( mohu->REES_ZAP ) )
         mo_add_xml_stroke( oUSL, 'ID_U', mohu->ID_U )
         mo_add_xml_stroke( oUSL, 'LPU', CODE_LPU )
-//        If human_->USL_OK == USL_OK_HOSPITAL .and. is_otd_dep .and. ( ! disable_podrazdelenie_tfoms( human->K_DATA ) )
         otd->( dbGoto( mohu->OTD ) )
-//          f_put_glob_podr( human_->USL_OK, human->K_DATA ) // заполнить код подразделения
-
-//        if glob_mo()[_MO_KOD_TFOMS] == '804501'
-//          mo_add_xml_stroke( oUSL, 'LPU_1', '34202616601016' )
-//        else
-          mo_add_xml_stroke( oUSL, 'LPU_1', otd->LPU_1 )
-//        endif
-
-//        Endif
+        mo_add_xml_stroke( oUSL, 'LPU_1', otd->LPU_1 )
         mo_add_xml_stroke( oUSL, 'PROFIL', lstr( mohu->PROFIL ) )
+
         If p_tip_reestr == TYPE_REESTR_GENERAL
           mo_add_xml_stroke( oUSL, 'VID_VME', lshifr )
           mo_add_xml_stroke( oUSL, 'DET', iif( human->VZROS_REB == 0, '0', '1' ) )
@@ -992,7 +932,6 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
           p2->( dbGoto( mohu->kod_vr ) )
           tag_mr_usl_n( oUsl, _nyear, 1, mohu->PRVS, p2->snils ) // пока ставим 1 исполнитель
         else 
-//          tag_mr_usl_n( oUsl, _nyear, 1, mohu->PRVS, '0' ) // пока ставим 1 исполнитель
           oMR_USL_N := oUSL:add( hxmlnode():new( 'MR_USL_N' ) )
           mo_add_xml_stroke( oMR_USL_N, 'MR_N', lstr( 1 ) )   // пока ставим 1 исполнитель
           mo_add_xml_stroke( oMR_USL_N, 'PRVS', put_prvs_to_reestr( mohu->PRVS, _nyear ) )
@@ -1039,7 +978,6 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
         Endif
         sCOMENTSL += ';' 
       Endif
-//      mo_add_xml_stroke( oSL, 'COMENTSL', sCOMENTSL )
     Endif
   Next isl
   Select RHUM

@@ -5,6 +5,18 @@
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
 
+// 19.12.26
+function tag_block_vmp( oSl, nyear )
+
+  if nyear >= 2027
+    // TODO - разобраться и добавить
+  else
+    mo_add_xml_stroke( oSL, 'VID_HMP', human_2->VIDVMP )
+    mo_add_xml_stroke( oSL, 'METOD_HMP', lstr( human_2->METVMP ) )
+  endif
+
+  return nil
+
 // 21.03.26
 function tag_pacient( oZap, p_tip_reestr )
 

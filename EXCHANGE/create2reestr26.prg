@@ -4,8 +4,9 @@
 #include 'function.ch'
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
+#include 'chip_color.ch'
 
-// 01.12.26 создание XML-файлов реестра
+// 18.12.26 создание XML-файлов реестра
 Function create2reestr26( _nyear, _nmonth, kod_smo, p_tip_reestr, reg_sort )
 
   Local mnn, mnschet := 1, fl, mkod_reestr, name_zip, arr_zip := {}, code_reestr, mb, me, nsh
@@ -22,6 +23,7 @@ Function create2reestr26( _nyear, _nmonth, kod_smo, p_tip_reestr, reg_sort )
   local oPb
   local sk, begin_rees, end_rees
   local aBukva
+  local pole_diag, pole_1dispans, pole_dn_dispans
 
   private idServ  // Порядковый номер записи о медицинской услуге для всего Реестра случаев
 
@@ -188,7 +190,7 @@ Function create2reestr26( _nyear, _nmonth, kod_smo, p_tip_reestr, reg_sort )
     tmp->( dbSeek( cBukva, .t. ) )
     do while tmp->BUKVA == cBukva .and. ! tmp->( Eof() )
       arrLP := {}
-//      @ MaxRow(), 1 Say lstr( pkol ) Color cColorSt2Msg
+//      @ MaxRow(), 1 Say lstr( pkol ) Color CCOLORST2MSG
       HUMAN->( dbGoto( tmp->kod_human ) )
 
       otd->( dbGoto( human->OTD ) )
@@ -201,17 +203,13 @@ Function create2reestr26( _nyear, _nmonth, kod_smo, p_tip_reestr, reg_sort )
       rhum->REESTR := mkod_reestr
       rhum->KOD_HUM := human->kod
       rhum->REES_ZAP := pkol
-//      human_->( g_rlock( 'forever' ) )
       human_->( dbRLock() )
       If human_->REES_NUM < 99
         human_->REES_NUM := human_->REES_NUM + 1
       Endif
       human_->REESTR := mkod_reestr
-//      human_->REES_ZAP := pkol
-//      If tmpb->ishod == 89  // 2-й случай
       If tmp->ishod == 89  // 2-й случай
         dbSelectArea( 'HUMAN_3' )
-//        human_3->( dbSeek( Str( tmpb->kod_human, 7 ) ) )
         human_3->( dbSeek( Str( tmp->kod_human, 7 ) ) )
         If human_3->( Found() )
           g_rlock( 'forever' )
@@ -219,11 +217,9 @@ Function create2reestr26( _nyear, _nmonth, kod_smo, p_tip_reestr, reg_sort )
             human_3->REES_NUM := human_3->REES_NUM + 1
           Endif
           human_3->REESTR := mkod_reestr
-//          human_3->REES_ZAP := pkol
           //
           dbSelectArea( 'HUMAN' )
           human->( dbGoto( human_3->kod ) ) // встать на 1-й случай
-//          human_->( g_rlock( 'forever' ) )
           human_->( dbRLock() )
           psumma += human->cena_1
           If human_->REES_NUM < 99
@@ -250,9 +246,6 @@ Function create2reestr26( _nyear, _nmonth, kod_smo, p_tip_reestr, reg_sort )
     dbUnlockAll()
     dbCommitAll()
     //
-    //
-//    Private arr_usl_otkaz, adiag_talon[ 16 ]
-    //
     // создадим новый XML-документ для реестра случаев
     oXmlDoc := hxmldoc():new()
     // заполним корневой элемент XML-документа
@@ -260,15 +253,18 @@ Function create2reestr26( _nyear, _nmonth, kod_smo, p_tip_reestr, reg_sort )
     oXmlNode := oXmlDoc:aItems[ 1 ]:add( hxmlnode():new( 'ZGLV' ) )
     // заполним заголовок XML-документа
     controlVer := _nyear * 100 + _nmonth
-    if p_tip_reestr == 1
+    if _nyear <= 2026
+      sVersion := '6.0'
+    elseif _nyear == 2027
+      sVersion := '7.0'
+    endif
+//    if p_tip_reestr == 1
       // Реестр случаев оказания медицинской помощи, за исключением медицинской помощи по диспансеризации,
       // медицинским осмотрам несовершеннолетних и профилактическим медицинским осмотрам определенных групп взрослого населения
-      sVersion := '6.0'
-    elseif p_tip_reestr == 2
+//    elseif p_tip_reestr == 2
       // Реестр случаев оказания медицинской помощи по диспансеризации, профилактическим медицинским
       // осмотрам несовершеннолетних и профилактическим медицинским осмотрам определенных групп взрослого населения
-      sVersion := '6.0'
-    endif
+//    endif
     mo_add_xml_stroke( oXmlNode, 'VERSION', sVersion )
     mo_add_xml_stroke( oXmlNode, 'DATA', date2xml( rees->DSCHET ) )
     mo_add_xml_stroke( oXmlNode, 'FILENAME', mo_xml->FNAME )
@@ -309,7 +305,7 @@ Function create2reestr26( _nyear, _nmonth, kod_smo, p_tip_reestr, reg_sort )
     rhum->( dbGoTop() )
   
     oPb := TProgressBar():New( MaxRow(), 0, 20, 0, pkol )
-    oPb:Color := cColorStMsg
+    oPb:Color := CCOLORSTMSG
     oPb:Symbol := Chr( 219 )
     oPb:Display()
 
@@ -326,8 +322,6 @@ Function create2reestr26( _nyear, _nmonth, kod_smo, p_tip_reestr, reg_sort )
       j++
     enddo
     oPb := nil
-
-//    stat_msg( 'Запись XML-документа в файл реестра случаев' )
 
     oXmlDoc:save( AllTrim( mo_xml->FNAME ) + sxml() )
     name_zip := AllTrim( mo_xml->FNAME ) + szip()
