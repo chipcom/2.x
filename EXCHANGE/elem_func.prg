@@ -5,6 +5,118 @@
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
 
+// 21.12.26
+function tag_consilium( oSl )
+
+  local oCONS
+
+  // заполним сведения о консилиумах для XML-документа
+  oCONS := oSL:add( hxmlnode():new( 'CONS' ) ) // консилиумов м.б.несколько (но у нас один)
+  mo_add_xml_stroke( oCONS, 'PR_CONS', lstr( onkco->PR_CONS ) )
+  If !Empty( onkco->DT_CONS )
+    mo_add_xml_stroke( oCONS, 'DT_CONS', date2xml( onkco->DT_CONS ) )
+  Endif
+
+  return nil
+
+// 21.12.26
+function tag_onk_sl( oSl, nyear )
+
+  local oONK_SL, oDIAG, oPROT, oONK, j
+  local arr_onkna, arr_onkco, arr_onksl, arr_onkdi, arr_onkpr, arr_onk_usl
+
+  arr_onkna := collect_schet_onkna()
+  arr_onkco := collect_schet_onkco()
+  arr_onksl := collect_schet_onksl()
+  arr_onkdi := collect_schet_onkdi()
+  arr_onkpr := collect_schet_onkpr()
+  arr_onk_usl := collect_schet_onkusl()
+
+  // заполним сведения об онкологии для XML-документа
+  oONK_SL := oSL:add( hxmlnode():new( 'ONK_SL' ) )
+  mo_add_xml_stroke( oONK_SL, 'DS1_T', lstr( onksl->DS1_T ) )
+  If Between( onksl->DS1_T, 0, 4 )
+    If ! Empty( onksl->STAD )
+      mo_add_xml_stroke( oONK_SL, 'STAD', lstr( onksl->STAD ) )
+    Endif
+    if nyear < 2027  // С 2027 года исключены из ПУМП
+      If onksl->DS1_T == 0 .and. human->vzros_reb == 0
+        If ! Empty( onksl->ONK_T )
+          mo_add_xml_stroke( oONK_SL, 'ONK_T', lstr( onksl->ONK_T ) )
+        Endif
+        If ! Empty( onksl->ONK_N )
+          mo_add_xml_stroke( oONK_SL, 'ONK_N', lstr( onksl->ONK_N ) )
+        Endif
+        If ! Empty( onksl->ONK_M )
+          mo_add_xml_stroke( oONK_SL, 'ONK_M', lstr( onksl->ONK_M ) )
+        Endif
+      Endif
+    endif
+    If Between( onksl->DS1_T, 1, 2 ) .and. onksl->MTSTZ == 1
+      mo_add_xml_stroke( oONK_SL, 'MTSTZ', lstr( onksl->MTSTZ ) )
+    Endif
+  Endif
+  If eq_ascan( arr_onk_usl, 3, 4 )
+    mo_add_xml_stroke( oONK_SL, 'SOD', lstr( onksl->sod, 6, 2 ) )
+    mo_add_xml_stroke( oONK_SL, 'K_FR', lstr( onksl->k_fr ) )
+  Endif
+  If eq_ascan( arr_onk_usl, 2, 4 )
+    mo_add_xml_stroke( oONK_SL, 'WEI', lstr( onksl->WEI, 5, 1 ) )
+    mo_add_xml_stroke( oONK_SL, 'HEI', lstr( onksl->HEI ) )
+    mo_add_xml_stroke( oONK_SL, 'BSA', lstr( onksl->BSA, 5, 2 ) )
+  Endif
+  For j := 1 To Len( arr_onkdi )
+    If ! Empty( arr_onkdi[ j, 1 ] ) // только если заполнена дата исследования
+      // заполним сведения о диагностических услугах для XML-документа
+      oDIAG := oONK_SL:add( hxmlnode():new( 'B_DIAG' ) )
+      mo_add_xml_stroke( oDIAG, 'DIAG_DATE', date2xml( arr_onkdi[ j, 1 ] ) )
+      mo_add_xml_stroke( oDIAG, 'DIAG_TIP', lstr( arr_onkdi[ j, 2 ] ) )
+      mo_add_xml_stroke( oDIAG, 'DIAG_CODE', lstr( arr_onkdi[ j, 3 ] ) )
+      If arr_onkdi[ j, 4 ] > 0
+        mo_add_xml_stroke( oDIAG, 'DIAG_RSLT', lstr( arr_onkdi[ j, 4 ] ) )
+      Endif
+      mo_add_xml_stroke( oDIAG, 'REC_RSLT', '1' )
+    Endif
+  Next j
+  For j := 1 To Len( arr_onkpr )
+    // заполним сведения о противоказаниях и отказах для XML-документа
+    oPROT := oONK_SL:add( hxmlnode():new( 'B_PROT' ) )
+    mo_add_xml_stroke( oPROT, 'PROT', lstr( arr_onkpr[ j, 1 ] ) )
+    mo_add_xml_stroke( oPROT, 'D_PROT', date2xml( arr_onkpr[ j, 2 ] ) )
+  Next j
+  If human_->USL_OK < 3 .and. iif( human_2->VMP == 1, .t., Between( onksl->DS1_T, 0, 2 ) ) .and. Len( arr_onk_usl ) > 0
+    Select ONKUS
+    onkus->( dbSeek( Str( human->kod, 7 ) ) )   //  find ( Str( human->kod, 7 ) )
+    Do While onkus->kod == human->kod .and. ! onkus->( Eof() )
+      If Between( onkus->USL_TIP, 1, 5 )
+        // заполним сведения об услуге прилечении онкологического больного для XML-документа
+        oONK := oONK_SL:add( hxmlnode():new( 'ONK_USL' ) )
+        mo_add_xml_stroke( oONK, 'USL_TIP', lstr( onkus->USL_TIP ) )
+        If onkus->USL_TIP == 1  // Хирургическое лечение
+          mo_add_xml_stroke( oONK, 'HIR_TIP', lstr( onkus->HIR_TIP ) )
+        Endif
+        If onkus->USL_TIP == 2  // Лекарственная противоопухолевая терапия
+          mo_add_xml_stroke( oONK, 'LEK_TIP_L', lstr( onkus->LEK_TIP_L ) )
+          mo_add_xml_stroke( oONK, 'LEK_TIP_V', lstr( onkus->LEK_TIP_V ) )
+        Endif
+        If eq_any( onkus->USL_TIP, 3, 4 ) // Лучевая терапия или Химиолучевая терапия
+          mo_add_xml_stroke( oONK, 'LUCH_TIP', lstr( onkus->LUCH_TIP ) )
+        Endif
+        If eq_any( onkus->USL_TIP, 2, 4 ) // Лекарственная противоопухолевая терапия или Химиолучевая терапия
+          tag_lek_pr_zno( oONK, human->k_data, human->( RecNo() ), human->kod )
+
+          If onkus->PPTR > 0
+            mo_add_xml_stroke( oONK, 'PPTR', '1' )
+          Endif
+        Endif
+      Endif
+      Select ONKUS
+      onkus->( dbSkip() )
+    Enddo
+  Endif
+
+  return nil
+
 // 19.12.26
 function tag_block_vmp( oSl, nyear )
 

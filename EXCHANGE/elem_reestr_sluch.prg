@@ -5,13 +5,12 @@
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
 
-// 20.12.26
+// 21.12.26
 Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
 
   Local oZAP
   Local oSL, oSLUCH
-  Local oCONS
-  Local oONK_SL, oDIAG, oPROT, oONK
+  Local oONK_SL, oDIAG    //  , oCONS, oPROT, oONK
   Local oUSL
 
   Local fl, lshifr1
@@ -24,7 +23,7 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
   Local lTypeLUOnkoDisp := .f.  // флаг листа учета постановки на диспансерное наблюдение онкобольных
   Local dPUMPver40 := 0d20240301
   Local kol_sl, isl
-  Local is_oncology_smp, is_oncology, arr_onkna, arr_onkco, arr_onksl, arr_onkdi, arr_onkpr, arr_onk_usl
+  Local is_oncology_smp, is_oncology, arr_onkna // , arr_onkdi, arr_onkpr, arr_onk_usl, arr_onkco, arr_onksl
   Local mdiagnoz, mdiagnoz3
   Local adiag_talon[ 16 ], tmpSelect
   Local a_fusl
@@ -113,6 +112,8 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
       human->( dbGoto( human_3->kod2 ) )  // встали на 2-ой лист учёта
     Endif
     is_oncology := schet_is_oncology( p_tip_reestr, @is_oncology_smp )
+
+/*    
     If is_oncology > 0
       arr_onkna := collect_schet_onkna()
       arr_onkco := collect_schet_onkco()
@@ -128,7 +129,7 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
       arr_onkpr := {}
       arr_onk_usl := {}
     Endif
-
+*/
     mdiagnoz := diag_for_xml( , .t., , , .t. )
     If p_tip_reestr == TYPE_REESTR_DISPASER
       If human->OBRASHEN == '1' .and. AScan( mdiagnoz, {| x| PadR( x, 5 ) == 'Z03.1' } ) == 0
@@ -480,7 +481,7 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
       mo_add_xml_stroke( oSL, 'DS_ONK', lstr( i ) )
 
       if p_tip_reestr == TYPE_REESTR_DISPASER
-        tag_prescriptions( oSl, human->kod, human->k_data ) //  , arr_onkna )
+        tag_prescriptions( oSl, human->kod, human->k_data )
       Endif
     Endif
     If is_KSG
@@ -494,14 +495,19 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
       tag_napr( oSl, arr_onkna, lDispans )
     Endif
 
-    If ( is_oncology > 0 .or. is_oncology_smp > 0 ) .and. ! lTypeLUOnkoDisp
+//    If ( is_oncology > 0 .or. is_oncology_smp > 0 ) .and. ! lTypeLUOnkoDisp
+    If ( is_oncology > 0 .or. is_oncology_smp > 0 ) .or. lTypeLUOnkoDisp
+      tag_consilium( oSl )
+/*
       // заполним сведения о консилиумах для XML-документа
       oCONS := oSL:add( hxmlnode():new( 'CONS' ) ) // консилиумов м.б.несколько (но у нас один)
       mo_add_xml_stroke( oCONS, 'PR_CONS', lstr( onkco->PR_CONS ) ) // N019
       If !Empty( onkco->DT_CONS )
         mo_add_xml_stroke( oCONS, 'DT_CONS', date2xml( onkco->DT_CONS ) )
       Endif
+*/
     Endif
+/*
     If  lTypeLUOnkoDisp
       // заполним сведения о консилиумах для XML-документа
       oCONS := oSL:add( hxmlnode():new( 'CONS' ) ) // консилиумов м.б.несколько (но у нас один)
@@ -510,6 +516,7 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
         mo_add_xml_stroke( oCONS, 'DT_CONS', date2xml( onkco->DT_CONS ) )
       Endif
     Endif
+*/
     If human_->USL_OK == USL_OK_POLYCLINIC .and. lTypeLUOnkoDisp  // постановка на учет онкобольного
       oONK_SL := oSL:add( hxmlnode():new( 'ONK_SL' ) )
       mo_add_xml_stroke( oONK_SL, 'DS1_T', lstr( onksl->DS1_T ) )
@@ -518,6 +525,8 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
       Endif
     Endif
     If human_->USL_OK < 4 .and. is_oncology == 2 .and. ! lTypeLUOnkoDisp
+      tag_onk_sl( oSl, _nyear )
+/*
       // заполним сведения об онкологии для XML-документа
       oONK_SL := oSL:add( hxmlnode():new( 'ONK_SL' ) )
       mo_add_xml_stroke( oONK_SL, 'DS1_T', lstr( onksl->DS1_T ) )
@@ -525,17 +534,19 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
         If ! Empty( onksl->STAD )
           mo_add_xml_stroke( oONK_SL, 'STAD', lstr( onksl->STAD ) )
         Endif
-        If onksl->DS1_T == 0 .and. human->vzros_reb == 0
-          If ! Empty( onksl->ONK_T )
-            mo_add_xml_stroke( oONK_SL, 'ONK_T', lstr( onksl->ONK_T ) )
+        if _nyear < 2027  // С 2027 года исключены из ПУМП
+          If onksl->DS1_T == 0 .and. human->vzros_reb == 0
+            If ! Empty( onksl->ONK_T )
+              mo_add_xml_stroke( oONK_SL, 'ONK_T', lstr( onksl->ONK_T ) )
+            Endif
+            If ! Empty( onksl->ONK_N )
+              mo_add_xml_stroke( oONK_SL, 'ONK_N', lstr( onksl->ONK_N ) )
+            Endif
+            If ! Empty( onksl->ONK_M )
+              mo_add_xml_stroke( oONK_SL, 'ONK_M', lstr( onksl->ONK_M ) )
+            Endif
           Endif
-          If ! Empty( onksl->ONK_N )
-            mo_add_xml_stroke( oONK_SL, 'ONK_N', lstr( onksl->ONK_N ) )
-          Endif
-          If ! Empty( onksl->ONK_M )
-            mo_add_xml_stroke( oONK_SL, 'ONK_M', lstr( onksl->ONK_M ) )
-          Endif
-        Endif
+        endif
         If Between( onksl->DS1_T, 1, 2 ) .and. onksl->MTSTZ == 1
           mo_add_xml_stroke( oONK_SL, 'MTSTZ', lstr( onksl->MTSTZ ) )
         Endif
@@ -598,6 +609,7 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
           onkus->( dbSkip() )
         Enddo
       Endif
+*/    
     Endif
     sCOMENTSL := ''
     If p_tip_reestr == TYPE_REESTR_GENERAL
