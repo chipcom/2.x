@@ -4,21 +4,17 @@
 #include 'chip_mo.ch'
 #include 'chip_color.ch'
 
-// 09.12.26
+// 05.01.16
 Function edit_bolnich( par )
 
   Local arr_m, buf := SaveScreen(), mkod := 0, fl := .f., mtitul, ;
     arr_blk, fl_schet := .f., str_error := 'Не найдено нужных записей!'
-  local begin_date, end_date
 
   If ( arr_m := year_month() ) == NIL
     Return Nil
   Endif
-//  Private begin_date := arr_m[ 5 ], end_date := arr_m[ 6 ], pr_regim := par
-  private pr_regim := par
+  Private begin_date := arr_m[ 5 ], end_date := arr_m[ 6 ], pr_regim := par
   Private mr1 := 2
-  begin_date := arr_m[ 5 ]
-  end_date := arr_m[ 6 ]
   mtitul := 'Окончившие лечение ' + arr_m[ 4 ]
   mywait()
   r_use( dir_server() + 'mo_otd',, 'OTD' )
@@ -26,18 +22,18 @@ Function edit_bolnich( par )
   g_use( dir_server() + 'human_',, 'HUMAN_' )
   g_use( dir_server() + 'human', dir_server() + 'humand', 'HUMAN' )
   Set Relation To RecNo() into HUMAN_, To FIELD->lpu into UCH, To FIELD->otd into OTD
-  human->( dbSeek( DToS( begin_date ), .t. ) )
+  dbSeek( DToS( begin_date ), .t. )
   Index On Upper( FIELD->fio ) + DToS( FIELD->k_data ) to ( cur_dir() + 'tmp_h' ) ;
     For human_->oplata < 9 .and. !Between( FIELD->ishod, 101, 305 ) ;
     While FIELD->k_data <= end_date
-  human->( dbGoTop() )      //  Go Top
+  human->( dbGoTop() )    //  Go Top
   If human->( Eof() )
     func_error( 4, str_error )
   Else
     alpha_browse( mr1, 2, MaxRow() -2, 77, 'f1_e_boln', COLOR0, mtitul, 'W+/GR',, .t., arr_blk,, 'f2_e_boln',, ;
       { '═', '░', '═', 'N/BG,W+/N,B/BG,BG+/B', .t., 600 } )
   Endif
-  dbCloseAll()    //  Close databases
+  dbCloseAll()
   RestScreen( buf )
 
   Return Nil
@@ -84,16 +80,14 @@ Function f1_e_boln( oBrow )
 
   Return Nil
 
-// 09.12.26
+//
 Function f2_e_boln( nkey )
 
   Static menu_bolnich := { { 'нет', 0 }, { 'да ', 1 }, { 'РОД', 2 } }
   Static tmp := ' '
   Local buf := SaveScreen(), buf1, rec1 := RecNo(), fl := -1, r1, ;
-    s, i, mtitul, bg := {| o, k| get_without_input( o, k, .t. ) }
-  Local tmp1, tmp2
-  local t_len, tmp_mas := {}, tmp_kod := {}, k1, k2, ch
-  local GetList := {}
+    i, mtitul, bg := {| o, k| get_without_input( o, k, .t. ) }
+  Private tmp1
 
   If nkey == K_ENTER
     Private is_talon := .t.
@@ -121,7 +115,6 @@ Function f2_e_boln( nkey )
       mrodit_dr  := CToD( '' ), ; // дата рождения родителя
       mrodit_pol := ' ', ; // пол родителя
       gl_area := { r1, 0, 23, 79, 0 }
-
     If m1bolnich == 2
       mrodit_dr  := human_->RODIT_DR
       mrodit_pol := human_->RODIT_POL
@@ -263,13 +256,8 @@ Function f2_e_boln( nkey )
     mywait()
     tmp := AllTrim( tmp1 )
     i := 0
-//    Private tmp_mas := {}, tmp_kod := {}, t_len, k1 := mr1 + 3, ;
-//      k2 := 21, tmp2 := Upper( tmp ), ch := Left( tmp, 1 )
-
-    ch := Left( tmp, 1 )
-    k1 := mr1 + 3
-    k2 := 21
-    tmp2 := Upper( tmp )
+    Private tmp_mas := {}, tmp_kod := {}, t_len, k1 := mr1 + 3, ;
+      k2 := 21, tmp2 := Upper( tmp ), ch := Left( tmp, 1 )
     If !( ch == '*' .or. ch == '?' )
       tmp1 := tmp2
       If '*' $ tmp1
@@ -282,28 +270,28 @@ Function f2_e_boln( nkey )
         tmp1 := Left( tmp1, 12 )
       Endif
       ch := Len( tmp1 )
-      human->( dbSeek( tmp1 ) )     //  find ( tmp1 )
-      Do While tmp1 == Left( Upper( human->fio ), ch ) .and. !human->( Eof() )
-        If Like( tmp2, Upper( human->fio ) )
+      find ( tmp1 )
+      Do While tmp1 == Left( Upper( fio ), ch ) .and. !Eof()
+        If Like( tmp2, Upper( fio ) )
           If++i > 4000
             exit
           Endif
           AAdd( tmp_mas, human->fio )
           AAdd( tmp_kod, human->( RecNo() ) )
         Endif
-        human->( dbSkip() )     //  Skip
+        Skip
       Enddo
     Else
-      human->( dbGoTop() )      //  Go Top
-      Do While !human->( Eof() )
-        If Like( tmp2, Upper( human->fio ) )
+      Go Top
+      Do While !Eof()
+        If Like( tmp2, Upper( fio ) )
           If++i > 4000
             exit
           Endif
           AAdd( tmp_mas, human->fio )
           AAdd( tmp_kod, human->( RecNo() ) )
         Endif
-        human->( dbSkip() )     //  Skip
+        Skip
       Enddo
     Endif
     If ( t_len := Len( tmp_kod ) ) = 0
@@ -322,14 +310,14 @@ Function f2_e_boln( nkey )
       @ k1, 3 Say Center( ' Количество найденных фамилий - ' + lstr( t_len ), 74 )
       status_key( '^<Esc>^ - отказ от выбора;  ^<Enter>^ - выбор' )
       If ( i := Popup( k1 + 1, 13, k2, 66, tmp_mas, i, COLOR0 ) ) > 0
-        human->( dbGoto( tmp_kod[ i ] ) )     //  Goto ( tmp_kod[ i ] )
+        Goto ( tmp_kod[ i ] )
         fl := 0
       Endif
       Exit
     Endif
   Enddo
   If fl == -1
-    human->( dbGoto( rec1 ) )       //  Goto rec1
+    Goto rec1
   Endif
   RestScreen( buf )
 
