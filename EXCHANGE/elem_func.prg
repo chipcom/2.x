@@ -6,6 +6,13 @@
 #include 'chip_mo.ch'
 
 // 21.12.26
+function tag_telemedicina( oSl )
+
+  mo_add_xml_stroke( oSL, 'TMK', '0' )  // временно
+
+  return nil
+
+// 21.12.26
 function tag_consilium( oSl )
 
   local oCONS
@@ -23,11 +30,8 @@ function tag_consilium( oSl )
 function tag_onk_sl( oSl, nyear )
 
   local oONK_SL, oDIAG, oPROT, oONK, j
-  local arr_onkna, arr_onkco, arr_onksl, arr_onkdi, arr_onkpr, arr_onk_usl
+  local arr_onkdi, arr_onkpr, arr_onk_usl
 
-  arr_onkna := collect_schet_onkna()
-  arr_onkco := collect_schet_onkco()
-  arr_onksl := collect_schet_onksl()
   arr_onkdi := collect_schet_onkdi()
   arr_onkpr := collect_schet_onkpr()
   arr_onk_usl := collect_schet_onkusl()
@@ -206,24 +210,25 @@ function tag_pacient( oZap, p_tip_reestr )
 
   return nil
   
-// 21.03.26
-function tag_napr( oSl, arr_onkna )  //  , lDispans )
+// 21.12.26
+function tag_napr_onkologiya( oSl )
 
   local oNAPR
   local mNPR_MO, j
-//  local nomer_napr
+  local aOnkna
 
-  For j := 1 To Len( arr_onkna )
+  aOnkna := collect_schet_onkna()
+  For j := 1 To Len( aOnkna )
     // заполним сведения о направлениях для XML-документа
     oNAPR := oSL:add( hxmlnode():new( 'NAPR' ) )
-    mo_add_xml_stroke( oNAPR, 'NAPR_DATE', date2xml( arr_onkna[ j, 1 ] ) )
-    If !Empty( arr_onkna[ j, 5 ] ) .and. !Empty( mNPR_MO := ret_mo( arr_onkna[ j, 5 ] )[ _MO_KOD_FFOMS ] )
+    mo_add_xml_stroke( oNAPR, 'NAPR_DATE', date2xml( aOnkna[ j, 1 ] ) )
+    If !Empty( aOnkna[ j, 5 ] ) .and. !Empty( mNPR_MO := ret_mo( aOnkna[ j, 5 ] )[ _MO_KOD_FFOMS ] )
       mo_add_xml_stroke( oNAPR, 'NAPR_MO', mNPR_MO )
     Endif
-    mo_add_xml_stroke( oNAPR, 'NAPR_V', lstr( arr_onkna[ j, 2 ] ) )
-    If arr_onkna[ j, 2 ] == 3
-      mo_add_xml_stroke( oNAPR, 'MET_ISSL', lstr( arr_onkna[ j, 3 ] ) )
-      mo_add_xml_stroke( oNAPR, 'NAPR_USL', arr_onkna[ j, 4 ] )
+    mo_add_xml_stroke( oNAPR, 'NAPR_V', lstr( aOnkna[ j, 2 ] ) )
+    If aOnkna[ j, 2 ] == 3
+      mo_add_xml_stroke( oNAPR, 'MET_ISSL', lstr( aOnkna[ j, 3 ] ) )
+      mo_add_xml_stroke( oNAPR, 'NAPR_USL', aOnkna[ j, 4 ] )
     Endif
   Next j
 
@@ -519,29 +524,29 @@ Function schet_is_oncology( p_tip_reestr, /*@*/is_oncology_smp )
 
   Return iif( p_tip_reestr == TYPE_REESTR_DISPASER, 0, f_is_oncology( 1, @is_oncology_smp ) )
 
-// 19.08.25
+// 21.12.26
 Function collect_schet_onkna()
 
-  Local arr_onkna, tmpSelect
+  Local aOnkna, tmpSelect
 
   tmpSelect := Select()
-  arr_onkna := {}
+  aOnkna := {}
   dbSelectArea( 'ONKNA' )
   onkna->( dbSeek( Str( human->kod, 7 ) ) )
   Do While onkna->kod == human->kod .and. !onkna->( Eof() )
     P2TABN->( dbGoto( onkna->KOD_VR ) )
     If !( P2TABN->( Eof() ) ) .and. !( P2TABN->( Bof() ) )
       mosu->( dbGoto( onkna->U_KOD ) )
-      AAdd( arr_onkna, { onkna->NAPR_DATE, onkna->NAPR_V, onkna->MET_ISSL, mosu->shifr1, onkna->NAPR_MO, P2TABN->snils, lstr( ret_prvs_v015tov021( P2TABN->PRVS_NEW ) ) } )
+      AAdd( aOnkna, { onkna->NAPR_DATE, onkna->NAPR_V, onkna->MET_ISSL, mosu->shifr1, onkna->NAPR_MO, P2TABN->snils, lstr( ret_prvs_v015tov021( P2TABN->PRVS_NEW ) ) } )
     Else
       mosu->( dbGoto( onkna->U_KOD ) )
-      AAdd( arr_onkna, { onkna->NAPR_DATE, onkna->NAPR_V, onkna->MET_ISSL, mosu->shifr1, onkna->NAPR_MO, '', '' } )
+      AAdd( aOnkna, { onkna->NAPR_DATE, onkna->NAPR_V, onkna->MET_ISSL, mosu->shifr1, onkna->NAPR_MO, '', '' } )
     Endif
     onkna->( dbSkip() )
   Enddo
   Select( tmpSelect )
 
-  Return arr_onkna
+  Return aOnkna
 
 // 19.08.25
 Function collect_schet_onkco()

@@ -228,7 +228,7 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
         elseif Left( human_->FORMA14, 1 ) == '0' .or. Left( human_->FORMA14, 1 ) == ' '
           i := 3  // плановая госпитализация
         else
-          i := 3  //  lfor_pom
+          i := 3
         endif
         if ( human_->USL_OK == USL_OK_AMBULANCE )
           i := 1
@@ -302,7 +302,7 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
 
     if _nyear >= 2027
       mo_add_xml_stroke( oSL, 'VIDPOM', lstr( human_->VIDPOM ) )
-      mo_add_xml_stroke( oSL, 'TMK', '0' )  // временно
+      tag_telemedicina( oSl )
     endif
 
     If p_tip_reestr == TYPE_REESTR_GENERAL
@@ -492,7 +492,7 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
     Endif
 
     If human_->USL_OK < 4 .and. is_oncology > 0
-      tag_napr( oSl, arr_onkna, lDispans )
+      tag_napr_onkologiya( oSl )
     Endif
 
 //    If ( is_oncology > 0 .or. is_oncology_smp > 0 ) .and. ! lTypeLUOnkoDisp
