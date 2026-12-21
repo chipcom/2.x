@@ -2,6 +2,7 @@
 #include 'function.ch'
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
+#include 'chip_color.ch'
 #include 'tfile.ch'
 
 #define MAX_COUNT_REESTR  50000
@@ -16,9 +17,11 @@ Function create_reestr26( arr_calendar )
   Local buf := save_maxrow(), arr, adbf, i
   local lenPZ := 0  // кол-во строк план заказа на год составления реестра
   Local tip_lu, currDate
-  Local t_smo   //, arr_smo := {}
+  Local t_smo
   Local lshifr1, lbukva, c, fl
   Local p_array_PZ
+
+  memvar T_ROW, T_COL
 
   Private pkol := 0, psumma := 0
   Private arr_m := arr_calendar
@@ -30,7 +33,7 @@ Function create_reestr26( arr_calendar )
     Return Nil
   Endif
 
-  currDate := sys_date
+  currDate := Date()  //  sys_date
 
   arr := { 'Предупреждение!', ;
            '', ;
@@ -60,11 +63,8 @@ Function create_reestr26( arr_calendar )
     { 'KOD_SMO',  'C',  5, 0 }, ;  // код СМО
     { 'BUKVA',    'C',  1, 0 } ;   // буква счета
   }
-//  dbCreate( cur_dir() + 'tmpb', adbf )
-//  Use ( cur_dir() + 'tmpb' ) new
 
   dbCreate( 'mem:tmpb', adbf, , .t., 'TMPB' )
-//  INDEX ON FIELD->KOD_SMO + Str( FIELD->kod_human, 7 ) TO ( 'mem:tmpb' )
   INDEX ON FIELD->KOD_SMO + FIELD->FIO + DToS( FIELD->k_data ) TO ( 'mem:tmpb' )
 
   mnyear := arr_calendar[ 1 ]
@@ -94,11 +94,6 @@ Function create_reestr26( arr_calendar )
   r_use( dir_server() + 'uslugi', , 'USL' )
   r_use( dir_server() + 'human_u_', , 'HU_' )
   r_use( dir_server() + 'human_u', dir_server() + 'human_u', 'HU' )
-////  r_use( dir_server() + 'human_u', { dir_server() + 'human_u', ;
-////    dir_server() + 'human_uk', ;
-////    dir_server() + 'human_ud', ;
-////    dir_server() + 'human_uv', ;
-////    dir_server() + 'human_ua' }, 'HU' )
   Set Relation To RecNo() into HU_, To FIELD->u_kod into USL
   r_use( dir_server() + 'mo_su', , 'MOSU' )
   r_use( dir_server() + 'mo_hu', dir_server() + 'mo_hu', 'MOHU' )
@@ -118,9 +113,9 @@ Function create_reestr26( arr_calendar )
     endif
 
     If ++k1 % 100 == 0
-      @ MaxRow(), 1 Say lstr( k1 ) Color cColorSt2Msg
+      @ MaxRow(), 1 Say lstr( k1 ) Color CCOLORST2MSG
       @ Row(), Col() Say '/' Color 'W/R'
-      @ Row(), Col() Say lstr( k ) Color cColorStMsg
+      @ Row(), Col() Say lstr( k ) Color CCOLORSTMSG
     Endif
     OTD->( dbGoto( human->OTD ) )
     If ! ( OTD->( Eof() ) ) .and. ! ( OTD->( Bof() ) )
@@ -157,9 +152,6 @@ Function create_reestr26( arr_calendar )
       tmpb->tip := iif( is_dispanserizaciya( human->ishod ), 2, 1 ) // 1 - обычный реестр, 2 -диспансеризация
       tmpb->PLUS := .t.  // включается ли в счет
       tmpb->kod_smo := t_smo
-//      tmpb->kod_tmp := 1
-//      tmpb->PZ := 
-//      tmpb->yes_del :=  // надо ли удалить после дополнительной проверки
 
       // находим букву счета для случая
       c := ' '
@@ -182,7 +174,6 @@ Function create_reestr26( arr_calendar )
 
       ++k
       If A_SMO->kol < MAX_COUNT_REESTR  //  999999
-        //++k
         If ! exist_reserve_ksg( human->kod, 'HUMAN', (HUMAN->ishod == 89 .or. HUMAN->ishod == 88) )
           A_SMO->kol++ 
           A_SMO->min_date := Min( A_SMO->min_date, human->k_data )
@@ -213,15 +204,10 @@ Function create_reestr26( arr_calendar )
     rest_box( buf )
     func_error( 4, 'Нет пациентов для включения в реестр с датой окончания ' + arr_calendar[ 4 ] )
   Else
-//    Use ( cur_dir() + 'A_SMO' ) new
-//    k := Date() - A_SMO->min_date
-//    A_SMO->dni := iif( Between( k, 1, 999 ), k, 0 )
-
-//    dbSelectArea( 'A_SMO' )
     A_SMO->( dbGoTop() )
     rest_box( buf )
 
-    If alpha_browse( T_ROW, 2, T_ROW + len( smo_volgograd() ) + 2, 77, 'f1create_reestr26', color0, ;
+    If alpha_browse( T_ROW, 2, T_ROW + len( smo_volgograd() ) + 2, 77, 'f1create_reestr26', COLOR0, ;
         'Невыписанные реестры счетов', 'R/BG', , , , , 'f2create_reestr26', , ;
         { '═', '░', '═', 'N/BG,W+/N,B/BG,W+/B,R/BG', .t., 180 } )
       rest_box( buf )
@@ -269,8 +255,9 @@ Function f1create_reestr26( oBrow )
 // 22.03.26
 Function f2create_reestr26( nKey, oBrow )
 
-  Local rec, ret := -1, tmpSelect, i
+  Local rec, ret := -1, tmpSelect, i, oB
 
+  oB := oBrow
   rec := A_SMO->( RecNo() )
   tmpSelect := Select()
   Do Case
@@ -281,7 +268,7 @@ Function f2create_reestr26( nKey, oBrow )
       endif
     elseif Date() < SToD( StrZero( A_SMO->nyear, 4 ) + StrZero( A_SMO->nmonth, 2 ) + '11' )
       func_error( 10, 'Сегодня ' + date_8( Date() ) + ', а реестры разрешается отсылать с 11 числа' )
-    Else  //  if mo_lock_task( X_OMS )
+    Else
       control_and_create_schet26( A_SMO->kod_smo )
       dbSelectArea( 'A_SMO' )
       A_SMO->( dbGoto( rec ) )
@@ -326,7 +313,7 @@ function control_and_create_schet26( kod_smo )
 
   // при работе использует созданные алиасы A_SMO и TMPB
 
-  Local k := 0, k1 := 0, fl, i, _k
+  Local k := 0, k1 := 0, i, _k
   Local buf := save_maxrow()
   local lenPZ := 0  // кол-во строк план заказа на год составления реестра
   local arrKolSl
@@ -334,11 +321,8 @@ function control_and_create_schet26( kod_smo )
   Local nameArr
   Local p_tip_reestr  // тип формируемого Реестра случаев
 
-//  fl := reestr_file_reindex()
-//  If fl
-    // arr_m - PRIVATE переменная
     arrKolSl := verify_oms26( arr_m, .f., kod_smo )
-    clrline( MaxRow(), color0 )
+    clrline( MaxRow(), COLOR0 )
     If arrKolSl[ 1 ] == 0 .and. arrKolSl[ 2 ] == 0
       // случаев нет
     Elseif arrKolSl[ 1 ] > 0 .and. arrKolSl[ 2 ] == 0
@@ -366,9 +350,6 @@ function control_and_create_schet26( kod_smo )
     Set Order To 2
     r_use( dir_server() + 'human_',, 'HUMAN_' )
     r_use( dir_server() + 'human',, 'HUMAN' )
-
-    //    r_use( dir_server() + 'human', dir_server() + 'humank', 'HUMAN' )
-    //    Set Relation To RecNo() into HUMAN_
 
     dbSelectArea( 'tmpb' )
     Set Relation To FIELD->kod_human into HUMAN, To FIELD->kod_human into HUMAN_
@@ -418,7 +399,7 @@ function control_and_create_schet26( kod_smo )
 //
         create1reestr26( A_SMO->nyear, A_SMO->nmonth, kod_smo, p_tip_reestr ) //  , aBukva )
         // удалим листы записанные в реестр
-        tmpb->( dbEval( { | | dbDelete() }, { | | yes_del } ) )
+        tmpb->( dbEval( { | | dbDelete() }, { | | FIELD->yes_del } ) )
         tmpb->( __dbPack() )
 
 // НЕПОНЯТКА ЮРА
@@ -431,6 +412,5 @@ function control_and_create_schet26( kod_smo )
         func_error( 10, 'Реестр ранее августа 2025 года не формируется!' )
       Endif
     Endif
-//  Endif
   rest_box( buf )
   return nil

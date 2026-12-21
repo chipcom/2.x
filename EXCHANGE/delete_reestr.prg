@@ -3,6 +3,7 @@
 #include 'function.ch'
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
+#include 'chip_color.ch'
 
 // 17.03.26 аннулировать чтение реестра СП и ТК по реестру с кодом mkod_reestr
 Function delete_reestr_sp_tk( mkod_reestr, mname_reestr )
@@ -42,13 +43,6 @@ Function delete_reestr_sp_tk( mkod_reestr, mname_reestr )
             AAdd( mm_func, mo_xml->kod )
         Endif
         AAdd( mm_menu, s )
-//      Elseif mo_xml->TIP_IN == _XML_FILE_FLK
-//        If mo_xml->kol2 > 0
-//            AAdd( mm_func, mo_xml->kod )
-//            AAdd( mm_flag, .f. )
-//            s := 'Протокол ФЛК ' + RTrim( mo_xml->FNAME ) + ' прочитан ' + date_8( mo_xml->DWORK ) + ' в ' + mo_xml->TWORK1
-//          AAdd( mm_menu, s )
-//        Endif
       Endif
       mo_xml->( dbSkip() )
     Enddo
@@ -58,7 +52,6 @@ Function delete_reestr_sp_tk( mkod_reestr, mname_reestr )
   rest_box( buf )
   If Len( mm_menu ) == 0
     if ( rees->nyear >= 2026 .and. eq_any( result_TFOMS, 2, 3 ) .and. ! lExistProtocol ) .or. ( involved_password( 1, rees_nschet, 'подтверждения возврата (удаления) реестра' ) )
-//    If involved_password( 1, rees_nschet, 'подтверждения возврата (удаления) реестра счёта' )
       f1vozvrat_reestr( mkod_reestr )
     endif
     Return 1
@@ -70,7 +63,7 @@ Function delete_reestr_sp_tk( mkod_reestr, mname_reestr )
     r2 := r - 1
     r1 := r2 - Len( mm_menu ) -1
   Endif
-  If ( i := popup_prompt( r1, 10, 1, mm_menu,,, color5 ) ) > 0
+  If ( i := popup_prompt( r1, 10, 1, mm_menu,,, COLOR5 ) ) > 0
     is_allow_delete := mm_flag[ i ]
     mreestr_sp_tk := mm_func[ i ]
     mywait()
@@ -126,7 +119,7 @@ Function delete_reestr_sp_tk( mkod_reestr, mname_reestr )
               AAdd( arr, 'Аннулируется чтение протокола ФЛК' )
               AAdd( arr, 'После подтверждения аннулирования все последствия чтения' )
               AAdd( arr, 'данного протокола ФЛК, а также сам протокол, будут удалены.' )
-              f_message( arr,, cColorSt2Msg, cColorSt1Msg )
+              f_message( arr,, CCOLORST2MSG, CCOLORST1MSG )
               s := 'Подтвердите аннулирование чтения протокола ФЛК'
               stat_msg( s )
               mybell( 1 )
@@ -138,7 +131,7 @@ Function delete_reestr_sp_tk( mkod_reestr, mname_reestr )
                   is_allow_delete := .t.
                 Endif
               Endif
-            Endif //is_allow_delete
+            Endif
             // переиндексируем некоторые файлы
             If is_allow_delete // 2
               Private fl_open := .t.
@@ -152,7 +145,7 @@ Function delete_reestr_sp_tk( mkod_reestr, mname_reestr )
                 is_allow_delete := func_error( 10, 'Возникла непредвиденная ошибка при переиндексировании!' )
               End
               ErrorBlock( bSaveHandler )
-            Endif //is_allow_delete -2
+            Endif
             // аннулируем последствия чтения реестра ФЛК - старый СП и ТК
             If is_allow_delete
               dbCloseAll()
@@ -226,7 +219,7 @@ Function delete_reestr_sp_tk( mkod_reestr, mname_reestr )
                 Else
                   // обработка одинарного случая
                   Select HUMAN
-                  human->( dbGoto( rhum->kod_hum ) )    //  Goto ( tmp2->kod_human )
+                  human->( dbGoto( rhum->kod_hum ) )
                   human->( g_rlock( 'forever' ) )
                   human->schet := 0
                   human->tip_h := B_STANDART
@@ -241,16 +234,6 @@ Function delete_reestr_sp_tk( mkod_reestr, mname_reestr )
                   human_->REESTR := mkod_reestr
                   Unlock
                 Endif
-                /* - ошибок в принятом реестре счетов быть не может
-                Select REFR
-                Do While .t.
-                  find ( Str( 1, 1 ) + Str( mkod_reestr, 6 ) + Str( 1, 1 ) + Str( tmp2->kod_human, 8 ) )
-                  If ! refr->( Found() )
-                    exit
-                  Endif
-                  deleterec( .t. )
-                Enddo
-                */
                 Select RHUM
                 Skip
               Enddo
@@ -284,12 +267,12 @@ Function delete_reestr_sp_tk( mkod_reestr, mname_reestr )
                 Endif
               Next
               Select MO_XML
-              mo_xml->( dbGoto( mreestr_sp_tk ) )     //  Goto ( mreestr_sp_tk )
+              mo_xml->( dbGoto( mreestr_sp_tk ) )
               deleterec()
               // корректируем тип в реестрах
               g_use( dir_server() + 'mo_rees',, 'REES' )
               select REES
-              rees->( dbGoto( mkod_reestr ) ) //  Goto ( mkod_reestr )
+              rees->( dbGoto( mkod_reestr ) )
               g_rlock( 'forever' )
               rees->RES_TFOMS := 0
               Unlock
@@ -297,7 +280,7 @@ Function delete_reestr_sp_tk( mkod_reestr, mname_reestr )
               stat_msg( 'Реестр ФЛК успешно аннулирован. Можно прочитать ещё раз.' )
               mybell( 5 )
             Endif
-          Endif // !Empty( aerr )
+          Endif
         Endif // 4 - ошибка чтения файла
         mo_unlock_task( X_OMS )
       Endif //3
@@ -313,6 +296,8 @@ Function vozvrat_reestr()
   local Sreestr_sem := 'Работа с реестрами'
   local Sreestr_err := 'В данный момент с реестрами работает другой пользователь.'
 
+  memvar T_ROW
+  
   If ! currentuser():isadmin()
     Return func_error( 4, err_admin() )
   Endif
@@ -329,7 +314,7 @@ Function vozvrat_reestr()
   Else
     chm_help_code := 114
     Private reg := 2
-    If alpha_browse( T_ROW, 0, 23, 79, 'f1_view_list_reestr', color0,,,, .t.,,,,, ;
+    If alpha_browse( T_ROW, 0, 23, 79, 'f1_view_list_reestr', COLOR0,,,, .t.,,,,, ;
         { '═', '░', '═', 'N/BG,W+/N,B/BG,BG+/B,R/BG,W+/R',, 60 } )
       mkod_reestr := rees->KOD
       mywait()
@@ -382,7 +367,7 @@ Function f1vozvrat_reestr( mkod_reestr )
   AAdd( arr, '' )
   AAdd( arr, 'После подтверждения удаления пациенты будут вычеркнуты' )
   AAdd( arr, 'из данного реестра, а реестр будет удален.' )
-  f_message( arr,, color1, color8 )
+  f_message( arr,, COLOR1, COLOR8 )
   If f_esc_enter( 'удаления реестра № ' + lstr( rees->nschet ), .t. )
     stat_msg( 'Подтвердите удаление ещё раз.' )
     mybell( 2 )
@@ -423,7 +408,7 @@ Function f1vozvrat_reestr( mkod_reestr )
                 hu_->SCHET_ZAP := 0
                 hu_->( dbUnlock() )
                 Select HU
-                hu->( dbSkip() )    //  Skip
+                hu->( dbSkip() )
               Enddo
               human_->( g_rlock( 'forever' ) )
               If human_->REES_NUM > 0
@@ -433,7 +418,6 @@ Function f1vozvrat_reestr( mkod_reestr )
               human_->REESTR := 0
               human_->SCHET_ZAP := 0
               human_->SCHET_NUM := 0
-//              human_->SCHET := 0
               human_->( dbUnlock() )
               // обработка заголовка двойного случая
               human_3->( g_rlock( 'forever' ) )
@@ -458,7 +442,7 @@ Function f1vozvrat_reestr( mkod_reestr )
               hu_->SCHET_ZAP := 0
               hu_->( dbUnlock() )
               Select HU
-              hu->( dbSkip() )    //  Skip
+              hu->( dbSkip() )
             Enddo
             human_->( g_rlock( 'forever' ) )
             If human_->REES_NUM > 0
@@ -468,7 +452,6 @@ Function f1vozvrat_reestr( mkod_reestr )
             human_->REESTR := 0
             human_->SCHET_ZAP := 0
             human_->SCHET_NUM := 0
-//            human_->SCHET := 0
             human_->( dbUnlock() )
           Elseif human->ishod == 89 // теперь проверим, не двойной ли это случай (по-новому)
             // сначала обработаем 2-ой случай
@@ -480,7 +463,7 @@ Function f1vozvrat_reestr( mkod_reestr )
               hu_->SCHET_ZAP := 0
               hu_->( dbUnlock() )
               Select HU
-              hu->( dbSkip() )    //  Skip
+              hu->( dbSkip() )
             Enddo
             human_->( g_rlock( 'forever' ) )
             If human_->REES_NUM > 0
@@ -490,7 +473,6 @@ Function f1vozvrat_reestr( mkod_reestr )
             human_->REESTR := 0
             human_->SCHET_ZAP := 0
             human_->SCHET_NUM := 0
-//            human_->SCHET := 0
             human_->( dbUnlock() )
             // поищем 1-ый случай
             Select HUMAN_3
@@ -498,7 +480,7 @@ Function f1vozvrat_reestr( mkod_reestr )
             find ( Str( human->kod, 7 ) )
             If human_3->( Found() )
               Select HUMAN_
-              human_->( dbGoto( human_3->kod ) )    //  Goto ( human_3->kod ) // встать на 1-ый лист учёта
+              human_->( dbGoto( human_3->kod ) )
               Select HU
               find ( Str( human_3->kod2, 7 ) )
               Do While human_3->kod2 == hu->kod .and. !Eof()
@@ -507,7 +489,7 @@ Function f1vozvrat_reestr( mkod_reestr )
                 hu_->SCHET_ZAP := 0
                 hu_->( dbUnlock() )
                 Select HU
-                hu->( dbSkip() )    //  Skip
+                hu->( dbSkip() )
               Enddo
               human_->( g_rlock( 'forever' ) )
               If human_->REES_NUM > 0
@@ -517,7 +499,6 @@ Function f1vozvrat_reestr( mkod_reestr )
               human_->REESTR := 0
               human_->SCHET_ZAP := 0
               human_->SCHET_NUM := 0
-//              human_->SCHET := 0
               human_->( dbUnlock() )
               // обработка заголовка двойного случая
               human_3->( g_rlock( 'forever' ) )
@@ -534,7 +515,7 @@ Function f1vozvrat_reestr( mkod_reestr )
           Else
             // обработка одинарного случая
             Select HUMAN_
-            human_->( dbGoto( rhum->KOD_HUM ) )   //  Goto ( rhum->KOD_HUM )
+            human_->( dbGoto( rhum->KOD_HUM ) )
             Select HU
             find ( Str( rhum->KOD_HUM, 7 ) )
             Do While rhum->KOD_HUM == hu->kod .and. !Eof()
@@ -543,7 +524,7 @@ Function f1vozvrat_reestr( mkod_reestr )
               hu_->SCHET_ZAP := 0
               hu_->( dbUnlock() )
               Select HU
-              hu->( dbSkip() )    //  Skip
+              hu->( dbSkip() )
             Enddo
             human_->( g_rlock( 'forever' ) )
             If human_->REES_NUM > 0
