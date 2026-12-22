@@ -5,7 +5,7 @@
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
 
-// 21.12.26
+// 22.12.26
 Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
 
   Local oZAP
@@ -39,6 +39,7 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
   local mNPR_MO, napr_number := ''
   local is_vmp := .f.
   Local oMR_USL_N
+  Local aUslugiTFOMS
 
   Private is_zak_sl, is_zak_sl_vr
   Private lshifr_zak_sl //  , lvidpoms
@@ -162,7 +163,7 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
     Enddo
     Select( tmpSelect )
  
-    f1_create2reestrCommon( _nyear, p_tip_reestr )
+    aUslugiTFOMS := f1_create2reestrCommon( _nyear, p_tip_reestr )
 
     // заполним реестр записями для XML-документа
     If isl == 1
@@ -302,7 +303,7 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
 
     if _nyear >= 2027
       mo_add_xml_stroke( oSL, 'VIDPOM', lstr( human_->VIDPOM ) )
-      tag_telemedicina( oSl )
+      tag_telemedicina( oSl, aUslugiTFOMS )
     endif
 
     If p_tip_reestr == TYPE_REESTR_GENERAL

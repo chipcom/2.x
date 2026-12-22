@@ -7,7 +7,7 @@
 
 #define BASE_ISHOD_RZD 500
 
-// 26.04.26 работаем по текущей записи
+// 22.12.26 работаем по текущей записи
 Function f1_create2reestrCommon( _nyear, p_tip_reestr )
 
   Local i, j, lst, sVidpoms
@@ -15,10 +15,12 @@ Function f1_create2reestrCommon( _nyear, p_tip_reestr )
   local arr_not_zs, lc, lpods
   Local atmpusl
   Local aDvn_arr_usl
+  Local aUslugi
   //
 
   tarif_zak_sl := human->cena_1
 
+  aUslugi := {}
   atmpusl := {}
   hu->( dbSeek( Str( human->kod, 7 ) ) )  //  find ( Str( human->kod, 7 ) )
   Do While hu->kod == human->kod .and. ! hu->( Eof() )
@@ -86,6 +88,7 @@ Function f1_create2reestrCommon( _nyear, p_tip_reestr )
         AAdd( a_usl, hu->( RecNo() ) )
         AAdd( a_usl_name, lshifr )
       Endif
+      AAdd( aUslugi, AllTrim( lshifr ) )
     Endif
     hu->( dbSkip() )
   Enddo
@@ -293,4 +296,4 @@ Function f1_create2reestrCommon( _nyear, p_tip_reestr )
       Next j
     Endif
   Endif
-  Return Nil
+  Return aUslugi
