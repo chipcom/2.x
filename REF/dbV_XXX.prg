@@ -545,55 +545,74 @@ Function get_list_dispr( mdate, arrDR )
 
 // =========== V018 ===================
 //
-// 25.01.23 возвращает массив V018 на указанную дату
+// 23.12.26 возвращает массив V018 на указанную дату
 Function getv018( dateSl )
 
   Local yearSl := Year( dateSl )
-  Local _arr
+  Local aVid_VMP
   Local db
   Local aTable
   Local nI
 
-  Static hV018, lHashV018 := .f.
+//  Static hV018, lHashV018 := .f.
 
   // при отсутствии ХЭШ-массива создадим его
-  If !lHashV018
-    hV018 := hb_Hash()
-    lHashV018 := .t.
-  Endif
+//  If !lHashV018
+//    hV018 := hb_Hash()
+//    lHashV018 := .t.
+//  Endif
 
   // получим массив V018 из хэша по ключу ГОД ОКОНЧАНИЯ СЛУЧАЯ, или загрузим его из справочника
-  If hb_HHasKey( hV018, yearSl )
-    _arr := hb_HGet( hV018, yearSl )
-  Else
-    _arr := {}
-
+//  If hb_HHasKey( hV018, yearSl )
+//    _arr := hb_HGet( hV018, yearSl )
+//  Else
+    aVid_VMP := {}
     db := opensql_db()
-    Set( _SET_DATEFORMAT, 'yyyy-mm-dd' )
-    aTable := sqlite3_get_table( db, 'SELECT ' + ;
-      'idhvid, ' + ;
-      'hvidname, ' + ;
-      'datebeg, ' + ;
-      'dateend ' + ;
-      'FROM v018' )
+    if yearSl < NEW_THESAURUS_VMP
+      aTable := sqlite3_get_table( db, 'SELECT ' + ;
+        'idhvid, ' + ;
+        'hvidname, ' + ;
+        'datebeg, ' + ;
+        'dateend ' + ;
+        'FROM v018' )
+    else
+      aTable := sqlite3_get_table( db, 'SELECT ' + ;
+        'id, ' + ;
+        'name, ' + ;
+        'datebeg, ' + ;
+        'dateend ' + ;
+        'FROM vid_VMP' )
+    endif
 
-    If Len( aTable ) > 1
-      For nI := 2 To Len( aTable )
-        If ( Year( CToD( aTable[ nI, 3 ] ) ) <= yearSl ) .and. ( Empty( CToD( aTable[ nI, 4 ] ) ) .or. Year( CToD( aTable[ nI, 4 ] ) ) >= yearSl )   // только если поле окончания действия пусто
-          AAdd( _arr, { AllTrim( aTable[ nI, 1 ] ), AllTrim( aTable[ nI, 2 ] ), CToD( aTable[ nI, 3 ] ), CToD( aTable[ nI, 4 ] ) } )
-        Endif
-      Next
-    Endif
-    Set( _SET_DATEFORMAT, 'dd.mm.yyyy' )
+    if yearSl < NEW_THESAURUS_VMP
+      Set( _SET_DATEFORMAT, 'yyyy-mm-dd' )
+      If Len( aTable ) > 1
+        For nI := 2 To Len( aTable )
+          If ( Year( CToD( aTable[ nI, 3 ] ) ) <= yearSl ) .and. ( Empty( CToD( aTable[ nI, 4 ] ) ) .or. Year( CToD( aTable[ nI, 4 ] ) ) >= yearSl )   // только если поле окончания действия пусто
+            AAdd( aVid_VMP, { AllTrim( aTable[ nI, 1 ] ), AllTrim( aTable[ nI, 2 ] ), CToD( aTable[ nI, 3 ] ), CToD( aTable[ nI, 4 ] ) } )
+          Endif
+        Next
+      Endif
+      Set( _SET_DATEFORMAT, 'dd.mm.yyyy' )
+    else
+      If Len( aTable ) > 1
+        For nI := 2 To Len( aTable )
+          If ( Year( CToD( aTable[ nI, 3 ] ) ) <= yearSl ) .and. ( Empty( CToD( aTable[ nI, 4 ] ) ) .or. Year( CToD( aTable[ nI, 4 ] ) ) >= yearSl )   // только если поле окончания действия пусто
+            AAdd( aVid_VMP, { Val( aTable[ nI, 1 ] ), AllTrim( aTable[ nI, 2 ] ), CToD( aTable[ nI, 3 ] ), CToD( aTable[ nI, 4 ] ) } )
+          Endif
+        Next
+      Endif
+    endif
     db := nil
-    ASort( _arr,,, {| x, y| x[ 1 ] < y[ 1 ] } )
+    ASort( aVid_VMP,,, {| x, y| x[ 1 ] < y[ 1 ] } )
     // поместим в ХЭШ-массив
-    hV018[ yearSl ] := _arr
-  Endif
-  If Empty( _arr )
+//    hV018[ yearSl ] := _arr
+//  Endif
+  If Empty( aVid_VMP )
     alertx( 'На дату ' + DToC( dateSl ) + ' V018 отсутствуют!' )
   Endif
-  Return _arr
+
+  Return aVid_VMP
 
 // =========== V019 ===================
 //

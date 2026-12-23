@@ -25,7 +25,7 @@
 #define USL_SVIDPOM  14   // виды оказываемой медицинской помощи
 #define USL_ZAK_SL   15   // признак оплаты по законченному случаю
 
-// 18.12.26 
+// 23.12.26 
 Function verify_sluch( fl_view, ft )
 
   Local arrUslugi := {} // массив содержаший коды услуг в случае 
@@ -2549,6 +2549,7 @@ Function verify_sluch( fl_view, ft )
         If !Empty( ar_1_19_1 )
           AAdd( ta, 'при оказании ВМП не может быть применена услуга 1.19.1' )
         Endif
+
         If Empty( human_2->TAL_NUM )
           AAdd( ta, 'ВМП оказана, но не введен номер талона на ВМП' )
         Elseif ( human->k_data > 0d20220101 ) .and. !Empty( human_2->TAL_NUM ) .and. !valid_number_talon( human_2->TAL_NUM, human->k_data, .f. )
@@ -2564,9 +2565,11 @@ Function verify_sluch( fl_view, ft )
         Elseif !eq_any( Year( human_2->TAL_P ), yearEnd - 1, yearEnd, yearEnd + 1 )
           AAdd( ta, 'дата планируемой госпитализации в соответствии с талоном на ВМП (' + date_8( human_2->TAL_P ) + ') должна быть в текущем или прошлом году' )
         Endif
+
         If Empty( human_2->VIDVMP )
           AAdd( ta, 'ВМП оказана, но не введён вид ВМП' )
-        Elseif AScan( arrV018, {| x| x[ 1 ] == AllTrim( human_2->VIDVMP ) } ) == 0
+//        Elseif AScan( arrV018, {| x| x[ 1 ] == AllTrim( human_2->VIDVMP ) } ) == 0
+        Elseif iif( Year( MK_DATA ) < NEW_THESAURUS_VMP, AScan( arrV018, {| x| x[ 1 ] == AllTrim( human_2->VIDVMP ) } ) == 0, AScan( arrV018, {| x| x[ 1 ] == Val( human_2->VIDVMP ) } ) == 0 )
           AAdd( ta, 'Не найден вид ВМП "' + human_2->VIDVMP + '" в справочнике V018' )
         Elseif Empty( human_2->METVMP )
           AAdd( ta, 'ВМП оказана, введён вид ВМП, но не введён метод ВМП' )
@@ -2619,6 +2622,7 @@ Function verify_sluch( fl_view, ft )
         Else
           AAdd( ta, 'Не найден метод ВМП ' + lstr( human_2->METVMP ) + ' в справочнике V019' )
         Endif
+        //
       Else
         human_2->VMP     := 0
         human_2->VIDVMP  := ''

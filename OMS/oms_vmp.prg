@@ -5,7 +5,7 @@
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
 
-// 12.12.26 в GET-е вернуть строку из справочника V018
+// 23.12.26 в GET-е вернуть строку из справочника V018
 Function f_get_vidvmp( k, r, c, diagnoze, k_date )
 
   // diagnoze - диагноз случая
@@ -33,10 +33,17 @@ Function f_get_vidvmp( k, r, c, diagnoze, k_date )
 
   arr := {}
   For i := 1 To Len( arrV018 )
-    If ( kk := AScan( arr_vid, {| x| x == AllTrim( arrV018[ i, 1 ] ) } ) ) > 0
-      sTmp := PadL( arrV018[ i, 1 ], 5 ) + '.'
-      AAdd( arr, { PadR( sTmp + arrV018[ i, 2 ], 76 ), arrV018[ i, 1 ] } )
-    Endif
+    if Year( k_date ) < NEW_THESAURUS_VMP
+      If ( kk := AScan( arr_vid, {| x| x == AllTrim( arrV018[ i, 1 ] ) } ) ) > 0
+        sTmp := PadL( arrV018[ i, 1 ], 5 ) + '.'
+        AAdd( arr, { PadR( sTmp + arrV018[ i, 2 ], 76 ), arrV018[ i, 1 ] } )
+      Endif
+    else
+      If ( kk := AScan( arr_vid, {| x| x == AllTrim( Str( arrV018[ i, 1 ] ) ) } ) ) > 0
+        sTmp := PadL( Str( arrV018[ i, 1 ] ), 5 ) + '.'
+        AAdd( arr, { PadR( sTmp + arrV018[ i, 2 ], 76 ), AllTrim( Str( arrV018[ i, 1 ] ) ) } )
+      Endif
+    endif
   Next
   If Empty( k )
     k := svidvmp
@@ -140,15 +147,21 @@ Function f_valid_vidvmp( get, old, vidvmp, /*@*/mmetvmp, /*@*/m1metvmp )
 
   Return .t.
 
-// 25.01.23 вернуть строку вида ВМП
+// 23.12.26 вернуть строку вида ВМП 
 Function ret_v018( lVIDVMP, lk_data )
 
   Local i, s := Space( 10 )
   Local arrV018 := getv018( lk_data )
 
-  If !Empty( lVIDVMP ) .and. ( i := AScan( arrV018, {| x| x[ 1 ] == AllTrim( lVIDVMP ) } ) ) > 0
-    s := arrV018[ i, 1 ] + '.' + arrV018[ i, 2 ]
-  Endif
+  if year( lk_data ) < NEW_THESAURUS_VMP
+    If !Empty( lVIDVMP ) .and. ( i := AScan( arrV018, {| x| x[ 1 ] == AllTrim( lVIDVMP ) } ) ) > 0
+      s := arrV018[ i, 1 ] + '.' + arrV018[ i, 2 ]
+    Endif
+  else
+    If !Empty( lVIDVMP ) .and. ( i := AScan( arrV018, {| x| x[ 1 ] == Val( lVIDVMP ) } ) ) > 0
+      s := AllTrim( Str( arrV018[ i, 1 ] ) ) + '.' + arrV018[ i, 2 ]
+    Endif
+  endif
 
   Return s
 
