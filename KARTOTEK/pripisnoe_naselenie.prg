@@ -1781,8 +1781,7 @@ Function pripisnoe_naselenie_create_sverka_NEW_QA2()
     If !fl .and. kart2->mo_pr == glob_mo()[ _MO_KOD_TFOMS ]
       fl := .t.
     Endif
-    //
-
+      //
     if fl 
       fl := .f.
       flag_povtor := .F.
@@ -1793,6 +1792,9 @@ Function pripisnoe_naselenie_create_sverka_NEW_QA2()
         goto (human->kod)
         select HUMAN 
         do while kart->kod == human->kod_k .and. !eof()
+          select human_
+          goto (human->kod)
+          select HUMAN 
           if human->tip_h < 4 // пока только данный контроль year(human->k_data) > 2025 .and.
             if human_->reestr < 1 // не в реестрах
               //if human->komu == 0 // только ОМС 
@@ -1822,12 +1824,12 @@ Function pripisnoe_naselenie_create_sverka_NEW_QA2()
           tmp->kod_hum := 0
         endif 
       endif
-    /*else  
-      kol_err++
-      @ MaxRow(), 50 Say kol_err Color color0
-      mydebug(, kart->kod)
-      mydebug(, t_err)
-      mydebug(, kart->fio)*/
+    //else  
+     // kol_err++
+     // @ MaxRow(), 50 Say kol_err Color color0
+     // mydebug(, kart->kod)
+     // mydebug(, t_err)
+     // mydebug(, kart->fio)
     endif  
     //
     Select KART
