@@ -554,18 +554,18 @@ Function getv018( dateSl )
   Local aTable
   Local nI
 
-//  Static hV018, lHashV018 := .f.
+  Static hV018, lHashV018 := .f.
 
   // при отсутствии ХЭШ-массива создадим его
-//  If !lHashV018
-//    hV018 := hb_Hash()
-//    lHashV018 := .t.
-//  Endif
+  If !lHashV018
+    hV018 := hb_Hash()
+    lHashV018 := .t.
+  Endif
 
   // получим массив V018 из хэша по ключу ГОД ОКОНЧАНИЯ СЛУЧАЯ, или загрузим его из справочника
-//  If hb_HHasKey( hV018, yearSl )
-//    _arr := hb_HGet( hV018, yearSl )
-//  Else
+  If hb_HHasKey( hV018, yearSl )
+    aVid_VMP := hb_HGet( hV018, yearSl )
+  Else
     aVid_VMP := {}
     db := opensql_db()
     if yearSl < NEW_THESAURUS_VMP
@@ -598,7 +598,8 @@ Function getv018( dateSl )
       If Len( aTable ) > 1
         For nI := 2 To Len( aTable )
           If ( Year( CToD( aTable[ nI, 3 ] ) ) <= yearSl ) .and. ( Empty( CToD( aTable[ nI, 4 ] ) ) .or. Year( CToD( aTable[ nI, 4 ] ) ) >= yearSl )   // только если поле окончания действия пусто
-            AAdd( aVid_VMP, { Val( aTable[ nI, 1 ] ), AllTrim( aTable[ nI, 2 ] ), CToD( aTable[ nI, 3 ] ), CToD( aTable[ nI, 4 ] ) } )
+//            AAdd( aVid_VMP, { Val( aTable[ nI, 1 ] ), AllTrim( aTable[ nI, 2 ] ), CToD( aTable[ nI, 3 ] ), CToD( aTable[ nI, 4 ] ) } )
+            AAdd( aVid_VMP, { str( Val( aTable[ nI, 1 ] ) ), AllTrim( aTable[ nI, 2 ] ), CToD( aTable[ nI, 3 ] ), CToD( aTable[ nI, 4 ] ) } )
           Endif
         Next
       Endif
@@ -606,10 +607,10 @@ Function getv018( dateSl )
     db := nil
     ASort( aVid_VMP,,, {| x, y| x[ 1 ] < y[ 1 ] } )
     // поместим в ХЭШ-массив
-//    hV018[ yearSl ] := _arr
-//  Endif
+    hV018[ yearSl ] := aVid_VMP
+  Endif
   If Empty( aVid_VMP )
-    alertx( 'На дату ' + DToC( dateSl ) + ' V018 отсутствуют!' )
+    alertx( 'На дату ' + DToC( dateSl ) + ' виды ВМП ( V018 ) отсутствуют!' )
   Endif
 
   Return aVid_VMP

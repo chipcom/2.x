@@ -2568,8 +2568,7 @@ Function verify_sluch( fl_view, ft )
 
         If Empty( human_2->VIDVMP )
           AAdd( ta, 'ВМП оказана, но не введён вид ВМП' )
-//        Elseif AScan( arrV018, {| x| x[ 1 ] == AllTrim( human_2->VIDVMP ) } ) == 0
-        Elseif iif( Year( MK_DATA ) < NEW_THESAURUS_VMP, AScan( arrV018, {| x| x[ 1 ] == AllTrim( human_2->VIDVMP ) } ) == 0, AScan( arrV018, {| x| x[ 1 ] == Val( human_2->VIDVMP ) } ) == 0 )
+        Elseif AScan( arrV018, {| x| x[ 1 ] == AllTrim( human_2->VIDVMP ) } ) == 0
           AAdd( ta, 'Не найден вид ВМП "' + human_2->VIDVMP + '" в справочнике V018' )
         Elseif Empty( human_2->METVMP )
           AAdd( ta, 'ВМП оказана, введён вид ВМП, но не введён метод ВМП' )
