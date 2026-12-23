@@ -76,7 +76,7 @@ Function fff_init_r01()
     do while !eof()
       tt := R05->KOD_XML
       select mo_xml
-      goto ( tt )
+      goto (tt)
       deleterec()
       select R05 
       skip
@@ -151,7 +151,7 @@ Function f_create_r05()
 
   Return Nil
 
-// 17.12.26 Ввод/редактирование плана-графика диспансеризации на год
+// 23.12.26 Ввод/редактирование плана-графика диспансеризации на год
 Function f1_create_r05()
 
   Local r1 := 13+3, buf, buf24 := save_maxrow(), tmp_color := SetColor( cDataCGet )
@@ -161,7 +161,7 @@ Function f1_create_r05()
   buf := box_shadow( r1, 2, MaxRow() -2, 77,, 'План-график на ' + lstr( YEAR_UPLOAD_DISPANSER ) + ' год', color8 )
   Do While .t.
     @ r1 + 1, 54 Say '| прикреплённое' Color color14
-    @ r1 + 2, 4 Say 'Приказ КЗ ВО № 3483 от' Get mdate When .f.
+    @ r1 + 2, 4 Say 'Приказ КЗ ВО № 3645 от' Get mdate When .f.
     @ Row(), Col() + 12 Say '_план_|_количество___' Color color14
     @ r1 + 3, 4 Say 'Численность лиц для диспансеризации (всего)' Get mkol1  Pict '99999'
     @ Row(), Col() + 1 Say '|' Color color14 Get skol1 Color color8 Pict '99999' When .f.
