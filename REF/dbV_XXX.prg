@@ -617,11 +617,11 @@ Function getv018( dateSl )
 
 // =========== V019 ===================
 //
-// 25.01.23 возвращает массив V019
+// 24.12.26 возвращает массив V019 Классификатор методов высокотехнологичной медицинской помощи (HMet)
 Function getv019( dateSl )
 
   Local yearSl := Year( dateSl )
-  Local _arr
+  Local aMethodVMP
   Local db
   Local aTable
   Local nI
@@ -636,40 +636,67 @@ Function getv019( dateSl )
 
   // получим массив V019 из хэша по ключу ГОД ОКОНЧАНИЯ СЛУЧАЯ, или загрузим его из справочника
   If hb_HHasKey( hV019, yearSl )
-    _arr := hb_HGet( hV019, yearSl )
+    aMethodVMP := hb_HGet( hV019, yearSl )
   Else
-    _arr := {}
+    aMethodVMP := {}
     db := opensql_db()
     Set( _SET_DATEFORMAT, 'yyyy-mm-dd' )
 
-    aTable := sqlite3_get_table( db, 'SELECT ' + ;
-      'idhm, ' + ;
-      'hmname, ' + ;
-      'diag, ' + ;
-      'hvid, ' + ;
-      'hgr, ' + ;
-      'hmodp, ' + ;
-      'idmodp, ' + ;
-      'datebeg, ' + ;
-      'dateend ' + ;
-      'FROM v019' )
+    if yearSl < NEW_THESAURUS_VMP
+      aTable := sqlite3_get_table( db, 'SELECT ' + ;
+        'idhm, ' + ;
+        'hmname, ' + ;
+        'diag, ' + ;
+        'hvid, ' + ;
+        'hgr, ' + ;
+        'hmodp, ' + ;
+        'idmodp, ' + ;
+        'datebeg, ' + ;
+        'dateend ' + ;
+        'FROM v019' )
+
+    else
+      // Справочник МЗ РФ OID - 1.2.643.5.1.13.13.11.1493
+      aTable := sqlite3_get_table( db, 'SELECT ' + ;
+        'M.id, ' + ;
+        'METH.method, ' + ;
+        'M.icd_10, ' + ;
+        'M.id_name, ' + ;
+        'M.i_group, ' + ;
+        'M.id_profile, ' + ;
+        'M.id_model, ' + ;
+        'M.date_begin, ' + ;
+        'M.date_end ' + ;
+        'FROM ' + ;
+        'm005 AS M, ' + ;
+        'method_VMP AS METH ' + ;
+        'WHERE M.id_method = METH.id' )
+    endif
+
+/*      
+*/
     If Len( aTable ) > 1
       For nI := 2 To Len( aTable )
         If ( Year( CToD( aTable[ nI, 8 ] ) ) <= yearSl ) .and. ( Empty( CToD( aTable[ nI, 9 ] ) ) .or. Year( CToD( aTable[ nI, 9 ] ) ) >= yearSl )   // только если поле окончания действия пусто
-          AAdd( _arr, { Val( aTable[ nI, 1 ] ), AllTrim( aTable[ nI, 2 ] ), ;
-            AClone( split( AllTrim( aTable[ nI, 3 ] ), ', ' ) ), ;
-            AllTrim( aTable[ nI, 4 ] ), CToD( aTable[ nI, 8 ] ), CToD( aTable[ nI, 9 ] ), ;
-            Val( aTable[ nI, 5 ] ), Val( aTable[ nI, 7 ] ) ;
-            } )
+//          if yearSl < NEW_THESAURUS_VMP
+            AAdd( aMethodVMP, { Val( aTable[ nI, 1 ] ), AllTrim( aTable[ nI, 2 ] ), ;
+              AClone( split( AllTrim( aTable[ nI, 3 ] ), ', ' ) ), ;
+              AllTrim( aTable[ nI, 4 ] ), CToD( aTable[ nI, 8 ] ), CToD( aTable[ nI, 9 ] ), ;
+              Val( aTable[ nI, 5 ] ), Val( aTable[ nI, 7 ] ) ;
+              } )
+//          else
+//          endif
         Endif
       Next
     Endif
     Set( _SET_DATEFORMAT, 'dd.mm.yyyy' )
     db := nil
-    ASort( _arr, , , {| x, y| x[ 1 ] < y[ 1 ] } )
-    hV019[ yearSl ] := _arr
+    ASort( aMethodVMP, , , {| x, y| x[ 1 ] < y[ 1 ] } )
+    hV019[ yearSl ] := aMethodVMP
+altd()
   Endif
-  Return _arr
+
+  Return aMethodVMP
 
 // =========== V020 ===================
 //
