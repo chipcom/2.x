@@ -624,7 +624,7 @@ Function getv019( dateSl )
   Local aMethodVMP
   Local db
   Local aTable
-  Local nI
+  Local nI, i, aTemp
 
   Static hV019, lHashV019 := .f.
 
@@ -642,7 +642,7 @@ Function getv019( dateSl )
     db := opensql_db()
     Set( _SET_DATEFORMAT, 'yyyy-mm-dd' )
 
-    if yearSl < NEW_THESAURUS_VMP
+//    if yearSl < NEW_THESAURUS_VMP
       aTable := sqlite3_get_table( db, 'SELECT ' + ;
         'idhm, ' + ;
         'hmname, ' + ;
@@ -655,6 +655,7 @@ Function getv019( dateSl )
         'dateend ' + ;
         'FROM v019' )
 
+/*
     else
       // Справочник МЗ РФ OID - 1.2.643.5.1.13.13.11.1493
       aTable := sqlite3_get_table( db, 'SELECT ' + ;
@@ -672,20 +673,35 @@ Function getv019( dateSl )
         'method_VMP AS METH ' + ;
         'WHERE M.id_method = METH.id' )
     endif
-
-/*      
+        'M.id_method ' + ;
 */
+
     If Len( aTable ) > 1
       For nI := 2 To Len( aTable )
-        If ( Year( CToD( aTable[ nI, 8 ] ) ) <= yearSl ) .and. ( Empty( CToD( aTable[ nI, 9 ] ) ) .or. Year( CToD( aTable[ nI, 9 ] ) ) >= yearSl )   // только если поле окончания действия пусто
-//          if yearSl < NEW_THESAURUS_VMP
+//        If ( Year( CToD( aTable[ nI, 8 ] ) ) <= yearSl ) .and. ( Empty( CToD( aTable[ nI, 9 ] ) ) .or. Year( CToD( aTable[ nI, 9 ] ) ) >= yearSl )   // только если поле окончания действия пусто
+          if yearSl < NEW_THESAURUS_VMP
             AAdd( aMethodVMP, { Val( aTable[ nI, 1 ] ), AllTrim( aTable[ nI, 2 ] ), ;
               AClone( split( AllTrim( aTable[ nI, 3 ] ), ', ' ) ), ;
               AllTrim( aTable[ nI, 4 ] ), CToD( aTable[ nI, 8 ] ), CToD( aTable[ nI, 9 ] ), ;
               Val( aTable[ nI, 5 ] ), Val( aTable[ nI, 7 ] ) ;
               } )
-//          else
-//          endif
+/*
+          else
+            if ( i := AScan( aMethodVMP, { | x| x[ 10 ] == Val( aTable[ nI, 10 ] ) } ) ) > 0
+              aTemp := aTable[ nI, 3 ]
+              AAdd( aTemp, AllTrim( aTable[ nI, 3 ] ) )
+              aMethodVMP[ i, 3 ] := aTemp
+            else
+              aTemp := {}
+              AAdd( aTemp, AllTrim( aTable[ nI, 3 ] ) )
+              AAdd( aMethodVMP, { Val( aTable[ nI, 1 ] ), AllTrim( aTable[ nI, 2 ] ), ;
+                aTemp, ;
+                AllTrim( aTable[ nI, 4 ] ), CToD( aTable[ nI, 8 ] ), CToD( aTable[ nI, 9 ] ), ;
+                Val( aTable[ nI, 5 ] ), Val( aTable[ nI, 7 ] ) ;
+                } )
+            endif
+          endif
+*/
         Endif
       Next
     Endif
@@ -693,7 +709,6 @@ Function getv019( dateSl )
     db := nil
     ASort( aMethodVMP, , , {| x, y| x[ 1 ] < y[ 1 ] } )
     hV019[ yearSl ] := aMethodVMP
-altd()
   Endif
 
   Return aMethodVMP
