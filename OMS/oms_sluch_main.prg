@@ -4,7 +4,7 @@
 #include 'chip_mo.ch'
 #include 'chip_color.ch'
 
-// 13.12.26 добавление или редактирование случая (листа учета)
+// 27.12.26 добавление или редактирование случая (листа учета)
 Function oms_sluch_main( Loc_kod, kod_kartotek )
   // Loc_kod - код по БД human.dbf (если =0 - добавление листа учета)
   // kod_kartotek - код по БД kartotek.dbf (если =0 - добавление в картотеку)
@@ -191,7 +191,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
 
   Private m1NAPR_MO, mNAPR_MO, mNAPR_DATE, mNAPR_V, m1NAPR_V, mMET_ISSL, m1MET_ISSL, ;
     mshifr, mshifr1, mname_u, mU_KOD, cur_napr := 0, count_napr := 0, tip_onko_napr := 0
-  Private mm_DS1_T := getn018()
+  Private mm_DS1_T  // := getn018()
   Private mm_PR_CONS := getn019() // N019
 
   If Empty( st_rez_gist ) // для гистологии в поликлинике
@@ -1048,6 +1048,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         Next
         mPR_CONS := inieditspr( A__MENUVERT, mm_PR_CONS, m1PR_CONS )
         //
+        mm_DS1_T := getn018( mk_data )
         lmm_DS1_T := AClone( mm_DS1_T )
         If eq_any( m1usl_ok, USL_OK_HOSPITAL, USL_OK_DAY_HOSPITAL ) // m1usl_ok < 3
           del_array( lmm_DS1_T, 5 ) // удалим диспансерное наблюдение
@@ -1444,32 +1445,32 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
           @ ++j, 3 Say 'Стадия заболевания:' Get mSTAD ;
             reader {| x| menu_reader( x, mm_N002, A__MENUVERT, , , .f. ) } ;
             valid {| g| f_valid_tnm( g ),  mSTAD := PadR( mSTAD, 5 ), .t. } ;
-            When Between( m1ds1_t, 0, 4 ) ;
+            When Between( m1ds1_t, convertDS1_T( MK_DATA, 0 ), convertDS1_T( MK_DATA, 4 ) ) ;
             Color COLGET_MENU
           @ j, Col() Say ' Tumor' Get mONK_T ;
             reader {| x| menu_reader( x, f_define_tnm( 3, mkod_diag, mk_data, mSTAD ), A__MENUVERT, , , .f. ) } ;
             valid {| g| f_valid_tnm( g ),  mONK_T := PadR( mONK_T, 5 ), .t. } ;
-            When m1ds1_t == 0 .and. m1vzros_reb == 0 ;
+            When m1ds1_t == convertDS1_T( MK_DATA, 0 ) .and. m1vzros_reb == 0 ;
             Color COLGET_MENU
           @ j, Col() Say ' Nodus' Get mONK_N ;
             reader {| x| menu_reader( x, f_define_tnm( 4, mkod_diag, mk_data, mSTAD, m1ONK_T ), A__MENUVERT, , , .f. ) } ;
             valid {| g| f_valid_tnm( g ),  mONK_N := PadR( mONK_N, 5 ), .t. } ;
-            When m1ds1_t == 0 .and. m1vzros_reb == 0 ;
+            When m1ds1_t == convertDS1_T( MK_DATA, 0 ) .and. m1vzros_reb == 0 ;
             Color COLGET_MENU
           @ j, Col() Say ' Metastasis' Get mONK_M ;
             reader {| x| menu_reader( x, f_define_tnm( 5, mkod_diag, mk_data, mSTAD, m1ONK_T, m1ONK_N ), A__MENUVERT, , , .f. ) } ;
             valid {| g| f_valid_tnm( g ),  mONK_M := PadR( mONK_M, 5 ), .t. } ;
-            When m1ds1_t == 0 .and. m1vzros_reb == 0 ;
+            When m1ds1_t == convertDS1_T( MK_DATA, 0 ) .and. m1vzros_reb == 0 ;
             Color COLGET_MENU
           @ ++j, 5 Say 'Наличие отдаленных метастазов (при рецидиве или прогрессировании)' Get mMTSTZ ;
             reader {| x| menu_reader( x, mm_danet(), A__MENUVERT, , , .f. ) } ;
-            When eq_any( m1DS1_T, 1, 2 ) ;
+            When eq_any( m1DS1_T, convertDS1_T( MK_DATA, 1 ), convertDS1_T( MK_DATA, 2 ) ) ;
             Color COLGET_MENU
 //        endif
 
         // проведение гистологии или иммуногистохимии
         If ! only_control_onko( mNPR_MO, mNPR_DATE, m1rslt, m1ishod ) .or. is_VOLGAMEDLAB()
-          If Len( mm_N009 ) == 0 .and. Len( mm_N012 ) == 0 .and. m1DS1_T != 5
+          If Len( mm_N009 ) == 0 .and. Len( mm_N012 ) == 0 .and. m1DS1_T != convertDS1_T( MK_DATA, 5 )
             If is_gisto
               @ ++j, 3 Say 'Результаты гистологии' Get mrez_gist ;
                 reader {| x| menu_reader( x, { {| k, r, c| get_rez_gist( k, r, c ) } }, A__FUNCTION, , , .f. ) }
@@ -1677,7 +1678,7 @@ Function oms_sluch_main( Loc_kod, kod_kartotek )
         Zap
         If eq_any( m1B_DIAG, 97, 98 ) // гистология:98-сделана, 97-нет результата
 
-          if m1DS1_T == 5 .and. Len( mm_N009 ) == 0 .and. Len( mm_N012 ) == 0
+          if m1DS1_T == convertDS1_T( MK_DATA, 5 ) .and. Len( mm_N009 ) == 0 .and. Len( mm_N012 ) == 0
             tdiag->( dbAppend() )       //  Append Blank
             tdiag->DIAG_DATE := mDIAG_DATE
             tdiag->DIAG_TIP := 1 // 1 - гистологический признак

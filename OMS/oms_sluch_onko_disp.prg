@@ -7,7 +7,7 @@
 // согласно письму ТФОМС 09-30-376/1 от 09.11.22 года
 #define CHILD_EXIST .f. // учитывать несовершеннолетних или нет
 
-// 31.03.26 добавление или редактирование случая (листа учета)
+// 27.12.26 добавление или редактирование случая (листа учета)
 Function oms_sluch_onko_disp( Loc_kod, kod_kartotek )
 
   // Loc_kod - код по БД human.dbf (если =0 - добавление листа учета)
@@ -645,7 +645,7 @@ Function oms_sluch_onko_disp( Loc_kod, kod_kartotek )
         addrec( 7 )
         sl->kod := mkod
       Endif
-      sl->DS1_T := 4  // согласно письма ТФОМС
+      sl->DS1_T := convertDS1_T( MK_DATA, 4 )  // согласно письма ТФОМС
       sl->STAD := m1STAD
 
       g_use( dir_server() + 'mo_onkco', dir_server() + 'mo_onkco',  'CO' )

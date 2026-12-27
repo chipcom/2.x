@@ -558,7 +558,7 @@ Function f2_impxml_from_lis( ta )
 
   Return f2_import_from_lis( 2 )
 
-// 24.11.26
+// 26.12.26
 Function f2_import_from_lis( par )
 
   Static siu := 0, jsiu := 0
@@ -1137,7 +1137,7 @@ Function f2_import_from_lis( par )
       human->CENA := human->CENA_1 := sstoim
       If is_mgi
         human_->VRACH := hu->kod_vr
-        f_lis_mgi( human->kod, arr_order[ j ] )
+        f_lis_mgi( human->kod, arr_order[ j ], human->K_DATA )
       Endif
       AAdd( aat, { Seconds(), Len( arr_order[ j, LISS_USL ] ) } )
     Endif
@@ -1168,8 +1168,8 @@ Local  a_mo_prik, i
 Return .T.
 
 
-// 12.09.23 записать онкологическую добавку по МГИ
-Function f_lis_mgi( mkod, ao )
+// 26.12.26 записать онкологическую добавку по МГИ
+Function f_lis_mgi( mkod, ao, dk )
 
   Local i, ar_N012 := {}
   Local aN012_DS := getds_n012(), it
@@ -1183,7 +1183,7 @@ Function f_lis_mgi( mkod, ao )
   Select SL
   addrec( 7 )
   sl->kod := mkod
-  sl->DS1_T := 5
+  sl->DS1_T := convertDS1_T( dk, 5 )
   sl->b_diag := 98 // выполнено (результат получен)
   //
   If ( i := AScan( glob_MGI(), {| x| x[ 1 ] == ao[ LISS_USL, 1, LISU_SHIFR ] } ) ) > 0 // услуга входит в список ТФОМС

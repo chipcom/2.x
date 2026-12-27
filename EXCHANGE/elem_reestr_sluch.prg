@@ -498,7 +498,7 @@ Function elem_reestr_sluch( oXmlDoc, p_tip_reestr, _nyear, kod_smo  )
 
 //    If ( is_oncology > 0 .or. is_oncology_smp > 0 ) .and. ! lTypeLUOnkoDisp
     If ( is_oncology > 0 .or. is_oncology_smp > 0 ) .or. lTypeLUOnkoDisp
-      tag_consilium( oSl )
+      tag_consilium( oSl, _nyear )
 /*
       // заполним сведения о консилиумах для XML-документа
       oCONS := oSL:add( hxmlnode():new( 'CONS' ) ) // консилиумов м.б.несколько (но у нас один)

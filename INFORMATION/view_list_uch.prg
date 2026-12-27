@@ -834,7 +834,7 @@ Function print_l_uch_disp( sh )
 
   Return Nil
 
-// 09.11.26 добавка по онкологии к листу учёта
+// 26.12.26 добавка по онкологии к листу учёта
 Function print_luch_onk( dk,  diag, sh )
 
   Local mm_DS1_T
@@ -869,7 +869,7 @@ Function print_luch_onk( dk,  diag, sh )
 
   If f_is_oncology( 1 ) == 2 .and. eq_any( human_->USL_OK, USL_OK_HOSPITAL, USL_OK_DAY_HOSPITAL )
 
-    mm_DS1_T := getn018()  // N018
+    mm_DS1_T := getn018( dk )  // N018
     mm_usl_tip := getn013()
     fname := prefixfilerefname( dk ) + 'shema'
 

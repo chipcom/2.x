@@ -528,8 +528,8 @@ Function getn017()
 
 // =========== N018 ===================
 //
-// 19.09.23 вернуть массив ФФОМС N018.xml Классификатор поводов обращения (OnkReas)
-Function getn018()
+// 26.12.26 вернуть массив ФФОМС N018.xml Классификатор поводов обращения (OnkReas)
+Function getn018( dk )
 
   // возвращает массив N018 поводов обращения (OnkReas)
   Static _arr
@@ -554,11 +554,14 @@ Function getn018()
       'FROM n018' )
     If Len( aTable ) > 1
       For nI := 2 To Len( aTable )
-        AAdd( _arr, { AllTrim( aTable[ nI, 2 ] ), Val( aTable[ nI, 1 ] ) } )
+        if between_date( CToD( aTable[ nI, 3 ] ), CToD( aTable[ nI, 4 ] ), dk )
+          AAdd( _arr, { AllTrim( aTable[ nI, 2 ] ), Val( aTable[ nI, 1 ] ) } )
+        endif
       Next
     Endif
     db := nil
   Endif
+
   Return _arr
 
 // =========== N019 ===================

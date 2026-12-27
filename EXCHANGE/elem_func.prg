@@ -23,8 +23,8 @@ function tag_telemedicina( oSl, aUslugi )
 
   return nil
 
-// 21.12.26
-function tag_consilium( oSl )
+// 26.12.26
+function tag_consilium( oSl, nyear )
 
   local oCONS
 
@@ -32,12 +32,14 @@ function tag_consilium( oSl )
   oCONS := oSL:add( hxmlnode():new( 'CONS' ) ) // консилиумов м.б.несколько (но у нас один)
   mo_add_xml_stroke( oCONS, 'PR_CONS', lstr( onkco->PR_CONS ) )
   If !Empty( onkco->DT_CONS )
-    mo_add_xml_stroke( oCONS, 'DT_CONS', date2xml( onkco->DT_CONS ) )
+    if nyear < 2027 .or. ( nyear >= 2027 .and. eq_any( onkco->PR_CONS, 1, 2, 3, 5 ) )
+      mo_add_xml_stroke( oCONS, 'DT_CONS', date2xml( onkco->DT_CONS ) )
+    endif
   Endif
 
   return nil
 
-// 21.12.26
+// 27.12.26
 function tag_onk_sl( oSl, nyear )
 
   local oONK_SL, oDIAG, oPROT, oONK, j
@@ -45,12 +47,12 @@ function tag_onk_sl( oSl, nyear )
 
   arr_onkdi := collect_schet_onkdi()
   arr_onkpr := collect_schet_onkpr()
-  arr_onk_usl := collect_schet_onkusl()
+  arr_onk_usl := collect_schet_onkusl( nyear )
 
   // заполним сведения об онкологии для XML-документа
   oONK_SL := oSL:add( hxmlnode():new( 'ONK_SL' ) )
   mo_add_xml_stroke( oONK_SL, 'DS1_T', lstr( onksl->DS1_T ) )
-  If Between( onksl->DS1_T, 0, 4 )
+  If Between( onksl->DS1_T, convertDS1_T( nyear, 0 ), convertDS1_T( nyear, 4 ) )
     If ! Empty( onksl->STAD )
       mo_add_xml_stroke( oONK_SL, 'STAD', lstr( onksl->STAD ) )
     Endif
@@ -67,9 +69,20 @@ function tag_onk_sl( oSl, nyear )
         Endif
       Endif
     endif
-    If Between( onksl->DS1_T, 1, 2 ) .and. onksl->MTSTZ == 1
-      mo_add_xml_stroke( oONK_SL, 'MTSTZ', lstr( onksl->MTSTZ ) )
-    Endif
+    if onksl->MTSTZ == 1
+      if nyear < 2027
+        If Between( onksl->DS1_T, 1, 2 )
+          mo_add_xml_stroke( oONK_SL, 'MTSTZ', lstr( onksl->MTSTZ ) )
+        Endif
+      else
+        If Between( onksl->DS1_T, 2, 3 )
+          mo_add_xml_stroke( oONK_SL, 'MTSTZ', '2' )
+        Endif
+      endif
+    endif
+//    If Between( onksl->DS1_T, iif( nyear < 2027, 1, 2 ), iif( nyear < 2027, 2, 3 ) ) .and. onksl->MTSTZ == 1
+//      mo_add_xml_stroke( oONK_SL, 'MTSTZ', lstr( onksl->MTSTZ ) )
+//    Endif
   Endif
   If eq_ascan( arr_onk_usl, 3, 4 )
     mo_add_xml_stroke( oONK_SL, 'SOD', lstr( onksl->sod, 6, 2 ) )
@@ -80,18 +93,24 @@ function tag_onk_sl( oSl, nyear )
     mo_add_xml_stroke( oONK_SL, 'HEI', lstr( onksl->HEI ) )
     mo_add_xml_stroke( oONK_SL, 'BSA', lstr( onksl->BSA, 5, 2 ) )
   Endif
+
   For j := 1 To Len( arr_onkdi )
-    If ! Empty( arr_onkdi[ j, 1 ] ) // только если заполнена дата исследования
-      // заполним сведения о диагностических услугах для XML-документа
-      oDIAG := oONK_SL:add( hxmlnode():new( 'B_DIAG' ) )
-      mo_add_xml_stroke( oDIAG, 'DIAG_DATE', date2xml( arr_onkdi[ j, 1 ] ) )
-      mo_add_xml_stroke( oDIAG, 'DIAG_TIP', lstr( arr_onkdi[ j, 2 ] ) )
-      mo_add_xml_stroke( oDIAG, 'DIAG_CODE', lstr( arr_onkdi[ j, 3 ] ) )
-      If arr_onkdi[ j, 4 ] > 0
-        mo_add_xml_stroke( oDIAG, 'DIAG_RSLT', lstr( arr_onkdi[ j, 4 ] ) )
+
+    if nyear < 2027 .or. ( nyear >= 2027 .and. eq_any( human_->USL_OK, 1, 2 ) .and. ;
+        Between( onksl->DS1_T, 1, 3 ) )
+
+      If ! Empty( arr_onkdi[ j, 1 ] ) // только если заполнена дата исследования
+        // заполним сведения о диагностических услугах для XML-документа
+        oDIAG := oONK_SL:add( hxmlnode():new( 'B_DIAG' ) )
+        mo_add_xml_stroke( oDIAG, 'DIAG_DATE', date2xml( arr_onkdi[ j, 1 ] ) )
+        mo_add_xml_stroke( oDIAG, 'DIAG_TIP', lstr( arr_onkdi[ j, 2 ] ) )
+        mo_add_xml_stroke( oDIAG, 'DIAG_CODE', lstr( arr_onkdi[ j, 3 ] ) )
+        If arr_onkdi[ j, 4 ] > 0
+          mo_add_xml_stroke( oDIAG, 'DIAG_RSLT', lstr( arr_onkdi[ j, 4 ] ) )
+        Endif
+        mo_add_xml_stroke( oDIAG, 'REC_RSLT', '1' )
       Endif
-      mo_add_xml_stroke( oDIAG, 'REC_RSLT', '1' )
-    Endif
+    endif
   Next j
   For j := 1 To Len( arr_onkpr )
     // заполним сведения о противоказаниях и отказах для XML-документа
@@ -99,7 +118,7 @@ function tag_onk_sl( oSl, nyear )
     mo_add_xml_stroke( oPROT, 'PROT', lstr( arr_onkpr[ j, 1 ] ) )
     mo_add_xml_stroke( oPROT, 'D_PROT', date2xml( arr_onkpr[ j, 2 ] ) )
   Next j
-  If human_->USL_OK < 3 .and. iif( human_2->VMP == 1, .t., Between( onksl->DS1_T, 0, 2 ) ) .and. Len( arr_onk_usl ) > 0
+  If human_->USL_OK < 3 .and. iif( human_2->VMP == 1, .t., Between( onksl->DS1_T, convertDS1_T( nyear, 0 ), convertDS1_T( nyear, 2 ) ) ) .and. Len( arr_onk_usl ) > 0
     Select ONKUS
     onkus->( dbSeek( Str( human->kod, 7 ) ) )   //  find ( Str( human->kod, 7 ) )
     Do While onkus->kod == human->kod .and. ! onkus->( Eof() )
@@ -633,14 +652,14 @@ Function collect_schet_onkpr()
 
   Return arr_onkpr
 
-// 19.08.25
-Function collect_schet_onkusl()
+// 27.12.26
+Function collect_schet_onkusl( nyear )
 
   Local arr_onkusl, tmpSelect
 
   tmpSelect := Select()
   arr_onkusl := {}
-  If iif( human_2->VMP == 1, .t., Between( onksl->DS1_T, 0, 2 ) )
+  If iif( human_2->VMP == 1, .t., Between( onksl->DS1_T, convertDS1_T( nyear, 0 ), convertDS1_T( nyear, 2 ) ) )
     dbSelectArea( 'ONKUS' )
     onkus->( dbSeek( Str( human->kod, 7 ) ) )
     Do While onkus->kod == human->kod .and. !onkus->( Eof() )

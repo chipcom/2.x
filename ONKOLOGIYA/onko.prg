@@ -4,6 +4,30 @@
 #include 'edit_spr.ch'
 #include 'chip_mo.ch'
 
+// 27.12.26
+function convertDS1_T( dk, value )
+  // преобразовать код из старого значения N018 в новое значение
+
+  local iRet
+
+  if ValType( dk ) == 'N'
+    if dk < 2027
+      iRet := value
+    else
+      iRet := value + 1
+    endif
+  elseif ValType( dk ) == 'D'
+    if Year( dk ) < 2027
+      iRet := value
+    else
+      iRet := value + 1
+    endif
+  else
+    iRet := value
+  endif
+
+  return iRet
+
 // 07.01.25
 function check_diag_onko_lek_prep( kod_diag )
 
@@ -196,7 +220,7 @@ Function ret_arr_shema( k, dk )
   Endif
   Return ashema[ k ]
 
-// 04.02.22
+// 27.12.26
 Function ret_arr_shema_old( k, k_data )
 
   // возвращает схемы лекарственных терапий для онкологии на дату
@@ -210,11 +234,11 @@ Function ret_arr_shema_old( k, k_data )
   If Empty( ashema[ 1 ] )
     r_use( dir_exe() + prefixfilerefname( _data ) + 'shema', , 'IT' )
     AAdd( ashema[ 1 ], { '-----     без схемы лекарственной терапии', PadR( 'нет', 10 ) } )
-    Index On kod to ( cur_dir() + 'tmp_schema' ) For Left( kod, 2 ) == 'sh' .and. between_date( it->datebeg, it->dateend, _data )
+    Index On FIELD->kod to ( cur_dir() + 'tmp_schema' ) For Left( FIELD->kod, 2 ) == 'sh' .and. between_date( it->datebeg, it->dateend, _data )
     dbEval( {|| AAdd( ashema[ 1 ], { it->kod + Left( it->name, 68 ), it->kod } ) } )
-    Index On kod to ( cur_dir() + 'tmp_schema' ) For Left( kod, 2 ) == 'mt' .and. between_date( it->datebeg, it->dateend, _data )
+    Index On FIELD->kod to ( cur_dir() + 'tmp_schema' ) For Left( FIELD->kod, 2 ) == 'mt' .and. between_date( it->datebeg, it->dateend, _data )
     dbEval( {|| AAdd( ashema[ 2 ], { it->kod + Left( it->name, 68 ), it->kod } ) } )
-    Index On kod to ( cur_dir() + 'tmp_schema' ) For Left( kod, 2 ) == 'fr' .and. between_date( it->datebeg, it->dateend, _data )
+    Index On FIELD->kod to ( cur_dir() + 'tmp_schema' ) For Left( FIELD->kod, 2 ) == 'fr' .and. between_date( it->datebeg, it->dateend, _data )
     dbEval( {|| AAdd( ashema[ 3 ], { it->kod + Left( it->name, 68 ), it->kod, 0, 0 } ) } )
     Use
     For i := 1 To Len( ashema[ 3 ] )
@@ -269,7 +293,7 @@ Function f_is_oncology( r, /*@*/_onk_smp)
   If k == 2
     yes_oncology := .t.
     m1ds_onk := 0
-    mds_onk := inieditspr( A__MENUVERT, mm_danet, m1ds_onk )
+    mds_onk := inieditspr( A__MENUVERT, mm_danet(), m1ds_onk )
     If lprofil == 158
       _onk_smp := k := 1
     Endif

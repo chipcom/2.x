@@ -25,7 +25,7 @@
 #define USL_SVIDPOM  14   // виды оказываемой медицинской помощи
 #define USL_ZAK_SL   15   // признак оплаты по законченному случаю
 
-// 23.12.26 
+// 27.12.26 
 Function verify_sluch( fl_view, ft )
 
   Local arrUslugi := {} // массив содержаший коды услуг в случае 
@@ -1934,20 +1934,20 @@ Function verify_sluch( fl_view, ft )
       Unlock
     Endif
     fl := .t.
-    If l_mdiagnoz_fill .and. Between( onksl->ds1_t, 0, 4 )
+    If l_mdiagnoz_fill .and. Between( onksl->ds1_t, convertDS1_T( yearEnd, 0 ), convertDS1_T( yearEnd, 4 ) )
       If Empty( onksl->STAD ) .and. ! Empty( exists_in_M002( mdiagnoz[ 1 ] ) ) // .and. ( human->k_data < 0d20250701 ) 
         AAdd( ta, 'онкология: не введена стадия заболевания' )
       Else
         f_verify_tnm( 2, onksl->STAD, mdiagnoz[ 1 ], human->k_data, ta )
       Endif
     Endif
-    If kkt > 0 .and. onksl->ds1_t != 5
+    If kkt > 0 .and. onksl->ds1_t != convertDS1_T( yearEnd, 5 )
       AAdd( ta, 'онкология: для отдельных диагностических услуг в поле "Повод обращения" должно быть проставлено "Диагностика"' )
     Endif
-    If Len( arr_povod ) > 0 .and. arr_povod[ 1, 1 ] == 4 .and. onksl->ds1_t != 4
+    If Len( arr_povod ) > 0 .and. arr_povod[ 1, 1 ] == 4 .and. onksl->ds1_t != convertDS1_T( yearEnd, 4 )
       AAdd( ta, 'онкология: в случае диспансерного наблюдения в поле "Повод обращения" должно быть проставлено "диспансерное наблюдение"' )
     Endif
-    If l_mdiagnoz_fill .and. onksl->ds1_t == 0 .and. human->vzros_reb == 0
+    If l_mdiagnoz_fill .and. onksl->ds1_t == convertDS1_T( yearEnd, 0 ) .and. human->vzros_reb == 0
       If Empty( onksl->ONK_T ) .and. ( human->k_data < 0d20250701 )
         fl := .f.
         AAdd( ta, 'онкология: не введен TUMOR заболевания T' )
@@ -2057,7 +2057,7 @@ Function verify_sluch( fl_view, ft )
         If Len( arr_onkdi0 ) > 0
           AAdd( ta, 'не заполнена дата взятия материала' )
         Endif
-        If is_gisto .and. emptyall( Len( ar_N009 ), Len( ar_N012 ) ) .and. ( onksl->DS1_T != 5 )  // взятие гистологии и справочники пустые
+        If is_gisto .and. emptyall( Len( ar_N009 ), Len( ar_N012 ) ) .and. ( onksl->DS1_T != convertDS1_T( yearEnd, 5 ) )  // взятие гистологии и справочники пустые
           If Empty( ngist )
             AAdd( ta, 'для амбулаторного случая по взятию гистологического материала обязательно заполнение поля "Результаты гистологии"' )
           Endif
@@ -2066,7 +2066,7 @@ Function verify_sluch( fl_view, ft )
             If Len( arr_onkdi1 ) > 0
               AAdd( ta, 'для листа учёта по молекулярной генетике не должна заполняться таблица гистологий' )
             Endif
-          Elseif Len( arr_onkdi1 ) != Len( ar_N009 )  .and. ( onksl->DS1_T != 5 )
+          Elseif Len( arr_onkdi1 ) != Len( ar_N009 )  .and. ( onksl->DS1_T != convertDS1_T( yearEnd, 5 ) )
             AAdd( ta, 'ошибки заполнения таблицы гистологий' )
           Endif
           If Len( arr_onkdi2 ) != Len( ar_N012 )
@@ -2128,9 +2128,9 @@ Function verify_sluch( fl_view, ft )
             AAdd( ta, 'не введена услуга для выбранного типа онкологического лечения (' + ;
               { 'хирург.', '', 'лучевая', 'химиолучевая' }[ onkus->USL_TIP ] + ')' )
           Endif
-          If onkus->USL_TIP == 5 .and. onksl->ds1_t != 6
+          If onkus->USL_TIP == 5 .and. onksl->ds1_t != convertDS1_T( yearEnd, 6 )
             AAdd( ta, 'для выбранного повода обращения нельзя вводить "симптоматическое лечение"' )
-          Elseif onkus->USL_TIP == 6 .and. onksl->ds1_t != 5
+          Elseif onkus->USL_TIP == 6 .and. onksl->ds1_t != convertDS1_T( yearEnd, 5 )
             AAdd( ta, 'для выбранного повода обращения нельзя вводить лечение "диагностика"' )
           Endif
         Endif

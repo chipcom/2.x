@@ -1724,7 +1724,7 @@ Function read_file_xml_sds( n_file )
     Endif
     If ihuman->STAD > 0
       f_verify_tnm( 2, ihuman->STAD, ihuman->ds1, ihuman->DATE_2, ae )
-      If ihuman->ds1_t == 0 .and. m1vzros_reb == 0
+      If ihuman->ds1_t == convertDS1_T( ihuman->date_2, 0 ) .and. m1vzros_reb == 0
         If Empty( ihuman->ONK_T )
           AAdd( ae, 'не заполнена стадия заболевания T' )
         Else
@@ -1947,7 +1947,7 @@ Function write_file_xml_sds( n_file, path2_sds )
 
   Return Nil
 
-// 04.02.22
+// 27.12.26
 Function f1_write_file_xml_sds( n_file )
 
   Local buf := save_maxrow(), aerr := {}, arr, fl, i, j, t2, s, s1, afio[ 3 ], adiag_talon[ 16 ]
