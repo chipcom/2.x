@@ -1504,3 +1504,59 @@ Function getv042_on_date( dk )
     endif
   next
   Return arr
+
+// =========== V044 ===================
+//
+// 28.12.26 вернуть массив по справочнику ФФОМС V044.xml
+Function getv044()
+
+  // V044.xml - Соответствие отдельных диагнозов и обязательных диагностических услуг (DS_DUSL)
+  // 1 - ID(C) 2 - DS(C) 3 - DS_name(C) 4 - DUSL(C) 5 - DUSL_name(C) 6 - DATEBEG(D) 7 - DATEEND(D)
+  static arr
+  Local db
+  Local aTable
+  Local nI
+  Local dBeg, dEnd
+
+  if HB_ISNIL( arr )
+    arr := {}
+    db := opensql_db()
+    aTable := sqlite3_get_table( db, 'SELECT ' + ;
+      'id, ' + ;
+      'ds, ' + ;
+      'dusl, ' + ;
+      'dusl_name, ' + ;
+      'datebeg, ' + ;
+      'dateend ' + ;
+      'FROM v044' )
+    If Len( aTable ) > 1
+      For nI := 2 To Len( aTable )
+        Set( _SET_DATEFORMAT, 'yyyy-mm-dd' )
+        dBeg := CToD( aTable[ nI, 5 ] )
+        dEnd := CToD( aTable[ nI, 6 ] )
+        Set( _SET_DATEFORMAT, 'dd.mm.yyyy' )
+        AAdd( arr, { AllTrim( aTable[ nI, 1 ] ), AllTrim( aTable[ nI, 2 ] ), AllTrim( aTable[ nI, 3 ] ), AllTrim( aTable[ nI, 4 ] ), dBeg, dEnd } )
+      Next
+    Endif
+  endif
+  db := nil
+  Return arr
+
+// 28.12.26 вернуть выборку массива по справочнику ФФОМС V044.xml
+Function getv044_on_date_ds( dk, ds )
+
+  // V044.xml - Соответствие отдельных диагнозов и обязательных диагностических услуг (DS_DUSL)
+  local arr
+  Local row
+
+  ds := Upper( ds )
+  arr := {}
+  for each row in getv044()
+    if between_date_new( row[ 5 ], row[ 6 ], dk )
+      if Upper( row[ 2 ] ) == ds
+        AAdd( arr, { row[ 1 ], row[ 2 ], row[ 3 ], row[ 4 ] } )
+      endif
+    endif
+  next
+  Return arr
+

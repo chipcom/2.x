@@ -2,7 +2,7 @@
 #include 'function.ch'
 #include 'chip_mo.ch'
 
-// 11.12.26
+// 25.12.26
 function baseRate( dt, type_USL_OK )
   static aRate
   local ret := 1, row
