@@ -624,7 +624,7 @@ Function getv019( dateSl )
   Local aMethodVMP
   Local db
   Local aTable
-  Local nI, i, aTemp
+  Local nI
 
   Static hV019, lHashV019 := .f.
 
@@ -1511,7 +1511,7 @@ Function getv042_on_date( dk )
 Function getv044()
 
   // V044.xml - Соответствие отдельных диагнозов и обязательных диагностических услуг (DS_DUSL)
-  // 1 - ID(C) 2 - DS(C) 3 - DS_name(C) 4 - DUSL(C) 5 - DUSL_name(C) 6 - DATEBEG(D) 7 - DATEEND(D)
+  // 1 - ID(C) 2 - DS(C) 3 - DUSL(C) 4 - DUSL_name(C) 5 - DATEBEG(D) 6 - DATEEND(D)
   static arr
   Local db
   Local aTable
